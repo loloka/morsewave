@@ -33,7 +33,7 @@
         return false;
     }
 
-    function showImportNotice(kind, badgeText, titleText, bodyText) {
+    function showImportNotice(kind, badgeText, titleText, bodyText, actionHref, actionLabel) {
         const container = document.querySelector('main.page > .container');
         if (!container) return;
         const banner = document.createElement('aside');
@@ -41,6 +41,9 @@
         banner.setAttribute('role', 'status');
         const iconHtml = (typeof MWIcon === 'function')
             ? MWIcon(kind === 'success' ? 'check-circle' : 'info', 15)
+            : '';
+        const actionHtml = (actionHref && actionLabel)
+            ? `<div class="domain-move-actions"><a href="${escapeHtml(actionHref)}" class="btn btn-sm">${escapeHtml(actionLabel)}</a></div>`
             : '';
         banner.innerHTML = `
             <div class="domain-move-top">
@@ -59,6 +62,7 @@
                     <h2 class="domain-move-title">${escapeHtml(titleText)}</h2>
                     <p class="domain-move-desc">${escapeHtml(bodyText)}</p>
                 </div>
+                ${actionHtml}
             </div>
         `;
         banner.querySelector('.domain-move-close').addEventListener('click', () => banner.remove());
@@ -85,7 +89,9 @@
                 t('js.home.domain_import_text', {
                     '{xp}': String(merged.xp || 0),
                     '{letters}': String((merged.learnedLetters || []).length),
-                })
+                }),
+                'account.php',
+                t('js.home.domain_import_login_btn')
             );
         } catch {
             showImportNotice(

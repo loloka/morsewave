@@ -1387,7 +1387,8 @@ HTML
     'js.home.domain_move_local_xp' => 'In this browser: {xp} XP',
     'js.home.domain_import_badge' => 'TRANSFER COMPLETE',
     'js.home.domain_import_title' => 'Welcome to morsewave.ru!',
-    'js.home.domain_import_text' => 'Your progress from the old domain has been transferred: {xp} XP, {letters} symbols learned. Everything is ready for your next session.',
+    'js.home.domain_import_text' => 'Your progress from the old domain has been transferred: {xp} XP, {letters} symbols learned. If you have an account, don\'t forget to sign in to your profile on the new domain. Happy training!',
+    'js.home.domain_import_login_btn' => 'Sign in to profile →',
     'js.home.domain_import_failed' => 'Could not read the transferred progress automatically — please use a backup file in Account → Backup.',
 
     // --- leaderboard.php / assets/js/leaderboard.js ---

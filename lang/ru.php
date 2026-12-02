@@ -1374,7 +1374,8 @@ HTML
     'js.home.domain_move_local_xp' => 'В браузере: {xp} XP',
     'js.home.domain_import_badge' => 'ПЕРЕНОС ЗАВЕРШЁН',
     'js.home.domain_import_title' => 'Добро пожаловать на morsewave.ru!',
-    'js.home.domain_import_text' => 'Ваш прогресс с прошлого домена успешно перенесён: {xp} XP, выучено знаков — {letters}. Можете продолжать тренировки как обычно.',
+    'js.home.domain_import_text' => 'Ваш прогресс с прошлого домена успешно перенесён: {xp} XP, выучено знаков — {letters}. Если у вас есть аккаунт — не забудьте залогиниться в профиле на новом домене. Приятных тренировок!',
+    'js.home.domain_import_login_btn' => 'Войти в профиль →',
     'js.home.domain_import_failed' => 'Не удалось автоматически прочитать перенесённый прогресс — воспользуйтесь резервной копией во вкладке «Профиль → Бэкап».',
 
     // --- leaderboard.php / assets/js/leaderboard.js ---
