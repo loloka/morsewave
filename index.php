@@ -3,8 +3,39 @@ require_once __DIR__ . '/includes/i18n.php';
 $pageTitle = t('nav.home');
 $activePage = 'index';
 $pageScript = 'home.js';
+$mwCurrentHost = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? ''));
+$mwIsNewDomain = in_array($mwCurrentHost, ['morsewave.ru', 'www.morsewave.ru'], true);
 include __DIR__ . '/includes/header.php';
 ?>
+
+<?php if (!$mwIsNewDomain): ?>
+<aside class="domain-move-banner" id="domain-move-banner" aria-label="<?= htmlspecialchars(t('index.domain_move_aria')) ?>">
+    <div class="domain-move-top">
+        <div class="domain-move-eyebrow mono">
+            <span class="tag-pulse tag-pulse-amber" aria-hidden="true"></span>
+            <span class="domain-move-icon"><?= mw_icon('antenna', 15) ?></span>
+            <span>QSY</span>
+            <span class="domain-move-sep">·</span>
+            <span class="domain-move-route">morse.r9old.ru → morsewave.ru</span>
+            <span class="promo-badge mono badge-contest"><?= t('index.domain_move_badge') ?></span>
+        </div>
+        <button type="button" class="domain-move-close" id="domain-move-close" aria-label="<?= htmlspecialchars(t('index.domain_move_close')) ?>" title="<?= htmlspecialchars(t('index.domain_move_close')) ?>">×</button>
+    </div>
+
+    <div class="domain-move-body">
+        <div class="domain-move-copy">
+            <h2 class="domain-move-title"><?= t('index.domain_move_title') ?></h2>
+            <p class="domain-move-desc"><?= t('index.domain_move_text') ?></p>
+        </div>
+        <div class="domain-move-actions">
+            <a href="https://morsewave.ru/" class="btn btn-contest btn-sm" id="domain-move-cta"><?= t('index.domain_move_btn_open') ?></a>
+            <a href="account.php?tab=backup" class="btn btn-sm"><?= t('index.domain_move_btn_backup') ?></a>
+            <span class="domain-move-xp-pill mono" id="domain-move-xp-pill" style="display:none;"></span>
+        </div>
+    </div>
+</aside>
+<script>try{if(localStorage.getItem('morsewave_domain_notice_dismissed_v1')==='1'){var b=document.getElementById('domain-move-banner');if(b)b.style.display='none';}}catch(e){}</script>
+<?php endif; ?>
 
 <!-- Герой — раньше h1/lead были жёстко ограничены по ширине (max-width,
      см. .hero h1/.hero p.lead в style.css) просто для читаемости строки, и

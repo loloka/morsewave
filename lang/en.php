@@ -116,6 +116,14 @@ return [
     'index.daily_btn' => 'Take the challenge (+50 XP)',
     'index.community_eyebrow' => 'Community',
     'index.community_text' => 'Together with other MorseWave operators: {groups} character groups and {callsigns} callsigns copied.',
+    'index.domain_move_aria' => 'Domain change notice',
+    'index.domain_move_badge' => 'NEW DOMAIN',
+    'index.domain_move_title' => 'MorseWave is moving to a new domain — morsewave.ru',
+    'index.domain_move_text' => '<b>morse.r9old.ru</b> will soon be retired, and the trainer will continue at its new permanent home <b>morsewave.ru</b> (already live!). Progress without an account lives locally in your browser and won\'t move across domains automatically — transfer it with the button below or save a backup; with an account, simply sign in on the new site.',
+    'index.domain_move_btn_open' => 'Open morsewave.ru →',
+    'index.domain_move_btn_transfer' => 'Transfer progress & go →',
+    'index.domain_move_btn_backup' => 'Backup progress',
+    'index.domain_move_close' => 'Dismiss notice',
 
     // --- learn.php ---
     'learn.title' => 'Learn letters',
@@ -929,14 +937,14 @@ HTML
     'email.verify_button' => 'Confirm email',
     'email.link_fallback' => 'If the button doesn\'t work, copy this link into your browser:',
     'email.verify_footer' => 'If you didn\'t sign up for MorseWave, just ignore this email.',
-    'email.verify_text' => "Hi, {name}!\n\nConfirm your email for your MorseWave account by following this link:\n{link}\n\nIf you didn't sign up for MorseWave, just ignore this email.\n\n— MorseWave (morse.r9old.ru)",
+    'email.verify_text' => "Hi, {name}!\n\nConfirm your email for your MorseWave account by following this link:\n{link}\n\nIf you didn't sign up for MorseWave, just ignore this email.\n\n— MorseWave ({domain})",
 
     'email.reset_page_title' => 'Password reset — MorseWave',
     'email.reset_subject' => 'Password reset — MorseWave',
     'email.reset_intro' => 'Someone (hopefully you) requested a password reset for this MorseWave account. The link is valid for 1 hour.',
     'email.reset_button' => 'Set a new password',
     'email.reset_footer' => 'If you didn\'t request a password reset, just ignore this email — your password stays the same.',
-    'email.reset_text' => "Hi, {name}!\n\nSomeone (hopefully you) requested a password reset for your MorseWave account.\nSet a new password using this link (valid for 1 hour):\n{link}\n\nIf you didn't request this, just ignore this email — your password stays the same.\n\n— MorseWave (morse.r9old.ru)",
+    'email.reset_text' => "Hi, {name}!\n\nSomeone (hopefully you) requested a password reset for your MorseWave account.\nSet a new password using this link (valid for 1 hour):\n{link}\n\nIf you didn't request this, just ignore this email — your password stays the same.\n\n— MorseWave ({domain})",
 
     // --- assets/js/learn.js ---
     'js.learn.napev_prefix' => 'sounds like: ',
@@ -1376,6 +1384,11 @@ HTML
     'js.home.daily_repeat_no_bonus' => 'Repeat without bonus',
     'js.home.leaderboard_empty' => 'No one has published their numbers yet — be the first!',
     'js.home.leaderboard_load_failed' => 'Couldn\'t load',
+    'js.home.domain_move_local_xp' => 'In this browser: {xp} XP',
+    'js.home.domain_import_badge' => 'TRANSFER COMPLETE',
+    'js.home.domain_import_title' => 'Welcome to morsewave.ru!',
+    'js.home.domain_import_text' => 'Your progress from the old domain has been transferred: {xp} XP, {letters} symbols learned. Everything is ready for your next session.',
+    'js.home.domain_import_failed' => 'Could not read the transferred progress automatically — please use a backup file in Account → Backup.',
 
     // --- leaderboard.php / assets/js/leaderboard.js ---
     'leaderboard.eyebrow' => 'Community',

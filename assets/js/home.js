@@ -1,4 +1,102 @@
 (async function () {
+    const DOMAIN_NOTICE_DISMISSED_KEY = 'morsewave_domain_notice_dismissed_v1';
+    const NEW_DOMAIN_URL = 'https://morsewave.ru/';
+
+    function encodeBase64Url(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) {
+            bin += String.fromCharCode(bytes[i]);
+        }
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeBase64Url(b64url) {
+        const pad = (4 - (b64url.length % 4)) % 4;
+        const b64 = b64url.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat(pad);
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+            bytes[i] = bin.charCodeAt(i);
+        }
+        return new TextDecoder().decode(bytes);
+    }
+
+    function hasMeaningfulProgress(p) {
+        if (!p) return false;
+        if ((p.xp || 0) > 0) return true;
+        if ((p.learnedLetters || []).length > 0) return true;
+        if ((p.recognizedUniqueLetters || []).length > 0) return true;
+        if ((p.rhythmMasteredLetters || []).length > 0) return true;
+        if ((p.unlockedAchievements || []).length > 0) return true;
+        if (p.stats && Object.values(p.stats).some((v) => typeof v === 'number' && v > 0)) return true;
+        return false;
+    }
+
+    function showImportNotice(kind, badgeText, titleText, bodyText) {
+        const container = document.querySelector('main.page > .container');
+        if (!container) return;
+        const banner = document.createElement('aside');
+        banner.className = 'domain-move-banner ' + (kind === 'success' ? 'domain-move-banner-success' : 'domain-move-banner-warn');
+        banner.setAttribute('role', 'status');
+        const iconHtml = (typeof MWIcon === 'function')
+            ? MWIcon(kind === 'success' ? 'check-circle' : 'info', 15)
+            : '';
+        banner.innerHTML = `
+            <div class="domain-move-top">
+                <div class="domain-move-eyebrow mono">
+                    <span class="tag-pulse ${kind === 'success' ? 'tag-pulse-phosphor' : 'tag-pulse-amber'}" aria-hidden="true"></span>
+                    <span class="domain-move-icon">${iconHtml}</span>
+                    <span>QSY</span>
+                    <span class="domain-move-sep">·</span>
+                    <span>morsewave.ru</span>
+                    <span class="promo-badge mono ${kind === 'success' ? 'badge-key' : 'badge-contest'}">${escapeHtml(badgeText)}</span>
+                </div>
+                <button type="button" class="domain-move-close" aria-label="${escapeHtml(t('index.domain_move_close'))}">×</button>
+            </div>
+            <div class="domain-move-body">
+                <div class="domain-move-copy">
+                    <h2 class="domain-move-title">${escapeHtml(titleText)}</h2>
+                    <p class="domain-move-desc">${escapeHtml(bodyText)}</p>
+                </div>
+            </div>
+        `;
+        banner.querySelector('.domain-move-close').addEventListener('click', () => banner.remove());
+        container.prepend(banner);
+    }
+
+    // Если пользователь перешёл по кнопке переноса со старого домена (#mw_import=...),
+    // импортируем прогресс ДО чтения state, чтобы статистика и задание дня сразу обновились.
+    (function handleIncomingProgressTransfer() {
+        const prefix = '#mw_import=';
+        if (!location.hash || !location.hash.startsWith(prefix)) return;
+        const payload = location.hash.slice(prefix.length);
+        try {
+            history.replaceState(null, '', location.pathname + location.search);
+        } catch {}
+        if (!payload) return;
+        try {
+            const parsed = JSON.parse(decodeBase64Url(payload));
+            const merged = Progress.importBackup(parsed);
+            showImportNotice(
+                'success',
+                t('js.home.domain_import_badge'),
+                t('js.home.domain_import_title'),
+                t('js.home.domain_import_text', {
+                    '{xp}': String(merged.xp || 0),
+                    '{letters}': String((merged.learnedLetters || []).length),
+                })
+            );
+        } catch {
+            showImportNotice(
+                'warn',
+                t('index.domain_move_badge'),
+                t('js.home.domain_import_title'),
+                t('js.home.domain_import_failed')
+            );
+        }
+    })();
+
     // Декоративная, но честная демонстрация сигнальной линии
     const heroEl = document.getElementById('hero-signal');
     const heroLine = new SignalLine(heroEl, 46);
@@ -69,6 +167,47 @@
     // Счётчик выученных символов
     const state = Progress.load();
     document.getElementById('home-learned-count').textContent = state.learnedLetters.length;
+
+    // Баннер переезда на новый домен (показывается на старом домене / локально)
+    (function initDomainMoveBanner() {
+        const banner = document.getElementById('domain-move-banner');
+        if (!banner) return;
+
+        const closeBtn = document.getElementById('domain-move-close');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => {
+                banner.style.display = 'none';
+                try { localStorage.setItem(DOMAIN_NOTICE_DISMISSED_KEY, '1'); } catch {}
+            });
+        }
+
+        const cta = document.getElementById('domain-move-cta');
+        const xpPill = document.getElementById('domain-move-xp-pill');
+        if (!cta) return;
+
+        function syncTransferCta(currentState) {
+            if (!hasMeaningfulProgress(currentState)) {
+                cta.href = NEW_DOMAIN_URL;
+                cta.textContent = t('index.domain_move_btn_open');
+                if (xpPill) xpPill.style.display = 'none';
+                return;
+            }
+            cta.textContent = t('index.domain_move_btn_transfer');
+            if (xpPill) {
+                xpPill.textContent = t('js.home.domain_move_local_xp', { '{xp}': String(currentState.xp || 0) });
+                xpPill.style.display = 'inline-flex';
+            }
+            try {
+                const encoded = encodeBase64Url(JSON.stringify(Progress.exportBackup()));
+                cta.href = NEW_DOMAIN_URL + '#mw_import=' + encoded;
+            } catch {
+                cta.href = NEW_DOMAIN_URL;
+            }
+        }
+
+        syncTransferCta(state);
+        window.addEventListener('progress:updated', (ev) => syncTransferCta(ev.detail || Progress.load()));
+    })();
 
     // Задание дня: целевое под этап игрока (новичку — изучить буквы, дальше —
     // приём на слух, знающему алфавит — группы). Единый расчёт в daily.js,

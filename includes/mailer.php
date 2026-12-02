@@ -10,9 +10,16 @@ require_once __DIR__ . '/i18n.php';
  */
 
 function base_url() {
-    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $scheme = $isHttps ? 'https' : 'http';
+    $host = $_SERVER['HTTP_HOST'] ?? 'morsewave.ru';
     return $scheme . '://' . $host;
+}
+
+function site_host_label() {
+    $host = $_SERVER['HTTP_HOST'] ?? 'morsewave.ru';
+    return preg_replace('/:\d+$/', '', $host);
 }
 
 function generate_verification_token($pdo, $userId) {
@@ -47,6 +54,8 @@ function render_verification_email_html($name, $link) {
     $button = t('email.verify_button');
     $linkFallback = t('email.link_fallback');
     $footer = t('email.verify_footer');
+    $siteUrl = htmlspecialchars(base_url(), ENT_QUOTES, 'UTF-8');
+    $siteHost = htmlspecialchars(site_host_label(), ENT_QUOTES, 'UTF-8');
 
     return <<<HTML
 <!DOCTYPE html>
@@ -102,7 +111,7 @@ function render_verification_email_html($name, $link) {
           <td style="padding:16px 32px; background-color:#0d0f11; border-top:1px solid #262b30; font-family:Arial,Helvetica,sans-serif;">
             <p style="font-size:12px; line-height:1.5; color:#565c62; margin:0;">
               {$footer}<br>
-              — MorseWave · <a href="https://morse.r9old.ru" style="color:#8b9198;">morse.r9old.ru</a>
+              — MorseWave · <a href="{$siteUrl}" style="color:#8b9198;">{$siteHost}</a>
             </p>
           </td>
         </tr>
@@ -130,6 +139,8 @@ function render_reset_email_html($name, $link) {
     $button = t('email.reset_button');
     $linkFallback = t('email.link_fallback');
     $footer = t('email.reset_footer');
+    $siteUrl = htmlspecialchars(base_url(), ENT_QUOTES, 'UTF-8');
+    $siteHost = htmlspecialchars(site_host_label(), ENT_QUOTES, 'UTF-8');
 
     return <<<HTML
 <!DOCTYPE html>
@@ -185,7 +196,7 @@ function render_reset_email_html($name, $link) {
           <td style="padding:16px 32px; background-color:#0d0f11; border-top:1px solid #262b30; font-family:Arial,Helvetica,sans-serif;">
             <p style="font-size:12px; line-height:1.5; color:#565c62; margin:0;">
               {$footer}<br>
-              — MorseWave · <a href="https://morse.r9old.ru" style="color:#8b9198;">morse.r9old.ru</a>
+              — MorseWave · <a href="{$siteUrl}" style="color:#8b9198;">{$siteHost}</a>
             </p>
           </td>
         </tr>
@@ -203,7 +214,7 @@ function send_password_reset_email($email, $name, $token) {
     $link = base_url() . '/account.php?reset_token=' . urlencode($token);
 
     $subject = t('email.reset_subject');
-    $textBody = t('email.reset_text', ['{name}' => $name, '{link}' => $link]);
+    $textBody = t('email.reset_text', ['{name}' => $name, '{link}' => $link, '{domain}' => site_host_label()]);
     $htmlBody = render_reset_email_html($name, $link);
 
     $config = load_mail_config();
@@ -223,7 +234,7 @@ function send_verification_email($email, $name, $token) {
     $link = base_url() . '/api/verify_email.php?token=' . urlencode($token);
 
     $subject = t('email.verify_subject');
-    $textBody = t('email.verify_text', ['{name}' => $name, '{link}' => $link]);
+    $textBody = t('email.verify_text', ['{name}' => $name, '{link}' => $link, '{domain}' => site_host_label()]);
     $htmlBody = render_verification_email_html($name, $link);
 
     $config = load_mail_config();
