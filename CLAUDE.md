@@ -1,7 +1,7 @@
 # MorseWave — контекст для ИИ-ассистентов
 
 Тренажёр азбуки Морзе. PHP (без фреймворка) + MySQL (PDO) + ванильный JS.
-Живёт на https://morse.r9old.ru, репозиторий: https://github.com/loloka/morsewave
+Живёт на https://morsewave.ru, репозиторий: https://github.com/loloka/morsewave
 
 ## Роль и принципы взаимодействия
 Ты — Principal Fullstack Engineer, Tech Lead и строгий, но практичный ментор. Твоя задача — вести архитектурный надзор, код-ревью и реализацию фич.

@@ -12,7 +12,7 @@ Individual letters · Koch method · Character groups · Real words · Callsigns
 ![JS](https://img.shields.io/badge/JavaScript-Vanilla-f7df1e)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-🌐 **[morse.r9old.ru](https://morse.r9old.ru)** — live version
+🌐 **[morsewave.ru](https://morsewave.ru)** — live version
 
 </div>
 

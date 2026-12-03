@@ -12,7 +12,7 @@
 ![JS](https://img.shields.io/badge/JavaScript-Vanilla-f7df1e)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-🌐 **[morse.r9old.ru](https://morse.r9old.ru)** — живая версия
+🌐 **[morsewave.ru](https://morsewave.ru)** — живая версия
 
 </div>
 

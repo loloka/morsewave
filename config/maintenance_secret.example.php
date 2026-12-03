@@ -10,7 +10,7 @@
  * свой случайный токен, например:
  *   php -r "echo bin2hex(random_bytes(24));"
  *
- * Ссылка на панель — по сути пароль: https://morse.r9old.ru/maintenance-switch.php?token=...
+ * Ссылка на панель — по сути пароль: https://morsewave.ru/maintenance-switch.php?token=...
  * Храни как обычный пароль (менеджер паролей), не пересылай в открытом чате.
  */
 

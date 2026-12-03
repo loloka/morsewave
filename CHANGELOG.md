@@ -6,6 +6,11 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.113.3 — Обновление ссылок проекта на morsewave.ru (2026-12-03)
+
+- **Ссылки и документация (`README.md`, `README.en.md`, `CLAUDE.md`, `maintenance-switch.php`, `config/maintenance_secret.example.php`)**:
+  - Основной URL проекта обновлён на `https://morsewave.ru`.
+
 ## v2.113.2 — CLI-скрипт сервисного уведомления о переезде домена (2026-12-02)
 
 - **Сервисная рассылка о смене домена (`database/notify_domain_move.php`)**:

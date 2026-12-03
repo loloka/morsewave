@@ -15,7 +15,7 @@
  * Настройка: скопируй config/maintenance_secret.example.php →
  * config/maintenance_secret.php, впиши свой случайный токен.
  * Ссылка на панель по сути пароль — храни в менеджере паролей:
- *   https://morse.r9old.ru/maintenance-switch.php?token=...
+ *   https://morsewave.ru/maintenance-switch.php?token=...
  */
 
 $secretFile = __DIR__ . '/config/maintenance_secret.php';
