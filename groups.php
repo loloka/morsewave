@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/i18n.php';
 $pageTitle = t('groups.title');
+$pageDescription = t('seo.desc_groups');
 $activePage = 'groups';
 $pageScript = 'groups.js';
 include __DIR__ . '/includes/header.php';

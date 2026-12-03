@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/i18n.php';
 $pageTitle = t('keyhardware.title');
+$pageDescription = t('seo.desc_keyhardware');
 $activePage = 'keyhardware';
 include __DIR__ . '/includes/header.php';
 ?>

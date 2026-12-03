@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/i18n.php';
 $pageTitle = t('dosaaf.title');
+$pageDescription = t('seo.desc_dosaaf');
 $activePage = 'dosaaf';
 $extraScripts = ['dosaaf-data.js', 'dosaaf.js'];
 include __DIR__ . '/includes/header.php';

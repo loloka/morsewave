@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://morsewave.ru/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/"/>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/"/>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/learn.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/learn.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/learn.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/learn.php"/>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/dosaaf.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/dosaaf.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/dosaaf.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/dosaaf.php"/>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/koch.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/koch.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/koch.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/koch.php"/>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/groups.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/groups.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/groups.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/groups.php"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/callsigns.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/callsigns.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/callsigns.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/callsigns.php"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/invaders.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/invaders.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/invaders.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/invaders.php"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/keyer.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/keyer.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/keyer.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/keyer.php"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/keyhardware.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/keyhardware.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/keyhardware.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/keyhardware.php"/>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/keydocs.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/keydocs.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/keydocs.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/keydocs.php"/>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/achievements.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/achievements.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/achievements.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/achievements.php"/>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/leaderboard.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/leaderboard.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/leaderboard.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/leaderboard.php"/>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/donate.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/donate.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/donate.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/donate.php"/>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/terms.php</loc>
+    <priority>0.2</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/privacy.php</loc>
+    <priority>0.2</priority>
+  </url>
+</urlset>

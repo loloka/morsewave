@@ -10,8 +10,22 @@ return [
 
     // --- includes/header.php ---
     'site.title_suffix' => 'MorseWave',
-    'site.title_home' => 'MorseWave — learn Morse code',
-    'site.meta_description' => 'MorseWave — a modern Morse code trainer: Koch method, character groups, callsigns, achievements and daily drills.',
+    'site.title_home' => 'MorseWave — Online Morse Code Trainer (Koch Method, DOSAAF, Callsigns)',
+    'site.meta_description' => 'Free online Morse code trainer: learn CW from scratch with the Koch method and DOSAAF curriculum, practice character groups and 50,000+ real callsigns, play Morse arcades, or connect a real telegraph key.',
+    'seo.desc_learn' => 'Learn Morse code letters, digits, and punctuation: listen to each symbol, practice sending with a key or spacebar, train ear decoding, and master 1:3:1 CW rhythm.',
+    'seo.desc_dosaaf' => 'Classic DOSAAF Morse code curriculum: 7 progressive stages with melodic mnemonics, speed checkpoints, and radio telegraphist qualification exams.',
+    'seo.desc_koch' => 'Train Morse code online with the Koch method: full character speed from day one, adjustable Farnsworth spacing, and automatic character unlocks at 90%+ accuracy.',
+    'seo.desc_groups' => 'Practice copying 2–5 character Morse groups, radiograms, real words, CW abbreviations, adaptive speed drills, and full 250-character telegraph exams.',
+    'seo.desc_callsigns' => 'Morse code callsign trainer: 50,000+ real callsigns worldwide, adaptive speed sprint, and live contest pile-up simulation.',
+    'seo.desc_invaders' => 'Morse Invaders II: Intercept — retro CRT Morse code arcade where you defend against incoming signals using a physical telegraph key or spacebar.',
+    'seo.desc_keyer' => 'MorseWave Pro electronic CW keyer: Web Serial integration, real-time dot/dash timing diagnostics, and live keying practice.',
+    'seo.desc_keyhardware' => 'DIY guide to connecting a real telegraph key or paddle to your PC or phone via Arduino / Pro Micro for MorseWave practice.',
+    'seo.desc_keydocs' => 'Schematics, Arduino sketch, wiring guide, and PCB documentation for building the MorseWave Pro electronic CW keyer.',
+    'seo.desc_achievements' => 'MorseWave achievements and milestones: track your progress across alphabets, CW speed, daily streaks, and telegraphist ranks.',
+    'seo.desc_leaderboard' => 'MorseWave global leaderboard: rankings by experience (XP) and continuous daily CW training streaks.',
+    'seo.desc_donate' => 'Support the development of the open-source MorseWave CW trainer.',
+    'seo.desc_terms' => 'Terms of use for the MorseWave Morse code trainer.',
+    'seo.desc_privacy' => 'MorseWave privacy policy: what data is stored in your browser and on the server.',
 
     // --- includes/maintenance.php ---
     'maintenance.title' => 'Under maintenance',

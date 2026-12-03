@@ -4,6 +4,7 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/auth.php';
 
 $pageTitle = t('cs.title');
+$pageDescription = t('seo.desc_callsigns');
 $activePage = 'callsigns';
 $pageScript = 'callsigns.js';
 

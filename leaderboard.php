@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/i18n.php';
 $pageTitle = t('leaderboard.h1');
+$pageDescription = t('seo.desc_leaderboard');
 $activePage = '';
 $pageScript = 'leaderboard.js';
 include __DIR__ . '/includes/header.php';

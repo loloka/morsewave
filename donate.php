@@ -5,6 +5,7 @@ require_once __DIR__ . '/includes/donation_service.php';
 ensure_donation_tables($pdo);
 
 $pageTitle = t('donate.h1');
+$pageDescription = t('seo.desc_donate');
 $activePage = 'donate';
 $pageScript = 'donate.js';
 $currentUser = current_user($pdo);

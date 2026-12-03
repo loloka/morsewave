@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__ . '/includes/i18n.php';
-$pageTitle = t('nav.home');
+$pageTitle = null; // на главной используем полный SEO-заголовок site.title_home
 $activePage = 'index';
 $pageScript = 'home.js';
 $mwCurrentHost = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? ''));

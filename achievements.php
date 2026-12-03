@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/i18n.php';
 $pageTitle = t('ach.title');
+$pageDescription = t('seo.desc_achievements');
 $activePage = 'achievements';
 $pageScript = 'achievements.js';
 include __DIR__ . '/includes/header.php';

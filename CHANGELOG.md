@@ -6,6 +6,17 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.114.0 — Техническое SEO, карта сайта, Open Graph и фавиконки (2026-12-03)
+
+- **Индексация и защита от дублей (`robots.txt`, `sitemap.xml`, `includes/header.php`)**:
+  - Добавлены `robots.txt` и `sitemap.xml` (все публичные разделы тренажёра с `hreflang="ru/en/x-default"`).
+  - В `<head>` добавлены `<link rel="canonical">` (фиксирующий `https://morsewave.ru` как основной домен даже пока открыт старый адрес), `hreflang`-связи, `Open Graph` / `Twitter Card` и `JSON-LD` (`WebSite` + `WebApplication`) на главной.
+  - На главной ([index.php](index.php)) задействован полноценный SEO-заголовок `site.title_home` вместо «Главная — MorseWave».
+  - Служебные страницы (`account.php`, `admin.php`) закрыты от индексации через `<meta name="robots" content="noindex, nofollow">`.
+- **Мета-описания и графика (`lang/ru.php`, `lang/en.php`, `favicon.ico`, `assets/img/`)**:
+  - Для каждого публичного режима задано собственное двуязычное `meta description` (`seo.desc_*`).
+  - Добавлены фавиконки (`favicon.ico`, `assets/img/favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`) и обложка соцсетей `assets/img/og-cover.png` (1200×630).
+
 ## v2.113.3 — Обновление ссылок проекта на morsewave.ru (2026-12-03)
 
 - **Ссылки и документация (`README.md`, `README.en.md`, `CLAUDE.md`, `maintenance-switch.php`, `config/maintenance_secret.example.php`)**:

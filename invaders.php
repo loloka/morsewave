@@ -3,6 +3,7 @@ require_once __DIR__ . '/includes/i18n.php';
 require_once __DIR__ . '/includes/auth.php';
 
 $pageTitle = t('invaders.title');
+$pageDescription = t('seo.desc_invaders');
 $activePage = 'invaders';
 $pageScript = 'invaders.js';
 

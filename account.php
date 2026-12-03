@@ -2,6 +2,7 @@
 require __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/i18n.php';
 $pageTitle = t('acc.title');
+$pageNoIndex = true;
 $activePage = 'account';
 $pageScript = 'account.js';
 $loggedInUser = current_user($pdo);

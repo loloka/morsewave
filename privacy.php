@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/includes/i18n.php';
 $pageTitle = t('privacy.title');
+$pageDescription = t('seo.desc_privacy');
 $activePage = '';
 include __DIR__ . '/includes/header.php';
 ?>

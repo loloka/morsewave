@@ -3,6 +3,7 @@ require_once __DIR__ . '/includes/i18n.php';
 require_once __DIR__ . '/includes/auth.php';
 
 $pageTitle = t('keyer.page_title');
+$pageDescription = t('seo.desc_keyer');
 $activePage = 'keyer';
 $pageScript = 'keyhardware.js';
 $extraScripts = ['timinglab.js'];

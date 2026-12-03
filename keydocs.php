@@ -84,6 +84,7 @@ $pageTitles = [
 ];
 
 $pageTitle = $pageTitles[$docKey] ?? 'Документация боевого ключа';
+$pageDescription = t('seo.desc_keydocs');
 $activePage = 'keyer';
 
 include __DIR__ . '/includes/header.php';

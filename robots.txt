@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+
+Disallow: /api/
+Disallow: /config/
+Disallow: /database/
+Disallow: /includes/
+Disallow: /storage/
+Disallow: /lang/
+Disallow: /maintenance-switch.php
+
+Sitemap: https://morsewave.ru/sitemap.xml
