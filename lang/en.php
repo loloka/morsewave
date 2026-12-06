@@ -1469,7 +1469,7 @@ HTML
     'donate.wall_anonymous' => 'Anonymous operator',
     'donate.wall_empty' => 'No messages published here yet. Be the first!',
     'donate.other_methods_title' => 'Other methods (International cards / Alternatives)',
-    'donate.other_methods_desc' => 'If you are outside Russia or prefer another payment method (DonationAlerts / Boosty / Crypto) — contact us via the form above or email morse@r9old.ru.',
+    'donate.other_methods_desc' => 'If you are outside Russia or prefer another payment method (DonationAlerts / Boosty / Crypto) — contact us via the form above or email morse@r9o.ru.',
 
     // --- VIP Chat & Profile ---
     'account.sponsor_badge' => 'MorseWave Supporter',
@@ -1586,7 +1586,7 @@ HTML
     'donate.sbp_bank_name' => 'Ozon Bank',
     'donate.form_desc' => 'If you made a donation or simply want to send warm wishes to the author (0 ₽) — fill out the form below. Your message will appear on the Wall of Recognition, and you will unlock the commemorative "Friend of MorseWave" achievement 💖!',
     'donate.intl_notice_title' => 'International Supporters',
-    'donate.intl_notice_desc' => 'Outside Russia? SBP QR only works with Russian banking apps. If you would like to support the project via international cards, Boosty, or crypto — please drop a note via the form below or email morse@r9old.ru — 73!',
+    'donate.intl_notice_desc' => 'Outside Russia? SBP QR only works with Russian banking apps. If you would like to support the project via international cards, Boosty, or crypto — please drop a note via the form below or email morse@r9o.ru — 73!',
     'keyer.page_title' => 'MorseWave Pro Hardware Keyer · R9OGL Edition',
     'keyer.hero_title' => 'MorseWave Pro Electronic Keyer Hub',
     'keyer.hero_desc' => 'Interactive hub for connecting your physical Morse key paddle to MorseWave via standard USB cable (Chromium WebSerial COM port, 115200 baud). Connect single-lever or dual-lever iambic paddles with real-time feedback and telemetry.',
