@@ -73,34 +73,35 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <div class="hero-promo">
-            <div class="card promo-card promo-card-contest">
+            <div class="card promo-card promo-card-contest" id="qsy-card">
                 <div class="promo-header">
                     <div class="promo-terminal-path mono">
-                        <span class="path-root">morsewave</span><span class="path-slash">/</span><span class="path-name path-amber">callsigns</span>
+                        <span class="path-root">morsewave</span><span class="path-slash">/</span><span class="path-name path-amber">qsy</span>
                     </div>
                     <div class="promo-badges">
                         <span class="promo-badge mono badge-v"><?= MW_VERSION ?></span>
-                        <span class="promo-badge mono badge-contest">⭐ <?= t('index.contest_badge') ?></span>
+                        <span class="promo-badge mono badge-contest"><?= mw_icon('antenna', 11) ?> <?= t('index.server_move_badge') ?></span>
+                        <button type="button" class="domain-move-close promo-close" id="qsy-card-close" aria-label="<?= htmlspecialchars(t('index.domain_move_close')) ?>" title="<?= htmlspecialchars(t('index.domain_move_close')) ?>">×</button>
                     </div>
                 </div>
 
                 <div class="promo-card-body">
-                    <h3 class="promo-card-title"><?= t('index.contest_title') ?></h3>
-                    <p class="promo-card-desc"><?= t('index.contest_text') ?></p>
+                    <h3 class="promo-card-title"><?= t('index.server_move_title') ?></h3>
+                    <p class="promo-card-desc"><?= t('index.server_move_text') ?></p>
 
                     <div class="promo-tags-row mono">
-                        <span class="promo-tag"><span class="tag-pulse tag-pulse-amber"></span><?= t('index.contest_tag_calls') ?></span>
-                        <span class="promo-tag"><?= mw_icon('radio', 12) ?> <?= t('index.contest_tag_contest') ?></span>
-                        <span class="promo-tag"><?= mw_icon('headphones', 12) ?> <?= t('index.contest_tag_pileup') ?></span>
-                        <span class="promo-tag"><?= mw_icon('zap', 12) ?> <?= t('index.contest_tag_sprint') ?></span>
+                        <span class="promo-tag"><span class="tag-pulse tag-pulse-amber"></span><?= mw_icon('zap', 12) ?> <?= t('index.server_move_tag_server') ?></span>
+                        <span class="promo-tag"><?= mw_icon('globe', 12) ?> <?= t('index.server_move_tag_domain') ?></span>
+                        <span class="promo-tag"><?= mw_icon('lock', 12) ?> <?= t('index.server_move_tag_saved') ?></span>
                     </div>
 
                     <div class="promo-card-footer">
-                        <a href="callsigns.php" class="btn btn-contest btn-sm"><?= t('index.contest_btn') ?></a>
-                        <span class="promo-sub-meta mono muted">callsigns.php</span>
+                        <a href="account.php" class="btn btn-contest btn-sm"><?= t('index.server_move_btn') ?></a>
+                        <span class="promo-sub-meta mono muted">account.php</span>
                     </div>
                 </div>
             </div>
+            <script>try{if(localStorage.getItem('morsewave_qsy_card_dismissed_v1')==='1'){var qc=document.getElementById('qsy-card');if(qc)qc.style.display='none';}}catch(e){}</script>
 
             <div class="card promo-card promo-card-invaders2">
                 <div class="promo-header">

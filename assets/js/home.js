@@ -1,6 +1,16 @@
 (async function () {
     const DOMAIN_NOTICE_DISMISSED_KEY = 'morsewave_domain_notice_dismissed_v1';
+    const QSY_CARD_DISMISSED_KEY = 'morsewave_qsy_card_dismissed_v1';
     const NEW_DOMAIN_URL = 'https://morsewave.ru/';
+
+    const qsyCardCloseBtn = document.getElementById('qsy-card-close');
+    if (qsyCardCloseBtn) {
+        qsyCardCloseBtn.addEventListener('click', () => {
+            const card = document.getElementById('qsy-card');
+            if (card) card.style.display = 'none';
+            try { localStorage.setItem(QSY_CARD_DISMISSED_KEY, '1'); } catch {}
+        });
+    }
 
     function encodeBase64Url(str) {
         const bytes = new TextEncoder().encode(str);

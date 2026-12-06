@@ -1804,6 +1804,11 @@ input[type="range"] {
     color: #8b949e;
     border: 1px solid #30363d;
 }
+.promo-badges .promo-close {
+    width: 22px;
+    height: 22px;
+    font-size: 16px;
+}
 
 .promo-card-body {
     display: flex;
