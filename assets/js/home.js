@@ -184,6 +184,124 @@
     const state = Progress.load();
     document.getElementById('home-learned-count').textContent = state.learnedLetters.length;
 
+    // Номер сегодняшнего ежедневного выпуска по единому UTC (эпоха 2026-12-07 = #1, #2 с 2026-12-08 00:00 UTC)
+    function getTodayDailyPuzzleNum(now = new Date()) {
+        const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+        const epochUtc = Date.UTC(2026, 11, 7);
+        const diff = Math.floor((todayUtc - epochUtc) / 86400000);
+        return Math.max(1, diff + 1);
+    }
+
+    // Живой статус карточки morsewave / daily в правой колонке Hero
+    function renderDailyHubCard() {
+        if (typeof Progress === 'undefined' || typeof Progress.getDailyHubStatus !== 'function') return;
+        const puzzleNum = getTodayDailyPuzzleNum();
+        const status = Progress.getDailyHubStatus(puzzleNum);
+        if (!status) return;
+
+        const num = status.puzzleNum || puzzleNum;
+        const ditSolved = Boolean(status.ditSolvedAnyLang);
+        const phraseDone = Boolean(status.phraseAnsweredAnyLang);
+        const phraseSuccess = Boolean(status.phraseCorrectAnyLang);
+        const doneCount = (ditSolved ? 1 : 0) + (phraseDone ? 1 : 0);
+
+        const numEl = document.getElementById('hero-daily-num');
+        if (numEl) {
+            const numLabel = t('daily.puzzle_num', { '{num}': String(num) });
+            numEl.textContent = (numLabel && numLabel !== 'daily.puzzle_num') ? numLabel : ('#' + num);
+        }
+
+        const statusEl = document.getElementById('hero-daily-status');
+        if (statusEl) {
+            statusEl.classList.remove('is-done', 'is-partial');
+            if (doneCount === 2) {
+                if (phraseSuccess) {
+                    statusEl.textContent = '✅ 2/2';
+                    statusEl.classList.add('is-done');
+                } else {
+                    statusEl.textContent = '2/2';
+                    statusEl.classList.add('is-partial');
+                }
+            } else if (doneCount === 1) {
+                statusEl.textContent = '1/2 · ' + (ditSolved ? t('daily.hub_left_phrase') : t('daily.hub_left_dit'));
+                statusEl.classList.add('is-partial');
+            } else {
+                statusEl.innerHTML = '<span class="tag-pulse tag-pulse-daily" aria-hidden="true"></span>' + escapeHtml(t('daily.hub_status_todo'));
+            }
+        }
+
+        function makeDitLangPill(code, entry) {
+            const pill = document.createElement('span');
+            pill.className = 'daily-lang-pill';
+            if (entry && entry.solved) {
+                const rawWpm = Number(entry.wpm);
+                const wpm = Number.isFinite(rawWpm) && rawWpm > 0 ? Math.round(rawWpm) : null;
+                pill.classList.add('is-done');
+                pill.textContent = wpm ? `${code} ✅ ${wpm}` : `${code} ✅`;
+                pill.title = wpm ? `${code}: ${t('daily.hub_status_done')} (${wpm} WPM)` : `${code}: ${t('daily.hub_status_done')}`;
+            } else {
+                pill.textContent = `${code} ·`;
+                pill.title = `${code}: ${t('daily.hub_status_todo')}`;
+            }
+            return pill;
+        }
+
+        function makePhraseLangPill(code, entry) {
+            const pill = document.createElement('span');
+            pill.className = 'daily-lang-pill';
+            if (entry && entry.answered) {
+                if (entry.correct) {
+                    pill.classList.add('is-done');
+                    pill.textContent = `${code} ✅`;
+                    pill.title = `${code}: ${t('daily.hub_status_done')}`;
+                } else {
+                    pill.classList.add('is-wrong');
+                    pill.textContent = `${code} ×`;
+                    pill.title = `${code}: ${t('daily.hub_status_wrong')}`;
+                }
+            } else {
+                pill.textContent = `${code} ·`;
+                pill.title = `${code}: ${t('daily.hub_status_todo')}`;
+            }
+            return pill;
+        }
+
+        const ditBadgeEl = document.getElementById('hero-dit-badge');
+        if (ditBadgeEl) {
+            ditBadgeEl.className = 'daily-lang-pills mono';
+            ditBadgeEl.replaceChildren(
+                makeDitLangPill('RU', status.ditRu),
+                makeDitLangPill('EN', status.ditEn)
+            );
+        }
+
+        const phraseBadgeEl = document.getElementById('hero-phrase-badge');
+        if (phraseBadgeEl) {
+            phraseBadgeEl.className = 'daily-lang-pills mono';
+            phraseBadgeEl.replaceChildren(
+                makePhraseLangPill('RU', status.phraseRu),
+                makePhraseLangPill('EN', status.phraseEn)
+            );
+        }
+
+        const ctaEl = document.getElementById('hero-daily-cta');
+        if (ctaEl) {
+            if (ditSolved && !phraseDone) {
+                ctaEl.href = 'daily.php?mode=phrase';
+                ctaEl.textContent = t('daily.hub_cta_phrase');
+            } else if (doneCount === 2) {
+                ctaEl.href = 'daily.php';
+                ctaEl.textContent = t('index.daily_hub_cta_done');
+            } else {
+                ctaEl.href = 'daily.php';
+                ctaEl.textContent = t('daily.hub_cta');
+            }
+        }
+    }
+
+    renderDailyHubCard();
+    window.addEventListener('progress:updated', renderDailyHubCard);
+
     // Баннер переезда на новый домен (показывается на старом домене / локально)
     (function initDomainMoveBanner() {
         const banner = document.getElementById('domain-move-banner');

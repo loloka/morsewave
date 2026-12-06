@@ -16,6 +16,13 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://morsewave.ru/daily.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/daily.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/daily.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/daily.php"/>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://morsewave.ru/learn.php</loc>
     <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/learn.php"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/learn.php?lang=en"/>

@@ -5,10 +5,11 @@ $activePage = 'index';
 $pageScript = 'home.js';
 $mwCurrentHost = strtolower(preg_replace('/:\d+$/', '', $_SERVER['HTTP_HOST'] ?? ''));
 $mwIsNewDomain = in_array($mwCurrentHost, ['morsewave.ru', 'www.morsewave.ru'], true);
+$mwIsOldDomain = in_array($mwCurrentHost, ['morse.r9old.ru', 'www.morse.r9old.ru'], true);
 include __DIR__ . '/includes/header.php';
 ?>
 
-<?php if (!$mwIsNewDomain): ?>
+<?php if ($mwIsOldDomain): ?>
 <aside class="domain-move-banner" id="domain-move-banner" aria-label="<?= htmlspecialchars(t('index.domain_move_aria')) ?>">
     <div class="domain-move-top">
         <div class="domain-move-eyebrow mono">
@@ -50,6 +51,22 @@ include __DIR__ . '/includes/header.php';
      эту карточку. Ссылка по-прежнему ведёт СРАЗУ в режим
      (learn.php?mode=invasion — см. applyModeFromUrl в learn.js). -->
 <section class="hero">
+    <aside class="qsy-strip" id="qsy-card" aria-label="<?= htmlspecialchars(t('index.qsy_strip_aria')) ?>">
+        <div class="qsy-strip-main">
+            <span class="qsy-strip-badge mono">
+                <span class="tag-pulse tag-pulse-amber" aria-hidden="true"></span>
+                <?= mw_icon('antenna', 12) ?>
+                <span>QSY · morsewave.ru</span>
+            </span>
+            <span class="qsy-strip-text"><?= t('index.qsy_strip_text') ?></span>
+        </div>
+        <div class="qsy-strip-actions">
+            <a href="account.php" class="qsy-strip-link mono"><?= t('index.qsy_strip_cta') ?></a>
+            <button type="button" class="domain-move-close qsy-strip-close" id="qsy-card-close" aria-label="<?= htmlspecialchars(t('index.domain_move_close')) ?>" title="<?= htmlspecialchars(t('index.domain_move_close')) ?>">×</button>
+        </div>
+    </aside>
+    <script>try{if(localStorage.getItem('morsewave_qsy_card_dismissed_v1')==='1'){var qc=document.getElementById('qsy-card');if(qc)qc.style.display='none';}}catch(e){}</script>
+
     <div class="hero-grid">
         <div class="hero-main">
             <div class="card-eyebrow">· − · · · − &nbsp;· · − &nbsp;· −</div>
@@ -73,35 +90,55 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <div class="hero-promo">
-            <div class="card promo-card promo-card-contest" id="qsy-card">
+            <div id="live-daily-timer-mount"></div>
+
+            <div class="card promo-card promo-card-daily">
                 <div class="promo-header">
                     <div class="promo-terminal-path mono">
-                        <span class="path-root">morsewave</span><span class="path-slash">/</span><span class="path-name path-amber">qsy</span>
+                        <span class="path-root">morsewave</span><span class="path-slash">/</span><span class="path-name path-daily">daily</span>
                     </div>
                     <div class="promo-badges">
-                        <span class="promo-badge mono badge-v"><?= MW_VERSION ?></span>
-                        <span class="promo-badge mono badge-contest"><?= mw_icon('antenna', 11) ?> <?= t('index.server_move_badge') ?></span>
-                        <button type="button" class="domain-move-close promo-close" id="qsy-card-close" aria-label="<?= htmlspecialchars(t('index.domain_move_close')) ?>" title="<?= htmlspecialchars(t('index.domain_move_close')) ?>">×</button>
+                        <span class="promo-badge mono badge-daily" id="hero-daily-num">#1</span>
+                        <span class="promo-badge mono badge-daily-status" id="hero-daily-status"><?= t('daily.hub_status_todo') ?></span>
                     </div>
                 </div>
 
                 <div class="promo-card-body">
-                    <h3 class="promo-card-title"><?= t('index.server_move_title') ?></h3>
-                    <p class="promo-card-desc"><?= t('index.server_move_text') ?></p>
+                    <h3 class="promo-card-title"><?= t('daily.hub_title') ?></h3>
+                    <p class="promo-card-desc"><?= t('daily.hub_subtitle') ?></p>
 
-                    <div class="promo-tags-row mono">
-                        <span class="promo-tag"><span class="tag-pulse tag-pulse-amber"></span><?= mw_icon('zap', 12) ?> <?= t('index.server_move_tag_server') ?></span>
-                        <span class="promo-tag"><?= mw_icon('globe', 12) ?> <?= t('index.server_move_tag_domain') ?></span>
-                        <span class="promo-tag"><?= mw_icon('lock', 12) ?> <?= t('index.server_move_tag_saved') ?></span>
+                    <div class="daily-hub-slots">
+                        <a href="daily.php" class="daily-hub-slot" id="hero-dit-slot">
+                            <div class="daily-slot-head">
+                                <span class="daily-slot-title"><?= t('index.daily_slot_dit') ?></span>
+                                <span class="daily-slot-sub"><?= t('index.daily_slot_dit_sub') ?></span>
+                            </div>
+                            <span class="daily-lang-pills mono" id="hero-dit-badge">
+                                <span class="daily-lang-pill">RU ·</span>
+                                <span class="daily-lang-pill">EN ·</span>
+                            </span>
+                        </a>
+                        <a href="daily.php?mode=phrase" class="daily-hub-slot" id="hero-phrase-slot">
+                            <div class="daily-slot-head">
+                                <span class="daily-slot-title"><?= t('daily.phrase_title') ?></span>
+                                <span class="daily-slot-sub"><?= t('index.daily_slot_phrase_sub') ?></span>
+                            </div>
+                            <span class="daily-lang-pills mono" id="hero-phrase-badge">
+                                <span class="daily-lang-pill">RU ·</span>
+                                <span class="daily-lang-pill">EN ·</span>
+                            </span>
+                        </a>
                     </div>
 
                     <div class="promo-card-footer">
-                        <a href="account.php" class="btn btn-contest btn-sm"><?= t('index.server_move_btn') ?></a>
-                        <span class="promo-sub-meta mono muted">account.php</span>
+                        <div class="promo-card-actions">
+                            <a href="daily.php" class="btn btn-primary btn-sm" id="hero-daily-cta"><?= t('daily.hub_cta') ?></a>
+                            <a href="daily.php?mode=phrase" class="btn btn-sm" id="hero-phrase-cta"><?= t('daily.phrase_title') ?></a>
+                        </div>
+                        <span class="promo-sub-meta mono muted">daily.php</span>
                     </div>
                 </div>
             </div>
-            <script>try{if(localStorage.getItem('morsewave_qsy_card_dismissed_v1')==='1'){var qc=document.getElementById('qsy-card');if(qc)qc.style.display='none';}}catch(e){}</script>
 
             <div class="card promo-card promo-card-invaders2">
                 <div class="promo-header">
@@ -115,21 +152,27 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="promo-card-body">
-                    <h3 class="promo-card-title"><?= t('index.arcade_title') ?></h3>
-                    <p class="promo-card-desc"><?= t('index.arcade_text') ?></p>
-
-                    <div class="promo-tags-row mono">
-                        <span class="promo-tag"><span class="tag-pulse tag-pulse-phosphor"></span><?= t('index.arcade_tag_audio') ?></span>
-                        <span class="promo-tag"><?= mw_icon('zap', 12) ?> <?= t('index.arcade_tag_key') ?></span>
-                        <span class="promo-tag"><?= mw_icon('star', 12) ?> <?= t('index.arcade_tag_bosses') ?></span>
-                    </div>
-
-                    <div class="promo-card-footer">
-                        <div class="flex gap-1 flex-wrap">
-                            <a href="learn.php?mode=invasion" class="btn btn-sm"><?= t('index.arcade_btn_inv1') ?></a>
-                            <a href="invaders.php" class="btn btn-invaders2 btn-sm"><?= t('index.arcade_btn_inv2') ?></a>
-                        </div>
-                        <span class="promo-sub-meta mono muted">learn.php · invaders.php</span>
+                    <div class="arcade-hub-grid">
+                        <a href="learn.php?mode=invasion" class="arcade-tile">
+                            <div class="arcade-tile-top">
+                                <span class="arcade-tile-title"><?= t('index.arcade_tile_inv1_title') ?></span>
+                                <span class="arcade-tile-arrow mono" aria-hidden="true">→</span>
+                            </div>
+                            <span class="arcade-tile-sub mono">
+                                <span class="tag-pulse tag-pulse-phosphor" aria-hidden="true"></span>
+                                <span><?= t('index.arcade_tile_inv1_sub') ?></span>
+                            </span>
+                        </a>
+                        <a href="invaders.php" class="arcade-tile arcade-tile-featured">
+                            <div class="arcade-tile-top">
+                                <span class="arcade-tile-title"><?= t('index.arcade_tile_inv2_title') ?></span>
+                                <span class="arcade-tile-arrow mono" aria-hidden="true">→</span>
+                            </div>
+                            <span class="arcade-tile-sub mono">
+                                <?= mw_icon('zap', 12) ?>
+                                <span><?= t('index.arcade_tile_inv2_sub') ?></span>
+                            </span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -258,6 +301,10 @@ include __DIR__ . '/includes/header.php';
     <h3 id="daily-title"><?= t('index.loading') ?></h3>
     <p id="daily-desc" class="mt-0"></p>
     <a href="#" id="daily-link" class="btn btn-primary"><?= t('index.daily_btn') ?></a>
+    <div class="daily-card-extra">
+        <span class="daily-card-extra-label"><?= t('index.daily_card_extra_prefix') ?></span>
+        <a href="daily.php" class="daily-card-extra-link"><?= t('daily.hub_title') ?> →</a>
+    </div>
 </section>
 
 <section class="section card" id="community-stats">

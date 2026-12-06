@@ -163,6 +163,8 @@ const Progress = (() => {
             stageWordsDone: {},
             examPassed: {},
         },
+        dailyDit: { lastXpDate: null, lastXpDateByLang: { ru: null, en: null }, streak: 0, lastSolvedDate: null, history: {} },
+        dailyPhrase: { lastXpDate: null, lastXpDateByLang: { ru: null, en: null }, history: {} },
     });
 
     function load() {
@@ -201,6 +203,38 @@ const Progress = (() => {
             }
             if (!state.dosaaf || typeof state.dosaaf !== 'object') {
                 state.dosaaf = defaults().dosaaf;
+            }
+            if (!state.dailyDit || typeof state.dailyDit !== 'object') {
+                state.dailyDit = defaults().dailyDit;
+            } else {
+                const ditByLang = (state.dailyDit.lastXpDateByLang && typeof state.dailyDit.lastXpDateByLang === 'object')
+                    ? state.dailyDit.lastXpDateByLang
+                    : {};
+                state.dailyDit = {
+                    lastXpDate: state.dailyDit.lastXpDate || null,
+                    lastXpDateByLang: {
+                        ru: ditByLang.ru || null,
+                        en: ditByLang.en || null,
+                    },
+                    streak: Number(state.dailyDit.streak) || 0,
+                    lastSolvedDate: state.dailyDit.lastSolvedDate || null,
+                    history: (state.dailyDit.history && typeof state.dailyDit.history === 'object') ? state.dailyDit.history : {},
+                };
+            }
+            if (!state.dailyPhrase || typeof state.dailyPhrase !== 'object') {
+                state.dailyPhrase = defaults().dailyPhrase;
+            } else {
+                const phrByLang = (state.dailyPhrase.lastXpDateByLang && typeof state.dailyPhrase.lastXpDateByLang === 'object')
+                    ? state.dailyPhrase.lastXpDateByLang
+                    : {};
+                state.dailyPhrase = {
+                    lastXpDate: state.dailyPhrase.lastXpDate || null,
+                    lastXpDateByLang: {
+                        ru: phrByLang.ru || null,
+                        en: phrByLang.en || null,
+                    },
+                    history: (state.dailyPhrase.history && typeof state.dailyPhrase.history === 'object') ? state.dailyPhrase.history : {},
+                };
             }
             // Подтягиваем данные из legacy localStorage ДОСААФ, если они новее
             try {
@@ -531,11 +565,6 @@ const Progress = (() => {
         });
 
         // Даты — более поздняя
-        const laterDate = (a, b) => {
-            if (!a) return b || null;
-            if (!b) return a;
-            return a > b ? a : b; // строки YYYY-MM-DD сравниваются лексикографически
-        };
         merged.streak = {
             count: Math.max(local.streak?.count || 0, server.streak?.count || 0),
             lastDate: laterDate(local.streak?.lastDate, server.streak?.lastDate),
@@ -652,6 +681,52 @@ const Progress = (() => {
                 localStorage.setItem('morse_dosaaf_stage_words_done', JSON.stringify(wordsDone));
                 localStorage.setItem('morse_dosaaf_exam_passed', JSON.stringify(mergedExams));
             } catch (_) {}
+        }
+
+        // dailyDit — «Слово дня» (строго «только вверх»)
+        {
+            const lDit = (local.dailyDit && typeof local.dailyDit === 'object') ? local.dailyDit : defaults().dailyDit;
+            const sDit = (server.dailyDit && typeof server.dailyDit === 'object') ? server.dailyDit : defaults().dailyDit;
+            const lHist = (lDit.history && typeof lDit.history === 'object') ? lDit.history : {};
+            const sHist = (sDit.history && typeof sDit.history === 'object') ? sDit.history : {};
+            const mergedHist = {};
+            new Set([...Object.keys(lHist), ...Object.keys(sHist)]).forEach((k) => {
+                mergedHist[k] = mergeDailyDitEntries(lHist[k], sHist[k]);
+            });
+            const lByLang = (lDit.lastXpDateByLang && typeof lDit.lastXpDateByLang === 'object') ? lDit.lastXpDateByLang : {};
+            const sByLang = (sDit.lastXpDateByLang && typeof sDit.lastXpDateByLang === 'object') ? sDit.lastXpDateByLang : {};
+            merged.dailyDit = {
+                lastXpDate: laterDate(lDit.lastXpDate, sDit.lastXpDate),
+                lastXpDateByLang: {
+                    ru: laterDate(lByLang.ru, sByLang.ru),
+                    en: laterDate(lByLang.en, sByLang.en),
+                },
+                streak: Math.max(Number(lDit.streak) || 0, Number(sDit.streak) || 0),
+                lastSolvedDate: laterDate(lDit.lastSolvedDate, sDit.lastSolvedDate),
+                history: pruneDailyHistory(mergedHist, 60),
+            };
+        }
+
+        // dailyPhrase — «Фраза дня» (строго «только вверх»)
+        {
+            const lPhr = (local.dailyPhrase && typeof local.dailyPhrase === 'object') ? local.dailyPhrase : defaults().dailyPhrase;
+            const sPhr = (server.dailyPhrase && typeof server.dailyPhrase === 'object') ? server.dailyPhrase : defaults().dailyPhrase;
+            const lHist = (lPhr.history && typeof lPhr.history === 'object') ? lPhr.history : {};
+            const sHist = (sPhr.history && typeof sPhr.history === 'object') ? sPhr.history : {};
+            const mergedHist = {};
+            new Set([...Object.keys(lHist), ...Object.keys(sHist)]).forEach((k) => {
+                mergedHist[k] = mergeDailyPhraseEntries(lHist[k], sHist[k]);
+            });
+            const lByLang = (lPhr.lastXpDateByLang && typeof lPhr.lastXpDateByLang === 'object') ? lPhr.lastXpDateByLang : {};
+            const sByLang = (sPhr.lastXpDateByLang && typeof sPhr.lastXpDateByLang === 'object') ? sPhr.lastXpDateByLang : {};
+            merged.dailyPhrase = {
+                lastXpDate: laterDate(lPhr.lastXpDate, sPhr.lastXpDate),
+                lastXpDateByLang: {
+                    ru: laterDate(lByLang.ru, sByLang.ru),
+                    en: laterDate(lByLang.en, sByLang.en),
+                },
+                history: pruneDailyHistory(mergedHist, 60),
+            };
         }
 
         return merged;
@@ -1268,6 +1343,312 @@ const Progress = (() => {
         return state.invasionDailyWinDate === today();
     }
 
+    /**
+     * Обрезает словарь истории «Слова дня» / «Фразы дня» до последних maxEntries записей
+     * по числовому номеру пазла (формат ключа: "en_42" / "ru_42").
+     */
+    function pruneDailyHistory(history, maxEntries = 60) {
+        if (!history || typeof history !== 'object') return {};
+        const keys = Object.keys(history);
+        if (keys.length <= maxEntries) return history;
+        const parseNum = (k) => {
+            const parts = String(k).split('_');
+            const n = parseInt(parts[parts.length - 1], 10);
+            return Number.isFinite(n) ? n : 0;
+        };
+        keys.sort((a, b) => parseNum(b) - parseNum(a));
+        const pruned = {};
+        for (let i = 0; i < maxEntries; i++) {
+            pruned[keys[i]] = history[keys[i]];
+        }
+        return pruned;
+    }
+
+    function normalizeDailyDitEntry(entry) {
+        if (!entry || typeof entry !== 'object') return null;
+        return {
+            wpm: Number(entry.wpm) || 0,
+            tries: Number(entry.tries) || 0,
+            listens: Number(entry.listens) || 0,
+            solved: Boolean(entry.solved),
+            usedVisual: Boolean(entry.usedVisual),
+        };
+    }
+
+    function mergeDailyDitEntries(aRaw, bRaw) {
+        const a = normalizeDailyDitEntry(aRaw);
+        const b = normalizeDailyDitEntry(bRaw);
+        if (!a) return b;
+        if (!b) return a;
+
+        if (a.solved && !b.solved) {
+            return { ...a, usedVisual: a.usedVisual && b.usedVisual };
+        }
+        if (!a.solved && b.solved) {
+            return { ...b, usedVisual: a.usedVisual && b.usedVisual };
+        }
+        if (a.solved && b.solved) {
+            let winner = a;
+            if (b.wpm > a.wpm) {
+                winner = b;
+            } else if (b.wpm === a.wpm) {
+                const triesA = a.tries > 0 ? a.tries : Infinity;
+                const triesB = b.tries > 0 ? b.tries : Infinity;
+                if (triesB < triesA) winner = b;
+            }
+            return {
+                wpm: winner.wpm,
+                tries: winner.tries,
+                listens: winner.listens,
+                solved: true,
+                usedVisual: a.usedVisual && b.usedVisual,
+            };
+        }
+        // Обе стороны ещё не решены — оставляем более продвинутый прогресс
+        const pick = (b.tries > a.tries || (b.tries === a.tries && b.listens > a.listens)) ? b : a;
+        return {
+            wpm: Math.max(a.wpm, b.wpm),
+            tries: pick.tries,
+            listens: Math.max(a.listens, b.listens),
+            solved: false,
+            usedVisual: a.usedVisual && b.usedVisual,
+        };
+    }
+
+    function normalizeDailyPhraseEntry(entry) {
+        if (!entry || typeof entry !== 'object') return null;
+        return {
+            answered: Boolean(entry.answered),
+            correct: Boolean(entry.correct),
+            choice: entry.choice !== undefined ? entry.choice : null,
+        };
+    }
+
+    function mergeDailyPhraseEntries(aRaw, bRaw) {
+        const a = normalizeDailyPhraseEntry(aRaw);
+        const b = normalizeDailyPhraseEntry(bRaw);
+        if (!a) return b;
+        if (!b) return a;
+
+        if (a.answered && !b.answered) return a;
+        if (!a.answered && b.answered) return b;
+        if (a.answered && b.answered) {
+            const correct = a.correct || b.correct;
+            const choice = a.correct ? a.choice : (b.correct ? b.choice : (a.choice !== null ? a.choice : b.choice));
+            return { answered: true, correct, choice };
+        }
+        return { answered: false, correct: false, choice: a.choice !== null ? a.choice : b.choice };
+    }
+
+    function laterDate(a, b) {
+        if (!a) return b || null;
+        if (!b) return a;
+        return a > b ? a : b; // строки YYYY-MM-DD сравниваются лексикографически
+    }
+
+    function prevDateStr(dateStr) {
+        const dt = new Date(String(dateStr) + 'T00:00:00Z');
+        if (isNaN(dt.getTime())) return null;
+        dt.setUTCDate(dt.getUTCDate() - 1);
+        return dt.toISOString().slice(0, 10);
+    }
+
+    function getDailyDitEntry(key) {
+        if (!key) return null;
+        const state = load();
+        return (state.dailyDit && state.dailyDit.history && state.dailyDit.history[key]) || null;
+    }
+
+    function saveDailyDitProgress(key, entry) {
+        if (!key || !entry || typeof entry !== 'object') return null;
+        const state = load();
+        const existing = state.dailyDit.history[key];
+        const next = normalizeDailyDitEntry(entry);
+        // Не откатываем уже решённое слово в нерешённое
+        state.dailyDit.history[key] = existing ? mergeDailyDitEntries(existing, next) : next;
+        state.dailyDit.history = pruneDailyHistory(state.dailyDit.history, 60);
+        save(state);
+        window.dispatchEvent(new CustomEvent('progress:updated', { detail: state }));
+        pushFullProgress();
+        return state.dailyDit.history[key];
+    }
+
+    /**
+     * Завершение «Слова дня» (Daily Dit).
+     * Анти-фарм: XP начисляется не более 1 раза в сутки на каждый язык (RU и EN раздельно
+     * по dailyDit.lastXpDateByLang[lang] !== date и если ключ ещё не был решён ранее).
+     * Архивные дни (isArchive: true) дают 0 XP и не двигают streak.
+     */
+    function completeDailyDit({ key, date, finalWpm = 0, tries = 1, listens = 1, usedVisual = false, isArchive = false } = {}) {
+        if (!key) return { xpAwarded: 0, streak: 0, entry: null, alreadyAwardedToday: false };
+        const state = load();
+        const targetDate = date || today();
+        const lang = String(key).startsWith('en_') ? 'en' : 'ru';
+        const existing = state.dailyDit.history[key];
+        const alreadySolvedKey = Boolean(existing && existing.solved);
+        const alreadyAwardedToday = state.dailyDit.lastXpDateByLang[lang] === targetDate || alreadySolvedKey;
+
+        const solvedEntry = {
+            wpm: Number(finalWpm) || 0,
+            tries: Math.max(1, Number(tries) || 1),
+            listens: Math.max(1, Number(listens) || 1),
+            solved: true,
+            usedVisual: Boolean(usedVisual),
+        };
+        state.dailyDit.history[key] = existing ? mergeDailyDitEntries(existing, solvedEntry) : solvedEntry;
+        state.dailyDit.history = pruneDailyHistory(state.dailyDit.history, 60);
+
+        let xpAwarded = 0;
+        if (!isArchive) {
+            // Обновляем серию «Слова дня» не более 1 раза в сутки
+            if (state.dailyDit.lastSolvedDate !== targetDate) {
+                const yesterday = prevDateStr(targetDate);
+                if (state.dailyDit.lastSolvedDate && state.dailyDit.lastSolvedDate === yesterday) {
+                    state.dailyDit.streak = (Number(state.dailyDit.streak) || 0) + 1;
+                } else {
+                    state.dailyDit.streak = 1;
+                }
+                state.dailyDit.lastSolvedDate = targetDate;
+            }
+
+            if (!alreadyAwardedToday) {
+                if (usedVisual) {
+                    xpAwarded = 15;
+                } else {
+                    const speedBonus = typeof speedXpFactor === 'function'
+                        ? speedXpFactor(finalWpm)
+                        : Math.min(1.6, Math.max(1.0, 1 + ((Number(finalWpm) || 12) - 12) * 0.04));
+                    xpAwarded = Math.min(40, Math.round(20 * speedBonus));
+                }
+                xpAwarded = Math.round(xpAwarded);
+                state.dailyDit.lastXpDateByLang[lang] = targetDate;
+                state.dailyDit.lastXpDate = laterDate(state.dailyDit.lastXpDate, targetDate);
+            }
+        }
+
+        const currentStreak = state.dailyDit.streak;
+        const savedEntry = state.dailyDit.history[key];
+        save(state);
+
+        if (xpAwarded > 0) {
+            addXp(xpAwarded);
+            logXp(xpAwarded, 'daily_dit', { key, wpm: solvedEntry.wpm, tries: solvedEntry.tries, usedVisual: solvedEntry.usedVisual });
+        }
+        if (!isArchive) {
+            markDailyActivity();
+        } else {
+            window.dispatchEvent(new CustomEvent('progress:updated', { detail: state }));
+            checkAchievements();
+            pushFullProgress();
+        }
+
+        return {
+            xpAwarded,
+            streak: currentStreak,
+            entry: savedEntry,
+            alreadyAwardedToday,
+        };
+    }
+
+    function getDailyPhraseEntry(key) {
+        if (!key) return null;
+        const state = load();
+        return (state.dailyPhrase && state.dailyPhrase.history && state.dailyPhrase.history[key]) || null;
+    }
+
+    /**
+     * Завершение «Фразы дня» (Daily Phrase).
+     * 1 попытка на ключ; если !isArchive && correct && lastXpDateByLang[lang] !== date → +20 XP (1 раз в день на язык) + markDailyActivity().
+     */
+    function completeDailyPhrase({ key, date, choice = null, correct = false, isArchive = false } = {}) {
+        if (!key) return { alreadyAnswered: false, xpAwarded: 0, entry: null };
+        const state = load();
+        const existing = state.dailyPhrase.history[key];
+        if (existing && existing.answered) {
+            return { alreadyAnswered: true, xpAwarded: 0, entry: existing };
+        }
+
+        const targetDate = date || today();
+        const lang = String(key).startsWith('en_') ? 'en' : 'ru';
+        const entry = {
+            answered: true,
+            correct: Boolean(correct),
+            choice: choice !== undefined ? choice : null,
+        };
+        state.dailyPhrase.history[key] = entry;
+        state.dailyPhrase.history = pruneDailyHistory(state.dailyPhrase.history, 60);
+
+        let xpAwarded = 0;
+        if (!isArchive && entry.correct && state.dailyPhrase.lastXpDateByLang[lang] !== targetDate) {
+            xpAwarded = Math.round(20);
+            state.dailyPhrase.lastXpDateByLang[lang] = targetDate;
+            state.dailyPhrase.lastXpDate = laterDate(state.dailyPhrase.lastXpDate, targetDate);
+        }
+
+        save(state);
+
+        if (xpAwarded > 0) {
+            addXp(xpAwarded);
+            logXp(xpAwarded, 'daily_phrase', { key });
+        }
+        if (!isArchive && entry.correct) {
+            markDailyActivity();
+        } else if (xpAwarded === 0) {
+            window.dispatchEvent(new CustomEvent('progress:updated', { detail: state }));
+            checkAchievements();
+            pushFullProgress();
+        }
+
+        return {
+            alreadyAnswered: false,
+            xpAwarded,
+            entry,
+        };
+    }
+
+    /**
+     * Быстрый хелпер для главной страницы: статус решения сегодня для «Слова дня» и «Фразы дня».
+     */
+    function getDailyHubStatus(todayPuzzleNum, lang) {
+        const state = load();
+        const activeLang = lang || ((typeof window !== 'undefined' && window.MW_LANG === 'en') ? 'en' : 'ru');
+        const otherLang = activeLang === 'en' ? 'ru' : 'en';
+        const key = `${activeLang}_${todayPuzzleNum}`;
+        const otherKey = `${otherLang}_${todayPuzzleNum}`;
+        const ditHist = (state.dailyDit && state.dailyDit.history) || {};
+        const phraseHist = (state.dailyPhrase && state.dailyPhrase.history) || {};
+        const ditEntry = ditHist[key] || null;
+        const ditOther = ditHist[otherKey] || null;
+        const phraseEntry = phraseHist[key] || null;
+        const phraseOther = phraseHist[otherKey] || null;
+        const ditRu = ditHist['ru_' + todayPuzzleNum] || null;
+        const ditEn = ditHist['en_' + todayPuzzleNum] || null;
+        const phraseRu = phraseHist['ru_' + todayPuzzleNum] || null;
+        const phraseEn = phraseHist['en_' + todayPuzzleNum] || null;
+        const todayStr = today();
+
+        return {
+            key,
+            lang: activeLang,
+            puzzleNum: todayPuzzleNum,
+            ditSolved: Boolean(ditEntry && ditEntry.solved),
+            ditSolvedAnyLang: Boolean((ditEntry && ditEntry.solved) || (ditOther && ditOther.solved)),
+            ditEntry,
+            ditRu,
+            ditEn,
+            ditStreak: Number(state.dailyDit && state.dailyDit.streak) || 0,
+            ditXpClaimedToday: Boolean(state.dailyDit && state.dailyDit.lastXpDate === todayStr),
+            phraseAnswered: Boolean(phraseEntry && phraseEntry.answered),
+            phraseCorrect: Boolean(phraseEntry && phraseEntry.correct),
+            phraseAnsweredAnyLang: Boolean((phraseEntry && phraseEntry.answered) || (phraseOther && phraseOther.answered)),
+            phraseCorrectAnyLang: Boolean((phraseRu?.correct) || (phraseEn?.correct)),
+            phraseEntry,
+            phraseRu,
+            phraseEn,
+            phraseXpClaimedToday: Boolean(state.dailyPhrase && state.dailyPhrase.lastXpDate === todayStr),
+        };
+    }
+
     function incrementStat(field, by = 1) {
         const state = load();
         state.stats[field] = (state.stats[field] || 0) + by;
@@ -1550,6 +1931,8 @@ const Progress = (() => {
         levelFromXp, xpForNextLevel, fetchAchievementDefs, checkAchievements,
         resetAll, markDailyActivity, markKochLevelEarned, completeDailyChallenge,
         completeInvasionDailyWin, isInvasionDailyWinDone, markProjectSupporter,
+        getDailyDitEntry, saveDailyDitProgress, completeDailyDit,
+        getDailyPhraseEntry, completeDailyPhrase, getDailyHubStatus,
         mergeFromServer, syncWithServer, pushNow, pushFullProgress,
         lastSyncAt, exportBackup, importBackup,
         fetchDashboard, clearDashCache,
