@@ -909,11 +909,16 @@
         }
 
         const xpEarned = session.playedCount * 3;
-        Progress.addXp(xpEarned, 'koch', {
-            wpm: session.wpm,
-            paper: true,
-            groups: session.playedCount
-        });
+        const paperDur = session.durationSec || (session.startTime ? Math.round((Date.now() - session.startTime) / 1000) : 0);
+        Progress.addXp(xpEarned);
+        if (xpEarned > 0 && typeof Progress.logXp === 'function') {
+            Progress.logXp(xpEarned, 'koch_paper', {
+                wpm: session.wpm,
+                dur: paperDur,
+                paper: true,
+                groups: session.playedCount
+            });
+        }
         const resultXp = document.getElementById('result-xp');
         if (resultXp) resultXp.textContent = `+${xpEarned}`;
 

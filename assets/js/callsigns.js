@@ -1557,6 +1557,13 @@
         document.getElementById('result-xp').textContent = contestSession.xpEarned;
 
         Progress.markDailyActivity();
+        if (contestSession.xpEarned > 0 && typeof Progress.logXp === 'function') {
+            Progress.logXp(contestSession.xpEarned, 'contest', {
+                wpm: contestSession.wpm,
+                dur: contestSession.contestSeconds,
+                qsos: contestSession.qsos
+            });
+        }
         postStat('total_sessions', 1);
         flushStats();
 

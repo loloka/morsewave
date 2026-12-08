@@ -490,6 +490,9 @@
             this.critCount = 0;
             this.wave = 1;
             this.totalKills = 0;
+            this.totalHits = 0;
+            this.totalMisses = 0;
+            this.startTime = Date.now();
             this.targets = [];
             this.beams = [];
             this.particles = [];
@@ -596,6 +599,7 @@
                 this._onTargetHit(hitTarget, char, isCritical, true);
             } else {
                 // Ошибка в знаке — срыв комбо и помеха
+                this.totalMisses++;
                 this.combo = 0;
                 this.glitchTimer = 0.22;
                 this.audio.playErrorGlitch();
@@ -611,6 +615,7 @@
 
         _onTargetHit(target, char, isCritical, isFullKill) {
             const baseOrigin = { x: this.width / 2, y: this.height - 30 };
+            this.totalHits++;
             this.combo++;
             if (this.combo > this.bestCombo) this.bestCombo = this.combo;
             if (isCritical) this.critCount++;
@@ -768,11 +773,18 @@
 
                     if (this.baseHp <= 0) {
                         this.stop();
+                        const dur = this.startTime ? Math.round((Date.now() - this.startTime) / 1000) : 0;
+                        const totalAttempts = this.totalHits + this.totalMisses;
+                        const acc = totalAttempts > 0 ? Math.round((this.totalHits / totalAttempts) * 100) : 100;
                         this.onGameOver?.({
                             score: this.score,
                             wave: this.wave,
                             crits: this.critCount,
-                            kills: this.totalKills
+                            kills: this.totalKills,
+                            bestCombo: this.bestCombo,
+                            dur,
+                            err: this.totalMisses,
+                            acc
                         });
                         return;
                     }
@@ -1140,12 +1152,23 @@
                     );
                 }
             },
-            onGameOver: ({ score, wave, crits, kills }) => {
+            onGameOver: ({ score, wave, crits, kills, bestCombo, dur, err, acc }) => {
                 // Расчёт XP по строгому правилу CLAUDE.md (целое число Math.round, анти-фарм)
                 const earnedXp = Math.max(1, Math.round(score / 12));
                 if (typeof Progress !== 'undefined') {
+                    const currentWpm = parseInt(wpmSlider ? wpmSlider.value : 18, 10) || 18;
                     Progress.addXp(earnedXp);
-                    Progress.logXp(earnedXp, 'invaders2', { wave, score, crits, kills });
+                    Progress.logXp(earnedXp, 'invaders2', {
+                        wpm: currentWpm,
+                        dur,
+                        err,
+                        acc,
+                        wave,
+                        score,
+                        crits,
+                        kills,
+                        bestCombo
+                    });
                 }
 
                 if (overlayDebrief) {

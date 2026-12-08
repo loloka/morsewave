@@ -166,55 +166,129 @@
         }
     }
 
-    async function showXpStats(card) {
+    // Человекочитаемые названия и цвета режимов для аналитики и модалки XP
+    const MODE_META = {
+        callsigns:        { label: 'Позывные',         color: '#e8a33d' },
+        contest:          { label: 'Контест',          color: '#f97316' },
+        invaders2:        { label: 'Вторжение-2',      color: '#4fd8c4' },
+        invasion:         { label: 'Вторжение-1',      color: '#2dd4bf' },
+        groups:           { label: 'Группы',           color: '#60a5fa' },
+        groups_exam:      { label: 'Экзамен групп',    color: '#3b82f6' },
+        groups_abbrev:    { label: 'Сокращения',       color: '#818cf8' },
+        koch:             { label: 'Метод Коха',       color: '#a78bfa' },
+        koch_paper:       { label: 'Кох (бумага)',     color: '#c084fc' },
+        learn_send:       { label: 'Буквы (ключ)',     color: '#34d399' },
+        learn_listen:     { label: 'Буквы (слух)',     color: '#10b981' },
+        learn_rhythm:     { label: 'Ритм ключа',       color: '#22c55e' },
+        dosaaf_words:     { label: 'ДОСААФ (слова)',   color: '#f472b6' },
+        dosaaf_exam_pass: { label: 'ДОСААФ (зачёт)',   color: '#ec4899' },
+        dosaaf_exam_words:{ label: 'ДОСААФ (экзамен)', color: '#db2777' },
+        daily_dit:        { label: 'Слово дня',        color: '#facc15' },
+        daily_phrase:     { label: 'Фраза дня',        color: '#eab308' },
+    };
+
+    function getModeMeta(source) {
+        if (MODE_META[source]) return MODE_META[source];
+        return { label: source || 'unknown', color: '#94a3b8' };
+    }
+
+    function formatNum(n) {
+        return Number(n || 0).toLocaleString('ru-RU');
+    }
+
+    function formatDur(sec) {
+        const total = Math.round(Number(sec || 0));
+        if (total <= 0) return '—';
+        const h = Math.floor(total / 3600);
+        const m = Math.floor((total % 3600) / 60);
+        const s = total % 60;
+        if (h > 0) return `${h}ч ${m}м`;
+        if (m > 0) return `${m}м ${s}с`;
+        return `${s}с`;
+    }
+
+    function showXpStats(card) {
         const id = card.dataset.userId;
-        const name = card.querySelector('div[style*="font-weight:700"]').textContent.trim().replace(/[✅✉️]/g, '').trim();
-        
+        const name = card.dataset.userName || card.querySelector('div[style*="font-weight:700"]').textContent.trim().replace(/[✅✉️]/g, '').trim();
+        showXpStatsById(id, name);
+    }
+
+    async function showXpStatsById(id, name) {
         document.getElementById('xp-modal-username').textContent = name;
         document.getElementById('xp-modal').style.display = 'block';
+        const distEl = document.getElementById('xp-modal-distribution');
+        if (distEl) distEl.innerHTML = '';
         document.getElementById('xp-modal-log').innerHTML = '<tr><td colspan="7" class="muted">Загрузка...</td></tr>';
         
         try {
-            const res = await fetch(`api/admin_user_xp.php?id=${id}`);
+            const res = await fetch(`api/admin_user_xp.php?id=${encodeURIComponent(id)}`);
             const data = await res.json();
             
             if (!res.ok) {
                 document.getElementById('xp-modal-log').innerHTML = `<tr><td colspan="7">${escapeHtml(data.error || 'Ошибка загрузки')}</td></tr>`;
                 return;
             }
+
+            // Показываем распределение XP по режимам в шапке модалки
+            if (distEl && Array.isArray(data.distribution) && data.distribution.length > 0) {
+                const grandTotal = data.distribution.reduce((sum, item) => sum + Number(item.total || 0), 0) || 1;
+                distEl.innerHTML = data.distribution.map(item => {
+                    const meta = getModeMeta(item.source);
+                    const pct = Math.round((Number(item.total || 0) / grandTotal) * 100);
+                    return `<span class="analytics-mode-chip">
+                        <span class="analytics-mode-dot" style="background:${meta.color};"></span>
+                        <span>${escapeHtml(meta.label)}</span>
+                        <b class="mono">${formatNum(item.total)} XP</b>
+                        <span class="muted">(${pct}%)</span>
+                    </span>`;
+                }).join('');
+            }
             
             // Заполняем ленту
             const logEl = document.getElementById('xp-modal-log');
-            if (data.log.length === 0) {
-                logEl.innerHTML = '<tr><td colspan="7" class="muted">Нет данных</td></tr>';
+            if (!data.log || data.log.length === 0) {
+                logEl.innerHTML = '<tr><td colspan="7" class="muted" style="padding:14px;">Нет данных</td></tr>';
             } else {
                 logEl.innerHTML = data.log.map(row => {
-                    const isAnomaly = parseInt(row.amount) >= 1500;
+                    const isAnomaly = parseInt(row.amount, 10) >= 1500;
+                    const meta = getModeMeta(row.source);
                     
-                    let wpmStr = '-';
-                    let durStr = '-';
-                    let errStr = '-';
-                    let accStr = '-';
+                    let wpmStr = '—';
+                    let durStr = '—';
+                    let errStr = '—';
+                    let accStr = '—';
+                    let extraChips = [];
                     let historyHtml = '';
                     
                     if (row.details) {
                         try {
-                            const d = JSON.parse(row.details);
+                            const d = typeof row.details === 'string' ? JSON.parse(row.details) : row.details;
                             if (d.wpm) wpmStr = `${d.wpm}${d.fw ? ' (fw:' + d.fw + ')' : ''}`;
-                            if (d.dur !== undefined) {
-                                const m = Math.floor(d.dur / 60);
-                                const s = d.dur % 60;
-                                durStr = m > 0 ? `${m}м ${s}с` : `${s}с`;
+                            if (d.dur !== undefined && d.dur !== null) {
+                                durStr = formatDur(d.dur);
                             }
-                            if (d.err !== undefined) errStr = d.err;
-                            if (d.acc !== undefined) accStr = `${d.acc}%`;
+                            if (d.err !== undefined && d.err !== null) errStr = d.err;
+                            if (d.acc !== undefined && d.acc !== null) accStr = `${d.acc}%`;
+
+                            // Дополнительные поля (Вторжение-2, Контест, Кох-бумага, Слово дня)
+                            if (d.wave !== undefined) extraChips.push(`<span class="xp-detail-chip">Волна ${escapeHtml(String(d.wave))}</span>`);
+                            if (d.kills !== undefined) extraChips.push(`<span class="xp-detail-chip">Целей: ${escapeHtml(String(d.kills))}</span>`);
+                            if (d.crits !== undefined) {
+                                const critPct = (d.kills && d.kills > 0) ? Math.round((d.crits / d.kills) * 100) : null;
+                                extraChips.push(`<span class="xp-detail-chip is-crit">Крит: ${escapeHtml(String(d.crits))}${critPct !== null ? ' (' + critPct + '%)' : ''}</span>`);
+                            }
+                            if (d.bestCombo !== undefined) extraChips.push(`<span class="xp-detail-chip">Комбо ×${escapeHtml(String(d.bestCombo))}</span>`);
+                            if (d.score !== undefined) extraChips.push(`<span class="xp-detail-chip">Score ${formatNum(d.score)}</span>`);
+                            if (d.qsos !== undefined) extraChips.push(`<span class="xp-detail-chip is-crit">${escapeHtml(String(d.qsos))} QSO</span>`);
+                            if (d.paper) extraChips.push(`<span class="xp-detail-chip">Бумага · ${escapeHtml(String(d.groups || 0))} гр.</span>`);
+                            if (d.tries !== undefined) extraChips.push(`<span class="xp-detail-chip">Попыток: ${escapeHtml(String(d.tries))}</span>`);
                             
                             if (d.history && Array.isArray(d.history) && d.history.length > 0) {
                                 historyHtml = `
                                 <details style="margin-top: 5px; font-size: 12px; cursor: pointer;">
                                     <summary class="muted">Подробно (${d.history.length})</summary>
                                     <div style="max-height: 150px; overflow-y: auto; background: var(--bg); padding: 5px; border-radius: 4px; margin-top: 5px; border: 1px solid var(--border);">
-                                        ${d.history.map((h, i) => {
+                                        ${d.history.map((h) => {
                                             const isCorrect = h.e === h.t;
                                             return `<div style="display:flex; justify-content:space-between; margin-bottom: 2px;">
                                                 <span class="mono">
@@ -227,20 +301,27 @@
                                     </div>
                                 </details>`;
                             }
-                        } catch(e) {}
+                        } catch (_) {}
                     }
+
+                    const chipsHtml = extraChips.length ? `<div class="xp-detail-chips">${extraChips.join('')}</div>` : '';
                     
-                    return `<tr style="${isAnomaly ? 'background:rgba(255,0,0,0.1);' : ''}">
-                        <td style="padding:10px; border-bottom:1px solid var(--border); font-size:12px;" class="muted">${escapeHtml(row.created_at)}</td>
-                        <td style="padding:10px; border-bottom:1px solid var(--border); font-size:14px; vertical-align: top;">
-                            ${escapeHtml(row.source)}
+                    return `<tr style="${isAnomaly ? 'background:rgba(248,113,113,0.08);' : ''}">
+                        <td style="padding:10px; border-bottom:1px solid var(--border); font-size:12px; white-space:nowrap;" class="muted mono">${escapeHtml(row.created_at)}</td>
+                        <td style="padding:10px; border-bottom:1px solid var(--border); font-size:13px; vertical-align: top;">
+                            <div style="display:flex; align-items:center; gap:6px; font-weight:600;">
+                                <span class="analytics-mode-dot" style="background:${meta.color};"></span>
+                                <span>${escapeHtml(meta.label)}</span>
+                                <span class="muted mono" style="font-size:11px; font-weight:400;">${escapeHtml(row.source)}</span>
+                            </div>
+                            ${chipsHtml}
                             ${historyHtml}
                         </td>
-                        <td style="padding:10px; border-bottom:1px solid var(--border); font-size:14px; font-weight:bold; vertical-align: top; ${isAnomaly ? 'color:var(--danger);' : ''}">+${escapeHtml(row.amount)}</td>
-                        <td style="padding:10px; border-bottom:1px solid var(--border); font-size:14px; vertical-align: top;">${escapeHtml(wpmStr)}</td>
-                        <td style="padding:10px; border-bottom:1px solid var(--border); font-size:14px; vertical-align: top;">${escapeHtml(durStr)}</td>
-                        <td style="padding:10px; border-bottom:1px solid var(--border); font-size:14px; vertical-align: top;">${escapeHtml(errStr)}</td>
-                        <td style="padding:10px; border-bottom:1px solid var(--border); font-size:14px; vertical-align: top;">${escapeHtml(accStr)}</td>
+                        <td class="mono" style="padding:10px; border-bottom:1px solid var(--border); font-size:13px; font-weight:bold; vertical-align: top; white-space:nowrap; ${isAnomaly ? 'color:var(--danger);' : ''}">+${formatNum(row.amount)}</td>
+                        <td class="mono" style="padding:10px; border-bottom:1px solid var(--border); font-size:13px; vertical-align: top;">${escapeHtml(String(wpmStr))}</td>
+                        <td class="mono" style="padding:10px; border-bottom:1px solid var(--border); font-size:13px; vertical-align: top; white-space:nowrap;">${escapeHtml(String(durStr))}</td>
+                        <td class="mono" style="padding:10px; border-bottom:1px solid var(--border); font-size:13px; vertical-align: top;">${escapeHtml(String(errStr))}</td>
+                        <td class="mono" style="padding:10px; border-bottom:1px solid var(--border); font-size:13px; vertical-align: top;">${escapeHtml(String(accStr))}</td>
                     </tr>`;
                 }).join('');
             }
@@ -262,22 +343,302 @@
     loadUsers();
 
     // =========================================================
-    // Вкладки: Пользователи / Донаты и Стена / Чат поддержки
+    // Вкладки: Пользователи / Аналитика / Донаты и Стена / Чат поддержки
     // =========================================================
     const adminTabs = document.querySelectorAll('#admin-tabs .segmented-tab');
     adminTabs.forEach(tab => {
         tab.addEventListener('click', () => {
-            adminTabs.forEach(t => t.classList.remove('active'));
+            adminTabs.forEach(item => item.classList.remove('active'));
             tab.classList.add('active');
 
             const target = tab.dataset.tab;
             document.getElementById('tab-content-users').style.display = target === 'users' ? 'block' : 'none';
+            document.getElementById('tab-content-analytics').style.display = target === 'analytics' ? 'block' : 'none';
             document.getElementById('tab-content-donations').style.display = target === 'donations' ? 'block' : 'none';
             document.getElementById('tab-content-chat').style.display = target === 'chat' ? 'block' : 'none';
 
+            if (target === 'analytics') loadAnalytics();
             if (target === 'donations') loadDonations();
             if (target === 'chat') loadChatThreads();
         });
+    });
+
+    // =========================================================
+    // Аналитика тренировок (xp_log)
+    // =========================================================
+    let analyticsState = {
+        days: 30,
+        metric: 'sessions',
+        modeFilter: 'all',
+        userSort: 'period_xp',
+        data: null,
+    };
+
+    async function loadAnalytics() {
+        const dailyEl = document.getElementById('analytics-daily-chart');
+        const modesEl = document.getElementById('analytics-modes-list');
+        const tbodyEl = document.getElementById('analytics-users-tbody');
+        if (!dailyEl || !modesEl || !tbodyEl) return;
+
+        dailyEl.innerHTML = '<p class="muted">' + t('admin.loading') + '</p>';
+        modesEl.innerHTML = '<p class="muted">' + t('admin.loading') + '</p>';
+        tbodyEl.innerHTML = '<tr><td colspan="8" class="muted">' + t('admin.loading') + '</td></tr>';
+
+        try {
+            const res = await fetch(`api/admin_analytics.php?days=${analyticsState.days}`);
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+                const msg = escapeHtml(data.error || t('js.admin.load_error_default'));
+                dailyEl.innerHTML = `<p class="feedback show bad" style="display:block;">${msg}</p>`;
+                modesEl.innerHTML = '';
+                tbodyEl.innerHTML = `<tr><td colspan="8">${msg}</td></tr>`;
+                return;
+            }
+            analyticsState.data = data;
+            renderAnalyticsAll();
+        } catch (_) {
+            const msg = t('js.admin.network_error');
+            dailyEl.innerHTML = `<p class="feedback show bad" style="display:block;">${msg}</p>`;
+            modesEl.innerHTML = '';
+            tbodyEl.innerHTML = `<tr><td colspan="8">${msg}</td></tr>`;
+        }
+    }
+
+    function renderAnalyticsAll() {
+        const data = analyticsState.data;
+        if (!data) return;
+
+        // 1. KPI Strip
+        const s = data.summary || {};
+        document.getElementById('kpi-active-users').textContent = formatNum(s.active_users);
+        document.getElementById('kpi-active-sub').textContent = `за последние ${data.days} дн.`;
+
+        document.getElementById('kpi-sessions').textContent = formatNum(s.total_sessions);
+        document.getElementById('kpi-sessions-sub').textContent = s.total_dur > 0
+            ? `время: ${formatDur(s.total_dur)}`
+            : 'по таблице xp_log';
+
+        document.getElementById('kpi-total-xp').textContent = formatNum(s.total_xp);
+        document.getElementById('kpi-xp-sub').textContent = `средн. ${formatNum(s.avg_xp)} XP / сессия`;
+
+        document.getElementById('kpi-avg-wpm').textContent = s.avg_wpm !== null ? `${s.avg_wpm}` : '—';
+        const speedSubParts = [];
+        if (s.avg_acc !== null) speedSubParts.push(`точн. ${s.avg_acc}%`);
+        if (s.anomalies_count > 0) speedSubParts.push(`🚩 ≥1500 XP: ${s.anomalies_count}`);
+        document.getElementById('kpi-speed-sub').textContent = speedSubParts.join(' · ') || 'нет данных WPM';
+
+        // 2. Daily Bar Chart
+        renderDailyChart(data.by_day || []);
+
+        // 3. Mode Economy Breakdown
+        renderModesBreakdown(data.by_mode || []);
+
+        // 4. Populate mode filter dropdown
+        const filterEl = document.getElementById('analytics-mode-filter');
+        if (filterEl) {
+            const prev = analyticsState.modeFilter;
+            const opts = [`<option value="all">${escapeHtml(t('admin.analytics.filter_all_modes'))}</option>`];
+            (data.by_mode || []).forEach(m => {
+                const meta = getModeMeta(m.source);
+                opts.push(`<option value="${escapeHtml(m.source)}">${escapeHtml(meta.label)} (${m.sessions})</option>`);
+            });
+            filterEl.innerHTML = opts.join('');
+            filterEl.value = Array.from(filterEl.options).some(o => o.value === prev) ? prev : 'all';
+            analyticsState.modeFilter = filterEl.value;
+        }
+
+        // 5. Users Breakdown Table
+        renderAnalyticsUsersTable(data.users || []);
+    }
+
+    function renderDailyChart(byDay) {
+        const wrap = document.getElementById('analytics-daily-chart');
+        if (!wrap) return;
+        if (!byDay.length) {
+            wrap.innerHTML = `<p class="muted">${escapeHtml(t('admin.analytics.empty'))}</p>`;
+            return;
+        }
+
+        const metric = analyticsState.metric;
+        const maxVal = Math.max(1, ...byDay.map(d => Number(d[metric] || 0)));
+
+        const barsHtml = byDay.map(d => {
+            const val = Number(d[metric] || 0);
+            const pct = val > 0 ? Math.max(4, Math.round((val / maxVal) * 100)) : 0;
+            const dateShort = d.day.slice(5).split('-').reverse().join('.');
+            return `<div class="analytics-bar-col">
+                <div class="analytics-bar-tooltip">
+                    <div style="font-weight:700; color:var(--text); margin-bottom:2px;">${escapeHtml(dateShort)}</div>
+                    <div>Сессий: <b>${formatNum(d.sessions)}</b></div>
+                    <div>Юзеров: <b>${formatNum(d.active_users)}</b></div>
+                    <div>XP: <b style="color:var(--accent);">+${formatNum(d.total_xp)}</b></div>
+                </div>
+                <div class="analytics-bar-fill ${val === 0 ? 'is-zero' : ''}" style="height:${val === 0 ? 2 : pct}%;"></div>
+            </div>`;
+        }).join('');
+
+        const firstDay = byDay[0].day.slice(5).split('-').reverse().join('.');
+        const midDay = byDay[Math.floor(byDay.length / 2)].day.slice(5).split('-').reverse().join('.');
+        const lastDay = byDay[byDay.length - 1].day.slice(5).split('-').reverse().join('.');
+
+        wrap.innerHTML = `
+            <div class="analytics-bars-canvas">${barsHtml}</div>
+            <div class="analytics-axis-labels mono">
+                <span>${escapeHtml(firstDay)}</span>
+                <span>${escapeHtml(midDay)}</span>
+                <span>${escapeHtml(lastDay)}</span>
+            </div>
+        `;
+    }
+
+    function renderModesBreakdown(byMode) {
+        const list = document.getElementById('analytics-modes-list');
+        const countBadge = document.getElementById('analytics-modes-count');
+        if (!list) return;
+
+        if (countBadge) countBadge.textContent = byMode.length ? `${byMode.length} реж.` : '';
+
+        if (!byMode.length) {
+            list.innerHTML = `<p class="muted">${escapeHtml(t('admin.analytics.empty'))}</p>`;
+            return;
+        }
+
+        const totalXp = byMode.reduce((sum, m) => sum + Number(m.total_xp || 0), 0) || 1;
+        list.innerHTML = byMode.map(m => {
+            const meta = getModeMeta(m.source);
+            const xp = Number(m.total_xp || 0);
+            const pct = Math.round((xp / totalXp) * 100);
+            const maxXp = Number(m.max_xp || 0);
+            const isHot = maxXp >= 1500;
+            return `<div class="analytics-mode-row">
+                <div class="analytics-mode-top">
+                    <span class="analytics-mode-name">
+                        <span class="analytics-mode-dot" style="background:${meta.color};"></span>
+                        <span>${escapeHtml(meta.label)}</span>
+                    </span>
+                    <span class="analytics-mode-metrics mono">
+                        <b style="color:var(--text);">${formatNum(xp)} XP</b>
+                        <span class="muted">${pct}%</span>
+                    </span>
+                </div>
+                <div class="analytics-mode-track">
+                    <div class="analytics-mode-bar" style="width:${Math.max(2, pct)}%; background:${meta.color};"></div>
+                </div>
+                <div class="analytics-mode-sub mono">
+                    <span>${formatNum(m.sessions)} сес. · ${formatNum(m.unique_users)} юз.${m.avg_wpm ? ` · ${m.avg_wpm} WPM` : ''}</span>
+                    <span style="${isHot ? 'color:#f87171; font-weight:600;' : ''}">сред. ${formatNum(m.avg_xp)} · макс. ${formatNum(maxXp)} XP${isHot ? ' 🚩' : ''}</span>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function renderAnalyticsUsersTable(users) {
+        const tbody = document.getElementById('analytics-users-tbody');
+        if (!tbody) return;
+
+        let filtered = users.slice();
+        if (analyticsState.modeFilter !== 'all') {
+            filtered = filtered.filter(u => (u.modes || []).some(m => m.source === analyticsState.modeFilter));
+        }
+
+        const sortBy = analyticsState.userSort;
+        filtered.sort((a, b) => {
+            const va = Number(a[sortBy] || 0);
+            const vb = Number(b[sortBy] || 0);
+            return vb - va;
+        });
+
+        if (!filtered.length) {
+            tbody.innerHTML = `<tr><td colspan="8" class="muted" style="padding:14px;">${escapeHtml(t('admin.analytics.empty'))}</td></tr>`;
+            return;
+        }
+
+        const badgeMap = { crown: '👑', heart: '💖', lightning: '⚡', radio: '📻', star: '⭐', sparkles: '✨', none: '' };
+
+        tbody.innerHTML = filtered.map(u => {
+            const modes = u.modes || [];
+            const totalUserXp = u.period_xp || 1;
+            const stackSegs = modes.slice(0, 5).map(m => {
+                const meta = getModeMeta(m.source);
+                const w = Math.max(2, Math.round((m.xp / totalUserXp) * 100));
+                return `<div class="analytics-user-stack-seg" style="width:${w}%; background:${meta.color};" title="${escapeHtml(meta.label)}: ${formatNum(m.xp)} XP (${m.sessions} сес.)"></div>`;
+            }).join('');
+
+            const topChips = modes.slice(0, 3).map(m => {
+                const meta = getModeMeta(m.source);
+                const pct = Math.round((m.xp / totalUserXp) * 100);
+                return `<span class="analytics-mode-chip">
+                    <span class="analytics-mode-dot" style="background:${meta.color};"></span>
+                    <span>${escapeHtml(meta.label)}</span>
+                    <span class="muted mono">${pct}%</span>
+                </span>`;
+            }).join('');
+
+            const sponsorIcon = u.is_sponsor ? (badgeMap[u.sponsor_badge] ?? u.sponsor_badge ?? '👑') : '';
+            const wpmText = u.avg_wpm !== null
+                ? `${u.avg_wpm}${u.max_wpm && Number(u.max_wpm) > Number(u.avg_wpm) ? `<div class="muted" style="font-size:11px;">макс ${u.max_wpm}</div>` : ''}`
+                : '—';
+
+            return `<tr>
+                <td>
+                    <div style="font-weight:700; white-space:nowrap;">
+                        ${escapeHtml(u.name)}
+                        ${u.email_verified_at ? '<span title="Email подтверждён">✅</span>' : ''}
+                        ${sponsorIcon ? `<span title="Спонсор">${sponsorIcon}</span>` : ''}
+                        ${u.anomalies > 0 ? `<span title="Сессий ≥1500 XP: ${u.anomalies}" style="color:var(--danger);">🚩</span>` : ''}
+                    </div>
+                    <div class="muted mono" style="font-size:11px;">всего ${formatNum(u.profile_xp)} XP · 🔥${u.streak_count}</div>
+                </td>
+                <td>
+                    <div class="analytics-user-stack">${stackSegs}</div>
+                    <div class="analytics-mode-chips">${topChips}</div>
+                </td>
+                <td class="num mono">${formatNum(u.sessions)}</td>
+                <td class="num mono">
+                    <div style="font-weight:700; color:var(--accent);">+${formatNum(u.period_xp)}</div>
+                    <div class="muted" style="font-size:11px; ${u.max_xp >= 1500 ? 'color:#f87171;' : ''}">${formatNum(u.avg_xp)} / ${formatNum(u.max_xp)}</div>
+                </td>
+                <td class="num mono">${wpmText}</td>
+                <td class="num mono">${u.avg_acc !== null ? `${u.avg_acc}%` : '—'}</td>
+                <td class="num mono">${formatDur(u.total_dur)}</td>
+                <td class="num">
+                    <button type="button" class="btn btn-sm analytics-open-log-btn" data-uid="${u.id}" data-uname="${escapeHtml(u.name)}" style="border-color:#3498db; color:#3498db;">🔍</button>
+                </td>
+            </tr>`;
+        }).join('');
+
+        tbody.querySelectorAll('.analytics-open-log-btn').forEach(btn => {
+            btn.addEventListener('click', () => showXpStatsById(btn.dataset.uid, btn.dataset.uname));
+        });
+    }
+
+    // Привязка контролов аналитики
+    document.querySelectorAll('#analytics-period-group .analytics-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#analytics-period-group .analytics-pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            analyticsState.days = parseInt(btn.dataset.days, 10) || 30;
+            loadAnalytics();
+        });
+    });
+
+    document.querySelectorAll('#analytics-metric-group .analytics-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#analytics-metric-group .analytics-pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            analyticsState.metric = btn.dataset.metric || 'sessions';
+            if (analyticsState.data) renderDailyChart(analyticsState.data.by_day || []);
+        });
+    });
+
+    document.getElementById('analytics-refresh-btn')?.addEventListener('click', loadAnalytics);
+    document.getElementById('analytics-mode-filter')?.addEventListener('change', (e) => {
+        analyticsState.modeFilter = e.target.value;
+        if (analyticsState.data) renderAnalyticsUsersTable(analyticsState.data.users || []);
+    });
+    document.getElementById('analytics-user-sort')?.addEventListener('change', (e) => {
+        analyticsState.userSort = e.target.value;
+        if (analyticsState.data) renderAnalyticsUsersTable(analyticsState.data.users || []);
     });
 
     // =========================================================
