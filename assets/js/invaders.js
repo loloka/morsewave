@@ -205,7 +205,28 @@
             this.keepReading = false;
             this.incomingSerialBuffer = '';
 
+            // Телеметрия источника ввода за текущую сессию
+            this.usedSerial = false;
+            this.usedSpace = false;
+            this.usedTouch = false;
+
             this._bindKeyboard();
+        }
+
+        resetInputStats() {
+            this.usedSerial = false;
+            this.usedSpace = false;
+            this.usedTouch = false;
+        }
+
+        getInputSource() {
+            const used = [];
+            if (this.usedSerial) used.push('serial');
+            if (this.usedSpace) used.push('space');
+            if (this.usedTouch) used.push('touch');
+            if (used.length > 1) return 'mixed';
+            if (used.length === 1) return used[0];
+            return this.port ? 'serial' : 'unknown';
         }
 
         setWpm(wpm) {
@@ -213,8 +234,10 @@
             this.unit = 1200 / this.wpm;
         }
 
-        keyPressDown() {
+        keyPressDown(source = 'touch') {
             if (this.isDown) return;
+            if (source === 'space') this.usedSpace = true;
+            else if (source === 'touch') this.usedTouch = true;
             this.isDown = true;
             clearTimeout(this.letterTimer);
             this.downTime = performance.now();
@@ -296,7 +319,7 @@
                 const tag = document.activeElement?.tagName;
                 if (tag === 'INPUT' || tag === 'TEXTAREA') return;
                 e.preventDefault();
-                this.keyPressDown();
+                this.keyPressDown('space');
                 const pad = document.getElementById('touch-key-paddle');
                 if (pad) pad.classList.add('pressed');
             };
@@ -393,6 +416,7 @@
 
                 if (!token.includes('>') && !token.startsWith('SPEED') && !token.startsWith('TONE') && token.length > 0) {
                     // Аппаратный электронный кейер выдаёт эталонный Iambic ритм
+                    this.usedSerial = true;
                     this.onLetter?.(token, '', true);
                 }
 
@@ -1167,7 +1191,8 @@
                         score,
                         crits,
                         kills,
-                        bestCombo
+                        bestCombo,
+                        input: inputBus.getInputSource()
                     });
                 }
 
@@ -1211,7 +1236,7 @@
         if (touchPad) {
             const onDown = (e) => {
                 e.preventDefault();
-                inputBus.keyPressDown();
+                inputBus.keyPressDown('touch');
                 touchPad.classList.add('pressed');
             };
             const onUp = (e) => {
@@ -1261,6 +1286,7 @@
                 void screenBezel.offsetWidth;
                 screenBezel.classList.add('crt-turn-on');
             }
+            inputBus.resetInputStats();
             engine.resetGame();
             engine.start();
         }

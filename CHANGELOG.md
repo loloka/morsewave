@@ -6,6 +6,16 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.116.0 — Аналитика тренировок в админке и телеметрия XP (2026-12-08)
+
+- **Вкладка «📈 Аналитика» в админке ([admin.php](admin.php), [api/admin_analytics.php](api/admin_analytics.php), [assets/js/admin.js](assets/js/admin.js), [assets/css/style.css](assets/css/style.css), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - Добавлен сводный дашборд по `xp_log` за 7 / 14 / 30 дней: KPI-лента (активные юзеры, сессии, время, XP, средний WPM и точность, счётчик сессий ≥1500 XP), интерактивный график активности по дням (`Сессии` / `XP` / `Юзеры`), распределение и экономика XP по режимам, а также фильтруемая и сортируемая таблица «Кто как тренируется» с профилем режимов каждого пользователя и переходом в его ленту.
+  - В модалке XP добавлена сводка распределения по режимам (`distribution`) и отображение расширенных чипов деталей (волна, цели, криты и % критов, комбо, Score, QSO, бумажный режим, источник ввода `🔌 USB WebSerial / ⌨️ Пробел / 👆 Экран`).
+- **Исправление пробелов в телеметрии `xp_log` ([assets/js/invaders.js](assets/js/invaders.js), [assets/js/callsigns.js](assets/js/callsigns.js), [assets/js/koch.js](assets/js/koch.js))**:
+  - **Вторжение-2 (`invaders2`)**: в `xp_log.details` добавлены `wpm`, `dur`, `err`, `acc`, `bestCombo` и источник ввода `input` (`serial` / `space` / `touch` / `mixed`).
+  - **Контест-тренажёр (`contest`)**: добавлено логирование завершённых сессий с `wpm`, `dur` и `qsos` (ранее XP начислялся без записи в `xp_log`).
+  - **Метод Коха «На бумагу» (`koch_paper`)**: исправлен вызов `Progress.addXp` (передавал лишние аргументы вместо `Progress.logXp`).
+
 ## v2.115.0 — Слово дня (Морзе-Wordle), Фраза дня и обновлённый Hero (2026-12-07)
 
 - **Ежедневные челленджи ([daily.php](daily.php), [assets/js/daily-puzzle.js](assets/js/daily-puzzle.js), [assets/css/daily-puzzle.css](assets/css/daily-puzzle.css))**:

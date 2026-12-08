@@ -271,6 +271,17 @@
                             if (d.acc !== undefined && d.acc !== null) accStr = `${d.acc}%`;
 
                             // Дополнительные поля (Вторжение-2, Контест, Кох-бумага, Слово дня)
+                            if (d.input) {
+                                const inputLabels = {
+                                    serial: '🔌 USB WebSerial',
+                                    space: '⌨️ Пробел',
+                                    touch: '👆 Экран',
+                                    mixed: '🔀 Микс',
+                                };
+                                if (inputLabels[d.input]) {
+                                    extraChips.push(`<span class="xp-detail-chip ${d.input === 'serial' ? 'is-crit' : ''}">${inputLabels[d.input]}</span>`);
+                                }
+                            }
                             if (d.wave !== undefined) extraChips.push(`<span class="xp-detail-chip">Волна ${escapeHtml(String(d.wave))}</span>`);
                             if (d.kills !== undefined) extraChips.push(`<span class="xp-detail-chip">Целей: ${escapeHtml(String(d.kills))}</span>`);
                             if (d.crits !== undefined) {
