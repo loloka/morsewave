@@ -6,6 +6,12 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.116.1 — Фикс ежедневного разлогинивания на новом сервере (2026-12-09)
+
+- **Хранение PHP-сессий ([includes/auth.php](includes/auth.php))**:
+  - На новом сервере (`shared-35`, ISPmanager + PHP 8.5) директива `session.save_path` зафиксирована через `php_admin_value` на системный `mod-tmp`, из-за чего `ini_set('session.save_path', ...)` тихо игнорировался, а системный крон сносил файлы сессий каждые несколько часов при живой 30-дневной куке.
+  - Реализован собственный файловый `SessionHandlerInterface`, пишущий сессии напрямую в `storage/sessions` (в обход `php_admin_value`) с блокировкой `flock()`, гарантированным 30-дневным TTL (`gc` + скользящий `touch`), и мягким переносом уже активных сессий из `mod-tmp` при первом чтении без разлогина.
+
 ## v2.116.0 — Аналитика тренировок в админке и телеметрия XP (2026-12-08)
 
 - **Вкладка «📈 Аналитика» в админке ([admin.php](admin.php), [api/admin_analytics.php](api/admin_analytics.php), [assets/js/admin.js](assets/js/admin.js), [assets/css/style.css](assets/css/style.css), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:

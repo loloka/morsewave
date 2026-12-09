@@ -9,26 +9,140 @@
 if (session_status() === PHP_SESSION_NONE) {
     // 30 дней — и для куки, и для срока жизни серверного файла сессии.
     $sessionLifetime = 60 * 60 * 24 * 30;
-    $isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 
-    // Раньше кука была lifetime => 0 (жила до закрытия браузера), а серверные
-    // файлы сессий чистил сборщик мусора PHP по gc_maxlifetime. На хостинге
-    // он часто короткий и ОБЩИЙ с чужими сайтами (сессии лежат в одном
-    // системном каталоге), поэтому активного пользователя выкидывало «через
-    // несколько часов», хотя localStorage-прогресс оставался — и на том же
-    // браузере легко было залогиниться в другой аккаунт и подмержить чужой
-    // прогресс. Лечим двумя вещами: (1) своя папка сессий, чтобы чужой GC до
-    // них не дотягивался, (2) длинная кука + длинный gc_maxlifetime.
+    // На шаред-хостингах (ISPmanager / SmartApe и др.) директивы
+    // session.save_path и session.gc_maxlifetime часто зафиксированы через
+    // php_admin_value в пуле PHP-FPM — тогда ini_set() тихо игнорируется,
+    // сессии улетают в системный mod-tmp, а системный крон сносит их каждые
+    // несколько часов, разлогинивая пользователей при живой 30-дневной куке.
+    // Свой SessionHandlerInterface полностью обходит php_admin_value и держит
+    // файлы сессий строго в storage/sessions ровно 30 дней.
     $sessionDir = __DIR__ . '/../storage/sessions';
     if (!is_dir($sessionDir)) {
         @mkdir($sessionDir, 0700, true);
     }
+
     if (is_dir($sessionDir) && is_writable($sessionDir)) {
-        ini_set('session.save_path', $sessionDir);
+        $fallbackDir = (string) session_save_path();
+        if (strpos($fallbackDir, ';') !== false) {
+            $parts = explode(';', $fallbackDir);
+            $fallbackDir = end($parts);
+        }
+
+        $handler = new class($sessionDir, $fallbackDir, $sessionLifetime) implements SessionHandlerInterface {
+            private string $dir;
+            private string $fallbackDir;
+            private int $lifetime;
+            /** @var resource|null */
+            private $lockFp = null;
+            private string $lockPath = '';
+
+            public function __construct(string $dir, string $fallbackDir, int $lifetime) {
+                $this->dir = rtrim($dir, '/\\');
+                $this->fallbackDir = rtrim($fallbackDir, '/\\');
+                $this->lifetime = $lifetime;
+            }
+
+            private function filePath(string $id): string {
+                $safe = preg_replace('/[^a-zA-Z0-9,-]/', '', $id);
+                return $this->dir . DIRECTORY_SEPARATOR . 'sess_' . $safe;
+            }
+
+            public function open(string $path, string $name): bool {
+                return is_dir($this->dir) && is_writable($this->dir);
+            }
+
+            public function close(): bool {
+                if (is_resource($this->lockFp)) {
+                    @flock($this->lockFp, LOCK_UN);
+                    @fclose($this->lockFp);
+                    $this->lockFp = null;
+                    $this->lockPath = '';
+                }
+                return true;
+            }
+
+            public function read(string $id): string|false {
+                $path = $this->filePath($id);
+                // Мягкая миграция: если сессия ещё лежит в старом системном
+                // каталоге (mod-tmp), переносим её при первом чтении без разлогина.
+                if (!is_file($path) && $this->fallbackDir !== '' && $this->fallbackDir !== $this->dir) {
+                    $safe = preg_replace('/[^a-zA-Z0-9,-]/', '', $id);
+                    $legacyPath = $this->fallbackDir . DIRECTORY_SEPARATOR . 'sess_' . $safe;
+                    if (is_file($legacyPath) && is_readable($legacyPath)) {
+                        $legacyData = @file_get_contents($legacyPath);
+                        if (is_string($legacyData) && $legacyData !== '') {
+                            @file_put_contents($path, $legacyData, LOCK_EX);
+                            @chmod($path, 0600);
+                        }
+                    }
+                }
+
+                $fp = @fopen($path, 'c+b');
+                if (!$fp) {
+                    return '';
+                }
+                @chmod($path, 0600);
+                @flock($fp, LOCK_EX);
+                $this->lockFp = $fp;
+                $this->lockPath = $path;
+
+                $data = stream_get_contents($fp);
+                // Обновляем mtime не чаще раза в час, чтобы скользящий 30-дневный
+                // TTL на диске продлевался даже при session.lazy_write = On.
+                if (is_string($data) && $data !== '' && @filemtime($path) < time() - 3600) {
+                    @touch($path);
+                }
+                return is_string($data) ? $data : '';
+            }
+
+            public function write(string $id, string $data): bool {
+                $path = $this->filePath($id);
+                if (is_resource($this->lockFp) && $this->lockPath === $path) {
+                    rewind($this->lockFp);
+                    ftruncate($this->lockFp, 0);
+                    $written = fwrite($this->lockFp, $data);
+                    fflush($this->lockFp);
+                    return $written !== false;
+                }
+                $ok = @file_put_contents($path, $data, LOCK_EX) !== false;
+                if ($ok) @chmod($path, 0600);
+                return $ok;
+            }
+
+            public function destroy(string $id): bool {
+                $path = $this->filePath($id);
+                $this->close();
+                if (is_file($path)) {
+                    @unlink($path);
+                }
+                return true;
+            }
+
+            public function gc(int $max_lifetime): int|false {
+                $ttl = max($max_lifetime, $this->lifetime);
+                $cutoff = time() - $ttl;
+                $deleted = 0;
+                $files = @glob($this->dir . DIRECTORY_SEPARATOR . 'sess_*');
+                if (!is_array($files)) {
+                    return 0;
+                }
+                foreach ($files as $file) {
+                    if (is_file($file) && @filemtime($file) < $cutoff) {
+                        if (@unlink($file)) {
+                            $deleted++;
+                        }
+                    }
+                }
+                return $deleted;
+            }
+        };
+
+        session_set_save_handler($handler, true);
     }
-    // Держим протухание нашими руками (в своей папке это безопасно). Даже если
-    // папку создать не удалось — просим систему хранить сессии дольше.
-    ini_set('session.gc_maxlifetime', (string) $sessionLifetime);
+    @ini_set('session.gc_maxlifetime', (string) $sessionLifetime);
 
     session_set_cookie_params([
         'lifetime' => $sessionLifetime, // кука живёт 30 дней, а не до закрытия браузера
