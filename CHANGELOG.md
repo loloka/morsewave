@@ -6,6 +6,12 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.116.2 — Статус авторизации («Войти» / позывной) в шапке сайта (2026-12-09)
+
+- **Навигация и индикация входа ([includes/nav.php](includes/nav.php), [api/dashboard.php](api/dashboard.php), [assets/js/progress.js](assets/js/progress.js), [assets/js/app.js](assets/js/app.js), [assets/js/account.js](assets/js/account.js), [assets/css/style.css](assets/css/style.css), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - Вместо нейтрального «Профиль» для неавторизованных пользователей в шапке (десктоп, кнопка профиля и мобильный таббар) теперь отображается **«Войти»** / **«Log in»**.
+  - Для залогиненных пользователей показывается их **позывной / ник** и бирюзовый индикатор онлайн-статуса (`--signal`) — данные приходят в уже существующем batch-ответе `api/dashboard.php` без лишних запросов к серверу и без мигания при переходах между страницами (кэш в `sessionStorage` с мгновенным обновлением при входе/выходе/переименовании).
+
 ## v2.116.1 — Фикс ежедневного разлогинивания на новом сервере (2026-12-09)
 
 - **Хранение сессий и автовосстановление авторизации ([includes/auth.php](includes/auth.php), [api/login.php](api/login.php), [api/register.php](api/register.php), [api/logout.php](api/logout.php), [api/delete_account.php](api/delete_account.php))**:

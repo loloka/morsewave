@@ -203,6 +203,9 @@
         profileBlock.style.display = 'block';
         document.getElementById('profile-name').textContent = user.name;
         document.getElementById('profile-email').textContent = user.email;
+        if (typeof window.updateNavAuthState === 'function') {
+            window.updateNavAuthState(user.name);
+        }
         renderAdminLink(user);
         renderVerifyStatus(user);
         renderSponsorState(user);
@@ -404,6 +407,9 @@
     function showGuest() {
         guestBlock.style.display = 'block';
         profileBlock.style.display = 'none';
+        if (typeof window.updateNavAuthState === 'function') {
+            window.updateNavAuthState(null);
+        }
     }
 
     async function refreshAuthState() {

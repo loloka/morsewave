@@ -211,6 +211,43 @@ p { color: var(--text-muted); line-height: 1.6; margin: 0 0 12px; }
     color: var(--accent);
     flex-shrink: 0;
 }
+.nav-account-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.nav-auth-dot {
+    display: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--signal, #4fd8c4);
+    box-shadow: 0 0 6px rgba(79, 216, 196, 0.75);
+    flex-shrink: 0;
+}
+.is-logged-in .nav-auth-dot {
+    display: inline-block;
+}
+.nav-account-link.is-logged-in {
+    color: var(--text);
+}
+.nav-account-btn.is-logged-in {
+    color: var(--text);
+    border-color: rgba(79, 216, 196, 0.35);
+}
+.nav-account-text,
+.nav-account-label {
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.nav-account-tab-label {
+    max-width: 64px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 
 .nav-stats {
     display: flex;

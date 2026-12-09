@@ -45,6 +45,7 @@ return [
     'nav.callsigns' => 'Позывные',
     'nav.achievements' => 'Ачивки',
     'nav.account' => 'Профиль',
+    'nav.login' => 'Войти',
     'nav.open_profile' => 'Открыть профиль',
     'nav.xp' => 'XP',
     'nav.level' => 'Ур.',

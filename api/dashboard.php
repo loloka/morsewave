@@ -41,6 +41,16 @@ session_write_close();
 // (progress:null, но мержим/пушим как обычно) — раньше это отличал
 // HTTP-статус pull_progress.php (401 vs ok:true), тут его больше нет.
 $out = ['loggedIn' => (bool) $userId];
+if ($userId) {
+    try {
+        $uStmt = $pdo->prepare('SELECT name FROM users WHERE id = :id');
+        $uStmt->execute(['id' => $userId]);
+        $uName = $uStmt->fetchColumn();
+        if ($uName !== false && $uName !== null && $uName !== '') {
+            $out['userName'] = (string) $uName;
+        }
+    } catch (Throwable $e) {}
+}
 
 if (isset($want['achievements']) || isset($want['leaderboard']) || isset($want['progress'])) {
     require_once __DIR__ . '/../includes/donation_service.php';

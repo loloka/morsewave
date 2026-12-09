@@ -30,7 +30,36 @@ function showAchievementToast(achievement) {
     setTimeout(() => toast.remove(), 5000);
 }
 
+const NAV_AUTH_CACHE_KEY = 'mw_nav_user';
+
+window.updateNavAuthState = function(userName) {
+    const clean = (typeof userName === 'string' && userName.trim()) ? userName.trim() : null;
+    const fallbackLabel = (typeof t === 'function' && t('nav.login') !== 'nav.login') ? t('nav.login') : 'Войти';
+    const labelText = clean || fallbackLabel;
+
+    document.querySelectorAll('[data-nav-account-label]').forEach(el => {
+        el.textContent = labelText;
+    });
+    document.querySelectorAll('[data-nav-account-link]').forEach(el => {
+        el.classList.toggle('is-logged-in', !!clean);
+        if (clean) {
+            el.setAttribute('title', clean);
+        } else if (typeof t === 'function') {
+            el.setAttribute('title', t('nav.open_profile'));
+        }
+    });
+
+    try {
+        if (clean) sessionStorage.setItem(NAV_AUTH_CACHE_KEY, clean);
+        else sessionStorage.removeItem(NAV_AUTH_CACHE_KEY);
+    } catch (_) {}
+};
+
 window.addEventListener('DOMContentLoaded', () => {
+    try {
+        const cachedUser = sessionStorage.getItem(NAV_AUTH_CACHE_KEY);
+        if (cachedUser) window.updateNavAuthState(cachedUser);
+    } catch (_) {}
     renderNavStats();
     Progress.checkAchievements();
     // Самовосстановление после сбоя push'а — было заведено как простой
@@ -46,6 +75,10 @@ window.addEventListener('DOMContentLoaded', () => {
     // может откатить прогресс назад. Без логина эндпоинты внутри тихо
     // отвечают not_logged_in/401, ничего не ломается.
     Progress.syncWithServer();
+});
+window.addEventListener('auth:updated', (e) => {
+    const detail = e.detail || {};
+    window.updateNavAuthState(detail.loggedIn ? detail.userName : null);
 });
 window.addEventListener('progress:updated', renderNavStats);
 window.addEventListener('achievements:unlocked', (e) => {

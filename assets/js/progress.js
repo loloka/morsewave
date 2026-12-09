@@ -73,6 +73,11 @@ const Progress = (() => {
             };
         }
         const data = await dashInFlight.promise;
+        if (typeof data.loggedIn === 'boolean') {
+            window.dispatchEvent(new CustomEvent('auth:updated', {
+                detail: { loggedIn: data.loggedIn, userName: data.userName || null },
+            }));
+        }
         for (const part of need) {
             if (part !== 'progress' && data[part] !== undefined) writeDashCacheEntry(part, data[part]);
         }

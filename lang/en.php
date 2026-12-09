@@ -42,6 +42,7 @@ return [
     'nav.callsigns' => 'Callsigns',
     'nav.achievements' => 'Achievements',
     'nav.account' => 'Account',
+    'nav.login' => 'Log in',
     'nav.open_profile' => 'Open profile',
     'nav.xp' => 'XP',
     'nav.level' => 'Lvl',
