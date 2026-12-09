@@ -169,6 +169,98 @@ if (session_status() === PHP_SESSION_NONE) {
 
 require_once __DIR__ . '/../config/database.php';
 
+function mw_is_https(): bool {
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+}
+
+function mw_remember_secret(): string {
+    return hash('sha256', (string)($GLOBALS['DB_PASS'] ?? '') . '|' . (string)($GLOBALS['DB_NAME'] ?? '') . '|mw_remember_v1');
+}
+
+function mw_issue_remember_cookie($pdo, int $userId, ?string $passwordHash = null): void {
+    if (headers_sent() || $userId <= 0 || !$pdo) return;
+    if ($passwordHash === null) {
+        try {
+            $stmt = $pdo->prepare('SELECT password_hash FROM users WHERE id = :id');
+            $stmt->execute(['id' => $userId]);
+            $passwordHash = (string) ($stmt->fetchColumn() ?: '');
+        } catch (Throwable $e) {
+            return;
+        }
+    }
+    if ($passwordHash === '') return;
+
+    $lifetime = 60 * 60 * 24 * 30;
+    $expires = time() + $lifetime;
+    $payload = $userId . '.' . $expires;
+    $sig = hash_hmac('sha256', $payload . '.' . substr($passwordHash, 0, 24), mw_remember_secret());
+
+    setcookie('mw_remember', $payload . '.' . $sig, [
+        'expires' => $expires,
+        'path' => '/',
+        'secure' => mw_is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+}
+
+function mw_clear_remember_cookie(): void {
+    if (headers_sent()) return;
+    setcookie('mw_remember', '', [
+        'expires' => time() - 42000,
+        'path' => '/',
+        'secure' => mw_is_https(),
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    unset($_COOKIE['mw_remember']);
+}
+
+// Если хостинг почистил серверный файл сессии (например, системный mod-tmp),
+// бесшовно восстанавливаем $_SESSION['user_id'] из подписанной HMAC-куки
+// mw_remember (привязанной к password_hash — смена пароля сбрасывает все куки).
+if (isset($pdo) && $pdo instanceof PDO) {
+    if (empty($_SESSION['user_id']) && !empty($_COOKIE['mw_remember'])) {
+        $parts = explode('.', (string) $_COOKIE['mw_remember']);
+        if (count($parts) === 3 && ctype_digit($parts[0]) && ctype_digit($parts[1])) {
+            $uid = (int) $parts[0];
+            $exp = (int) $parts[1];
+            $sig = $parts[2];
+            if ($uid > 0 && $exp > time()) {
+                try {
+                    $stmt = $pdo->prepare('SELECT id, password_hash FROM users WHERE id = :id');
+                    $stmt->execute(['id' => $uid]);
+                    $row = $stmt->fetch();
+                    if ($row && !empty($row['password_hash'])) {
+                        $expected = hash_hmac('sha256', $uid . '.' . $exp . '.' . substr($row['password_hash'], 0, 24), mw_remember_secret());
+                        if (hash_equals($expected, $sig)) {
+                            $_SESSION['user_id'] = (int) $row['id'];
+                            // Скользящее продление куки, если до истечения меньше 29 дней
+                            if ($exp < time() + 60 * 60 * 24 * 29) {
+                                mw_issue_remember_cookie($pdo, (int) $row['id'], $row['password_hash']);
+                            }
+                        } else {
+                            mw_clear_remember_cookie();
+                        }
+                    } else {
+                        mw_clear_remember_cookie();
+                    }
+                } catch (Throwable $e) {
+                    // не ломаем запрос при временной проблеме БД
+                }
+            } else {
+                mw_clear_remember_cookie();
+            }
+        } else {
+            mw_clear_remember_cookie();
+        }
+    } elseif (!empty($_SESSION['user_id']) && empty($_COOKIE['mw_remember'])) {
+        // Автовыдача remember-куки уже залогиненным пользователям на первом же визите
+        mw_issue_remember_cookie($pdo, (int) $_SESSION['user_id']);
+    }
+}
+
 function current_user_id() {
     return $_SESSION['user_id'] ?? null;
 }

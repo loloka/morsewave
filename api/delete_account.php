@@ -68,6 +68,7 @@ $pdo->prepare('DELETE FROM users WHERE id = :id')->execute(['id' => $userId]);
 
 // Убиваем серверную сессию целиком.
 $_SESSION = [];
+mw_clear_remember_cookie();
 if (ini_get('session.use_cookies')) {
     $p = session_get_cookie_params();
     setcookie(session_name(), '', [

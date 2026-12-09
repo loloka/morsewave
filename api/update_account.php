@@ -94,8 +94,10 @@ switch ($action) {
             echo json_encode(['error' => t('api.account.password_length')]);
             exit;
         }
+        $newHash = password_hash($new, PASSWORD_DEFAULT);
         $pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id')
-            ->execute(['hash' => password_hash($new, PASSWORD_DEFAULT), 'id' => $userId]);
+            ->execute(['hash' => $newHash, 'id' => $userId]);
+        mw_issue_remember_cookie($pdo, (int) $userId, $newHash);
         echo json_encode(['ok' => true, 'message' => t('api.account.password_changed')]);
         break;
 

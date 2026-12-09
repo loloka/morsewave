@@ -80,6 +80,7 @@ $token = generate_verification_token($pdo, $userId);
 $mailSent = send_verification_email($email, $name, $token);
 
 $_SESSION['user_id'] = $userId;
+mw_issue_remember_cookie($pdo, $userId, $hash);
 
 echo json_encode([
     'ok' => true,

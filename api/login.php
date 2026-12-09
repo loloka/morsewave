@@ -55,6 +55,7 @@ $pdo->prepare('UPDATE users SET failed_login_attempts = 0, locked_until = NULL W
     ->execute(['id' => $user['id']]);
 
 $_SESSION['user_id'] = (int) $user['id'];
+mw_issue_remember_cookie($pdo, (int) $user['id'], $user['password_hash']);
 
 echo json_encode(['ok' => true, 'user' => [
     'id' => $user['id'], 'name' => $user['name'], 'email' => $user['email'],
