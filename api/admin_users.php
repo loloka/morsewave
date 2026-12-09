@@ -56,4 +56,19 @@ try {
     }
 }
 
+require_once __DIR__ . '/../includes/online.php';
+$onlineMap = mw_get_online_users(600);
+$nowTs = time();
+foreach ($users as &$u) {
+    $uid = (int)$u['id'];
+    if (isset($onlineMap[$uid])) {
+        $u['is_online'] = true;
+        $u['online_ago_sec'] = max(0, $nowTs - $onlineMap[$uid]);
+    } else {
+        $u['is_online'] = false;
+        $u['online_ago_sec'] = null;
+    }
+}
+unset($u);
+
 echo json_encode(['users' => $users], JSON_UNESCAPED_UNICODE);

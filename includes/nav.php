@@ -9,7 +9,7 @@ $navItems = [
     'groups'      => ['label' => t('nav.groups'),       'icon' => 'levels',     'href' => 'groups.php'],
     'callsigns'   => ['label' => t('nav.callsigns'),    'icon' => 'tower',      'href' => 'callsigns.php'],
     'achievements'=> ['label' => t('nav.achievements'), 'icon' => 'trophy',  'href' => 'achievements.php'],
-    'account'     => ['label' => t('nav.login'),        'icon' => 'user',    'href' => 'account.php'],
+    'account'     => ['label' => t('nav.account'),      'icon' => 'user',    'href' => 'account.php'],
 ];
 ?>
 <nav class="topnav">
@@ -19,20 +19,12 @@ $navItems = [
     </a>
     <div class="nav-links">
         <?php foreach ($navItems as $key => $item): ?>
-            <?php if ($key === 'account'): ?>
-                <a href="<?= $item['href'] ?>" class="nav-account-link <?= $activePage === $key ? 'active' : '' ?>" data-nav-account-link>
-                    <span class="nav-auth-dot" aria-hidden="true"></span>
-                    <span class="nav-account-text" data-nav-account-label><?= $item['label'] ?></span>
-                </a>
-            <?php else: ?>
-                <a href="<?= $item['href'] ?>" class="<?= $activePage === $key ? 'active' : '' ?>"><?= $item['label'] ?></a>
-            <?php endif; ?>
+            <a href="<?= $item['href'] ?>" class="<?= $activePage === $key ? 'active' : '' ?>"><?= $item['label'] ?></a>
         <?php endforeach; ?>
     </div>
     <div class="nav-actions">
         <a href="<?= htmlspecialchars(mw_lang_switch_url()) ?>" class="nav-lang" title="<?= htmlspecialchars(t('lang.switch_title')) ?>"><?= htmlspecialchars(t('lang.switch_to')) ?></a>
         <a href="account.php" class="nav-account-btn <?= $activePage === 'account' ? 'active' : '' ?>" data-nav-account-link title="<?= htmlspecialchars(t('nav.open_profile')) ?>">
-            <span class="nav-auth-dot" aria-hidden="true"></span>
             <?= mw_icon('user', 14) ?>
             <span class="nav-account-label" data-nav-account-label><?= t('nav.login') ?></span>
         </a>
@@ -46,9 +38,9 @@ $navItems = [
 
 <div class="tabbar">
     <?php foreach ($navItems as $key => $item): ?>
-        <a href="<?= $item['href'] ?>" class="<?= $activePage === $key ? 'active' : '' ?><?= $key === 'account' ? ' nav-account-tab' : '' ?>"<?= $key === 'account' ? ' data-nav-account-link' : '' ?>>
+        <a href="<?= $item['href'] ?>" class="<?= $activePage === $key ? 'active' : '' ?>">
             <span class="tab-icon"><?= mw_icon($item['icon'], 20) ?></span>
-            <span<?= $key === 'account' ? ' class="nav-account-tab-label" data-nav-account-label' : '' ?>><?= $item['label'] ?></span>
+            <span><?= $item['label'] ?></span>
         </a>
     <?php endforeach; ?>
 </div>

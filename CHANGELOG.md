@@ -6,11 +6,13 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
-## v2.116.2 — Статус авторизации («Войти» / позывной) в шапке сайта (2026-12-09)
+## v2.116.2 — Статус входа в шапке и индикатор «онлайн» в админке (2026-12-09)
 
-- **Навигация и индикация входа ([includes/nav.php](includes/nav.php), [api/dashboard.php](api/dashboard.php), [assets/js/progress.js](assets/js/progress.js), [assets/js/app.js](assets/js/app.js), [assets/js/account.js](assets/js/account.js), [assets/css/style.css](assets/css/style.css), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
-  - Вместо нейтрального «Профиль» для неавторизованных пользователей в шапке (десктоп, кнопка профиля и мобильный таббар) теперь отображается **«Войти»** / **«Log in»**.
-  - Для залогиненных пользователей показывается их **позывной / ник** и бирюзовый индикатор онлайн-статуса (`--signal`) — данные приходят в уже существующем batch-ответе `api/dashboard.php` без лишних запросов к серверу и без мигания при переходах между страницами (кэш в `sessionStorage` с мгновенным обновлением при входе/выходе/переименовании).
+- **Навигация ([includes/nav.php](includes/nav.php), [api/dashboard.php](api/dashboard.php), [assets/js/progress.js](assets/js/progress.js), [assets/js/app.js](assets/js/app.js), [assets/js/account.js](assets/js/account.js), [assets/css/style.css](assets/css/style.css), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - В правой кнопке шапки для гостей показывается **«Войти»** (`Log in`), а для залогиненных — их **позывной / ник** (данные приходят в существующем batch-ответе `api/dashboard.php` без лишних запросов и мигания).
+  - В основном меню слева и в мобильном таббаре внизу оставлено стабильное **«Профиль»** без дублирования позывного.
+- **Индикатор «кто сейчас онлайн» в админке ([includes/online.php](includes/online.php), [api/admin_users.php](api/admin_users.php), [api/admin_analytics.php](api/admin_analytics.php), [assets/js/admin.js](assets/js/admin.js))**:
+  - Добавлен лёгкий трекер онлайн-присутствия (`storage/online.json`, окно 10 минут) без миграций БД: в списке пользователей, в таблице «Кто как тренируется» и в KPI-карточке Аналитики отображается бирюзовый индикатор `--signal` для тех, кто сейчас на сайте.
 
 ## v2.116.1 — Фикс ежедневного разлогинивания на новом сервере (2026-12-09)
 

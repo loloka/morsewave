@@ -141,6 +141,10 @@ try {
         ];
     }
 
+    require_once __DIR__ . '/../includes/online.php';
+    $onlineMap = mw_get_online_users(600);
+    $nowTs = time();
+
     foreach ($users as &$u) {
         $uid = (int)$u['id'];
         $u['id'] = $uid;
@@ -154,6 +158,8 @@ try {
         $u['total_dur'] = (int)$u['total_dur'];
         $u['anomalies'] = (int)$u['anomalies'];
         $u['modes'] = $userModesMap[$uid] ?? [];
+        $u['is_online'] = isset($onlineMap[$uid]);
+        $u['online_ago_sec'] = isset($onlineMap[$uid]) ? max(0, $nowTs - $onlineMap[$uid]) : null;
     }
     unset($u);
 
@@ -162,6 +168,7 @@ try {
         'days' => $days,
         'summary' => [
             'active_users' => (int)($summary['active_users'] ?? 0),
+            'online_now' => count($onlineMap),
             'total_sessions' => (int)($summary['total_sessions'] ?? 0),
             'total_xp' => (int)($summary['total_xp'] ?? 0),
             'avg_xp' => (int)($summary['avg_xp'] ?? 0),

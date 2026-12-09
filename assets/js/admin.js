@@ -35,7 +35,7 @@
                 <div class="flex-between flex-wrap gap-2">
                     <div>
                         <div style="font-weight:700; font-size:15px;">
-                            ${escapeHtml(u.name)}
+                            ${u.is_online ? `<span class="admin-online-dot" title="Онлайн (${Math.max(1, Math.round((u.online_ago_sec || 0) / 60))} мин назад)"></span>` : ''}${escapeHtml(u.name)}
                             ${u.email_verified_at ? `<span title="${t('js.admin.email_verified_title')}">✅</span>` : `<span title="${t('js.admin.email_not_verified_title')}" style="opacity:.5;">✉️</span>`}
                             ${Number(u.is_admin) ? `<span title="${t('js.admin.admin_title')}" style="color:var(--accent);">🛠 ${t('js.admin.admin_label')}</span>` : ''}
                             ${Number(u.is_sponsor) ? `<span title="Спонсор проекта" style="color:var(--accent);">${({crown:'👑',heart:'💖',lightning:'⚡',radio:'📻',star:'⭐',sparkles:'✨',none:''}[u.sponsor_badge] || u.sponsor_badge || '👑')} Спонсор</span>` : ''}
@@ -422,7 +422,9 @@
         // 1. KPI Strip
         const s = data.summary || {};
         document.getElementById('kpi-active-users').textContent = formatNum(s.active_users);
-        document.getElementById('kpi-active-sub').textContent = `за последние ${data.days} дн.`;
+        document.getElementById('kpi-active-sub').innerHTML = s.online_now > 0
+            ? `<span class="admin-online-dot" style="margin-right:4px;"></span>онлайн сейчас: <b style="color:var(--text);">${formatNum(s.online_now)}</b>`
+            : `за последние ${data.days} дн.`;
 
         document.getElementById('kpi-sessions').textContent = formatNum(s.total_sessions);
         document.getElementById('kpi-sessions-sub').textContent = s.total_dur > 0
@@ -593,7 +595,7 @@
             return `<tr>
                 <td>
                     <div style="font-weight:700; white-space:nowrap;">
-                        ${escapeHtml(u.name)}
+                        ${u.is_online ? `<span class="admin-online-dot" title="Онлайн (${Math.max(1, Math.round((u.online_ago_sec || 0) / 60))} мин назад)"></span>` : ''}${escapeHtml(u.name)}
                         ${u.email_verified_at ? '<span title="Email подтверждён">✅</span>' : ''}
                         ${sponsorIcon ? `<span title="Спонсор">${sponsorIcon}</span>` : ''}
                         ${u.anomalies > 0 ? `<span title="Сессий ≥1500 XP: ${u.anomalies}" style="color:var(--danger);">🚩</span>` : ''}

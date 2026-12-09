@@ -42,6 +42,8 @@ session_write_close();
 // HTTP-статус pull_progress.php (401 vs ok:true), тут его больше нет.
 $out = ['loggedIn' => (bool) $userId];
 if ($userId) {
+    require_once __DIR__ . '/../includes/online.php';
+    mw_mark_user_online((int) $userId);
     try {
         $uStmt = $pdo->prepare('SELECT name FROM users WHERE id = :id');
         $uStmt->execute(['id' => $userId]);
