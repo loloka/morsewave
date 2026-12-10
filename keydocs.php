@@ -449,13 +449,13 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <p class="doc-p">
-                Для тех, кто хочет получить аккуратное фабричное устройство в красивом корпусе вместо проводов на макетке, мы разработали полноценную заводскую двухстороннюю печатную плату <b>MorseWave Pro v2.0</b>.
+                Для тех, кто хочет получить аккуратное фабричное устройство в красивом корпусе вместо проводов на макетке, разработана полноценная заводская двухсторонняя печатная плата <b>MorseWave Pro v2.0</b>. Первая партия плат уже изготовлена на заводе, собрана и успешно испытана в работе!
             </p>
 
             <div class="alert alert-info" style="background: rgba(79, 216, 196, 0.06); border: 1px solid rgba(79, 216, 196, 0.3); border-radius: 10px; padding: 14px 18px; margin: 16px 0;">
-                <div style="font-weight: 700; color: #4fd8c4; margin-bottom: 4px;">🛠️ Особенность схемотехники: 100% классический выводной монтаж (THT)</div>
+                <div style="font-weight: 700; color: #4fd8c4; margin-bottom: 4px;">✅ Проверено в железе · 100% классический выводной монтаж (THT)</div>
                 <div style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">
-                    На плате нет ни одного сложного SMD-компонента или мелких микросхем — используются стандартные резисторы 0.25 Вт, выводные конденсаторы и разъёмы с шагом 2.54 мм. Плату может спаять даже начинающий радиолюбитель за 30–40 минут обычным бытовым паяльником.
+                    На плате нет ни одного мелкого SMD-компонента — используются стандартные резисторы 0.25 Вт (плюс один балластный 33 Ом 1 Вт), выводные конденсаторы, оптопары <code>PC817B</code> и разъёмы с шагом 2.54 мм. Плату легко спаять за один вечер обычным паяльником по нашей <a href="keydocs.php?doc=guide" class="doc-link">пошаговой инструкции сборки</a>.
                 </div>
             </div>
 
@@ -505,44 +505,54 @@ include __DIR__ . '/includes/header.php';
                     <tbody>
                         <tr>
                             <td><b>Габариты платы</b></td>
-                            <td>85 × 55 мм</td>
-                            <td>Идеально помещается в компактные стандартные корпуса</td>
+                            <td>100 × 75 мм (крепёж 4× М3)</td>
+                            <td>Удобный просторный монтаж и размещение в стандартных приборных корпусах</td>
                         </tr>
                         <tr>
                             <td><b>Тип монтажа</b></td>
                             <td>100% Through-Hole (THT)</td>
-                            <td>Сборка без фена и паяльной пасты, обычный припой ПОС-61</td>
+                            <td>Сборка без фена и паяльной пасты, обычный паяльник и припой ПОС-61</td>
                         </tr>
                         <tr>
                             <td><b>Микроконтроллер</b></td>
                             <td>Arduino Nano v3.0 (ATmega328P)</td>
-                            <td>Устанавливается на цанговые панельки для лёгкой замены</td>
+                            <td>Устанавливается в гнездовые панельки <code>PBS-40</code> (2×15 пинов, разъёмом USB вниз)</td>
                         </tr>
                         <tr>
                             <td><b>Гальваническая развязка</b></td>
-                            <td>Оптопары PC817 (PTT и KEY)</td>
-                            <td>Полная защита трансивера и компьютера от земляных петель и наводок</td>
+                            <td>2× Оптопары PC817B (<code>KEY OUT</code> и <code>PTT OUT</code>)</td>
+                            <td>Изоляция до 5 кВ для безопасного подключения к КВ-трансиверам и УКВ ЧМ-радиостанциям (MCW)</td>
                         </tr>
                         <tr>
                             <td><b>Аналоговый звуковой тракт</b></td>
-                            <td>Транзисторный каскад + RC-фильтр</td>
-                            <td>Срезает резкие цифровые гармоники ШИМ, формируя бархатный мягкий тон</td>
+                            <td>2-звенный ФНЧ Баттерворта + <code>BC547</code></td>
+                            <td>Фильтр (1 кОм + 100 нФ → 1 кОм + 47 нФ), демпфер <code>C5 = 100 нФ</code>, выход на динамик 8 Ом (через 33 Ом 1 Вт) и наушники <code>PHONES</code> (150 Ом)</td>
                         </tr>
                         <tr>
-                            <td><b>Органы управления</b></td>
-                            <td>3 потенциометра (WPM, Tone, Vol)</td>
-                            <td>Универсальные контактные площадки: можно монтировать любые стандартные потенциометры (от компактных 9 мм типа RK09 до 16 мм WH148 или СП3-4). Все 3 ручки выстроены в одну удобную линию сверху платы для лёгкого монтажа и выноса ручек на лицевую панель корпуса</td>
+                            <td><b>Органы управления и дисплей</b></td>
+                            <td>3× <code>B10K</code> (SPEED, TONE, VOLUME) + OLED 0.96"</td>
+                            <td>Вертикальные 3-пиновые колодки сверху платы (верх = <code>+5V/IN</code>, центр = <code>A0/A2/WIP</code>, низ = <code>GND</code>) и 4-пиновый разъём Fast I2C 400 кГц (<code>GND · +5V · SCL · SDA</code>)</td>
                         </tr>
                     </tbody>
                 </table>
             </div>
 
+            <h3 class="doc-h3">Шпаргалка по сборке первого тиража плат MorseWave Pro v2.0:</h3>
+            <ul class="doc-list">
+                <li><b>Конденсатор <code>C5</code> (справа от транзистора <code>Q1</code> у разъёма <code>PS/2</code>):</b> несмотря на круглый контур на шелкографии, туда паяется <b>неполярная керамика <code>100 нФ</code> (маркировка <code>104</code>)</b>! Не ставьте туда электролит 10 мкФ — единственный электролит на плате это <b><code>C6</code> (100 мкФ 16 В)</b> слева под OLED (<code>+</code> влево, белая полоса <code>-</code> вправо).</li>
+                <li><b>Полярность полупроводников:</b> диод <code>D2 (1N4148)</code> — чёрным кольцом <b>вверх к букве <code>K</code></b>; оптопары <code>U2, U3 (PC817B)</code> — точкой ключа <b>вверх-влево</b> (в квадратную площадку); транзистор <code>Q1 (BC547)</code> — <b>плоской гранью вниз</b>; светодиоды <code>D1, D3</code> — <b>короткой ножкой (катодом <code>-</code>) влево</b> в квадратную площадку.</li>
+                <li><b>Пробный пуск без потенциометров:</b> плата сразу работает без <code>OLED</code>, <code>SPEED</code> и <code>TONE</code>, но на разъёме <b><code>VOLUME</code></b> обязательно замкните джампером <b>верхний (<code>IN</code>) и средний (<code>WIP</code>)</b> штырьки (и проверьте заводскую пайку ножки <code>+5V</code> на самой Arduino Nano!).</li>
+            </ul>
+
             <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
-                <a href="keydocs.php?download=schematic_pdf" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700;">
-                    <span>📄</span> Скачать принципиальную электрическую схему (PDF)
+                <a href="keydocs.php?doc=guide" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700;">
+                    <span>📘</span> Открыть пошаговую инструкцию пайки и список деталей
                 </a>
-                <span style="font-size: 13px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.05); padding: 8px 14px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.1);">
-                    <span>📦</span> Файлы производства (Gerber) — проект находится в подготовке к заказу первой партии
+                <a href="keydocs.php?download=schematic_pdf" class="btn btn-ghost" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; border: 1px solid rgba(79, 216, 196, 0.35);">
+                    <span>📄</span> Скачать схему платы (PDF)
+                </a>
+                <span style="font-size: 13px; color: #4fd8c4; display: inline-flex; align-items: center; gap: 6px; background: rgba(79, 216, 196, 0.08); padding: 8px 14px; border-radius: 6px; border: 1px solid rgba(79, 216, 196, 0.25);">
+                    <span>✅</span> Первая заводская партия плат выпущена, собрана и протестирована
                 </span>
             </div>
 

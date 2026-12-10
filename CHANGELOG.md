@@ -6,6 +6,16 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.116.3 — Полное руководство по сборке платы MorseWave Pro v2.0 и подключению к трансиверам (2026-12-10)
+
+- **Аппаратная документация и статьи ([keyhardware.php](keyhardware.php), [keydocs.php](keydocs.php), [hardware/cw-keyer/cw-keyer-guide-full.md](hardware/cw-keyer/cw-keyer-guide-full.md), [hardware/cw-keyer/cw-keyer-schematic.md](hardware/cw-keyer/cw-keyer-schematic.md), [hardware/cw-keyer/breadboard-wiring.md](hardware/cw-keyer/breadboard-wiring.md), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - Актуализирован статус и точные габариты заводской печатной платы **MorseWave Pro v2.0** (`100 × 75 мм`, крепёж `4× М3`, первая партия выпущена, собрана и проверена в железе).
+  - Добавлен полный список деталей для докупки к стартовой макетке с маркировками корпусов (`104`, `473`, `103`) и реальными ценами из радиомагазина.
+  - Расписана пошаговая последовательность пайки (от низких деталей к высоким), нарезка панелек `PBS-40`, полярности полупроводников (`D2 1N4148`, `U2/U3 PC817B`, `Q1 BC547`, `D1/D3`, `C6`) и важное предупреждение об установке керамики `100 нФ` (`104`) в позицию `C5`.
+  - Добавлена подробная карта всех разъёмов платы (`PADDLE`, `SPK 8R`, `PHONES`, вертикальные колодки потенциометров `SPEED`/`TONE`/`VOLUME`, ориентация экрана `OLED` стеклом вниз, джампер `IN`↔`WIP` на `VOLUME` для пробного запуска) и чеклист диагностики первого включения мультиметром.
+  - Исправлен устаревший пин звука в статье `keyhardware.php` (`D9` → `D6`).
+  - Добавлен раздел по подключению ключа к КВ CW-трансиверам (`KEY IN` через опторазвязку `PC817B`) и УКВ ЧМ-радиостанциям в режиме тонального телеграфа MCW `F2A` (**Alinco DR-135T** через задний разъём `DB-9 DATA` одновременно с тангентой, а также **Quansheng UV-K5**).
+
 ## v2.116.2 — Статус входа в шапке и индикатор «онлайн» в админке (2026-12-09)
 
 - **Навигация ([includes/nav.php](includes/nav.php), [api/dashboard.php](api/dashboard.php), [assets/js/progress.js](assets/js/progress.js), [assets/js/app.js](assets/js/app.js), [assets/js/account.js](assets/js/account.js), [assets/css/style.css](assets/css/style.css), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:

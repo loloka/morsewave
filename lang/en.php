@@ -848,108 +848,170 @@ HTML
 ,
 
     // --- keyhardware.php ---
-    'keyhardware.eyebrow' => 'DIY',
-    'keyhardware.title' => 'Connecting a real telegraph key',
-    'keyhardware.h1' => 'A real telegraph key instead of a keyboard',
-    'keyhardware.updated' => 'Experimental guide, version 2 — feedback welcome.',
+    'keyhardware.eyebrow' => 'DIY · From Breadboard to Factory PCB',
+    'keyhardware.title' => 'Building & Connecting the MorseWave Pro CW Keyer',
+    'keyhardware.h1' => 'Real Telegraph Key: From Breadboard to Factory PCB v2.0 & Transceivers',
+    'keyhardware.updated' => 'Practical Build Guide v3.0 (Firmware v1.7.2, field-tested on the first factory batch of MorseWave Pro v2.0 PCBs).',
     'keyhardware.body' => <<<'HTML'
-<p>In "Send" and "Key rhythm" (under "Letters"), holding a key down produces a
-    dot/dash, exactly like on a real telegraph key. You can already trigger it
-    not just by tapping the on-screen button, but with the <b>spacebar</b> on
-    a keyboard. The point of this page is to replace that spacebar with an
-    actual telegraph key, without changing anything in the site's code: the
-    site doesn't care where a spacebar press comes from — a keyboard, a mouse
-    click on the on-screen button, or your own key.</p>
-<p class="muted" style="font-size:13px;"><b>Why bother if the on-screen
-    button already works?</b> There's no difference in responsiveness for the
-    site. The difference is in your hand: a real key's spring, contact travel,
-    and weight train the actual motor skill you'll need on the air, not
-    tapping a flat button. If that doesn't matter to you, the on-screen
-    button/spacebar is plenty — no need to read further.</p>
+<style>
+.hw-article h2 { color: #4fd8c4; margin-top: 32px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid rgba(79, 216, 196, 0.2); font-size: 21px; }
+.hw-article h3 { color: var(--text); margin-top: 22px; margin-bottom: 10px; font-size: 17px; }
+.hw-article ul, .hw-article ol { color: var(--text-muted); line-height: 1.65; margin: 10px 0 16px 20px; padding-left: 8px; }
+.hw-article li { margin-bottom: 6px; }
+.hw-article li b, .hw-article p b { color: var(--text); }
+.hw-article code { font-family: var(--font-mono); font-size: 13px; background: rgba(255,255,255,0.07); color: #ffd166; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.08); }
+.hw-table-wrap { overflow-x: auto; margin: 16px 0 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.hw-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+.hw-table th { background: var(--surface-2); color: #4fd8c4; text-align: left; padding: 10px 14px; border-bottom: 2px solid var(--border); white-space: nowrap; }
+.hw-table td { padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-muted); }
+.hw-table td b { color: var(--text); }
+.hw-table tr:last-child td { border-bottom: none; }
+.hw-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+.hw-box-warn { background: rgba(232, 163, 61, 0.08); border: 1px solid rgba(232, 163, 61, 0.35); border-radius: 10px; padding: 14px 18px; margin: 16px 0; }
+.hw-pre { background: #080b0f; border: 1px solid #1e2631; border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; color: #c9d1d9; margin: 14px 0; }
+</style>
 
-<h2>1. The cheap way: wire the key into a spare keyboard</h2>
-<p>The most accessible option needs no Arduino at all. Grab any spare or
-    dirt-cheap keyboard (even a half-dead one, as long as its spacebar still
-    works), open it up, and solder two wires from your telegraph key directly
-    in parallel with the spacebar switch's contacts. Closing the key is then
-    electrically identical to pressing the spacebar with a finger: no
-    programming, no drivers, works anywhere a keyboard works.</p>
+<div class="hw-article">
+<p>In "Send", "Key Rhythm", and the "Invaders II" arcade mode, you can practice right away using your keyboard's <b>Spacebar</b> or touch screen. However, if you're training your hand for real on-air CW or high-speed telegraphy (HST), a flat keyboard key cannot replace the physical feel of a real paddle — spring tension, sub-millimeter contact gap, and true wrist muscle memory.</p>
+
+<p>Below are all three tiers of hardware integration: from a zero-cost spare keyboard hack to assembling our factory <b>MorseWave Pro v2.0 (R9OGL Edition)</b> through-hole PCB — complete with the upgrade parts list, soldering order, exact header pinouts, first-boot diagnostics, and transceiver wiring.</p>
+
+<h2>1. Zero-Cost Straight Key Hack: Wiring Across a Spare Keyboard's Spacebar</h2>
+<p>If you use a classic straight key and don't have an Arduino, grab any cheap spare USB keyboard with a working spacebar and wire your key contacts directly in parallel with the <b>Space</b> switch:</p>
 <ul>
-    <li>Open the keyboard, find the spacebar key and its contact pad (on a
-        membrane keyboard, two traces on the film under the key; on a
-        mechanical one, the two leads of the switch itself).</li>
-    <li>Use a multimeter's continuity mode to confirm exactly which two
-        points connect when the spacebar is pressed — solder to those exact
-        points.</li>
-    <li>Solder two wires to those points and run them out to your telegraph
-        key's terminals — polarity doesn't matter, it's just a switch
-        closure.</li>
-    <li>You don't need to reassemble the keyboard — it just needs to stay
-        plugged in over USB with wires running from it to the key.</li>
+    <li>Open the donor keyboard and use a multimeter in continuity mode to locate the two switch leads (or membrane traces) that close when Spacebar is pressed.</li>
+    <li>Solder two wires to those points and run them to your straight key's binding posts (polarity does not matter).</li>
+    <li>No firmware or drivers needed — closing the key is electrically identical to pressing Spacebar.</li>
 </ul>
-<p>The one real downside: the donor keyboard is now dedicated to this one job
-    — its other keys are irrelevant, and it still takes up some desk space.
-    For a one-off DIY project that's usually fine.</p>
 
-<h2>2. MorseWave Pro Electronic Keyer on Arduino (The New Standard)</h2>
-<p>If you want more than just a keyboard emulator workaround — an <b>authentic electronic CW keyer</b> with soft analog sound, Curtis 8044 Iambic Mode B, hardware debouncing, and direct USB-serial decoding into your browser — we have engineered the dedicated <b>MorseWave Pro (R9OGL Edition)</b> keyer.</p>
+<h2>2. MorseWave Pro Electronic Keyer on Arduino Nano (Iambic Mode B / Single-Lever Paddle)</h2>
+<p>Modern dual-lever iambic paddles and high-speed single-lever paddles require a dedicated electronic keyer. Our open-hardware <b>MorseWave Pro (firmware v1.7.2)</b> implements a strict <b>Curtis 8044 Mode B</b> state machine with active-element memory window &amp; Single-Paddle Latch, 8 ms bounce suppression, soft analog audio filtering, 0.96" OLED Fast I2C (400 kHz), and sub-millisecond USB WebSerial streaming directly into your browser (115200 baud).</p>
 
-<p><b>Project Status:</b> The prototype is fully functional, debugged, and battle-tested. The factory PCB <b>MorseWave Pro v2.0</b> (100% classic through-hole THT design — easily assembled with any basic soldering iron) is designed and in active development, with board production files in preparation.</p>
+<h3>2.1. 15-Minute Solderless Breadboard Starter Build</h3>
+<ol>
+    <li><b>Starter parts:</b> an <b>Arduino Nano</b> (or Uno) + USB cable, solderless breadboard + jumper wires, a <b>3.5 mm TRS stereo jack</b> for your paddle, an 8 Ω speaker (with a <code>BC547</code> transistor, <code>1 kΩ</code> base resistor, and <code>100 nF</code> ceramic cap for warm audio — or a passive piezo buzzer), and a 3 mm LED with a <code>330 Ω</code> resistor.</li>
+    <li><b>Arduino Nano pinout:</b>
+        <ul>
+            <li><b>Pin D2</b> → Paddle <b>DIT</b> contact (plug <code>Tip</code>);</li>
+            <li><b>Pin D3</b> → Paddle <b>DAH</b> contact (plug <code>Ring</code>);</li>
+            <li><b>Pin GND</b> → Paddle common ground (plug <code>Sleeve</code>). Internal <code>INPUT_PULLUP</code> is enabled in firmware;</li>
+            <li><b>Pin D6</b> → <code>AUDIO_PWM</code> sidetone output (via <code>1 kΩ</code> to <code>BC547</code> base, or via series resistor to transducer);</li>
+            <li><b>Pin D8</b> → <code>KEY</code> TX indicator LED (via <code>330 Ω</code> resistor to LED anode, cathode to <code>GND</code>);</li>
+            <li><b>Pins A0 &amp; A2</b> (optional) → wipers of <code>B10K</code> pots for live Speed (10–60 WPM) and Pitch (400–1200 Hz); <b>A4 (SDA) &amp; A5 (SCL)</b> → 0.96" SSD1306 I2C OLED.</li>
+        </ul>
+    </li>
+    <li><b>Flash &amp; Play:</b> copy the sketch from <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino</a> into the free <b>Arduino IDE</b>, select <i>Arduino Nano (ATmega328P)</i>, click <b>Upload</b>, close the IDE Serial Monitor, and click <b>"Connect Keyer via USB"</b> in the <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Interactive Keyer Hub</a> (or inside Invaders II).</li>
+</ol>
 
-<div class="alert alert-info" style="background: rgba(79, 216, 196, 0.08); border: 1px solid rgba(79, 216, 196, 0.3); border-radius: 10px; padding: 14px 18px; margin: 16px 0;">
-    <div style="font-weight: 700; color: #4fd8c4; margin-bottom: 4px;">🚀 Want to build the starter version right now?</div>
-    <div style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">
-        You don't have to wait for the factory PCB! You can build the core starter version on a standard solderless breadboard in just 15–20 minutes without any soldering.
-    </div>
+<h2>3. Full Assembly on the MorseWave Pro v2.0 Factory PCB</h2>
+<p>The first factory batch of double-sided <b>MorseWave Pro v2.0</b> PCBs (<b>100 × 75 mm</b>, 4× M3 mounting holes, 100% classic through-hole THT with zero SMD parts) has been manufactured, assembled, and verified. It adds a 2-stage Butterworth low-pass audio filter, dedicated speaker &amp; headphone outputs, an OLED header, PS/2 keyboard port, and dual <code>PC817B</code> optocouplers for galvanic transceiver isolation.</p>
+
+<h3>3.1. Upgrade Shopping List (Extra Parts Beyond the Breadboard Kit)</h3>
+<p>If you already have the Arduino Nano, 8 Ω speaker, 0.96" OLED, <code>BC547B</code> transistor, 3 mm LEDs, <code>PLS-40</code> male pin header, and <code>1 kΩ</code> / <code>100–150 Ω</code> resistors from your breadboard build, pick up these parts at any electronics shop:</p>
+
+<div class="hw-table-wrap">
+<table class="hw-table">
+    <thead>
+        <tr>
+            <th>PCB Ref</th>
+            <th>Component &amp; Value</th>
+            <th>Body Marking</th>
+            <th>Qty / Board</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr><td><b>C3, C5, C7</b></td><td>Ceramic capacitor <b>0.1 µF (100 nF)</b> 50V</td><td><code>104</code></td><td><b>3 pcs</b></td></tr>
+        <tr><td><b>C4</b></td><td>Ceramic capacitor <b>0.047 µF (47 nF)</b> 50V</td><td><code>473</code></td><td><b>1 pc</b></td></tr>
+        <tr><td><b>C1, C2</b></td><td>Ceramic capacitor <b>0.01 µF (10 nF)</b> 50V</td><td><code>103</code></td><td><b>2 pcs</b></td></tr>
+        <tr><td><b>C6</b></td><td>Electrolytic capacitor <b>100 µF × 16 V</b> (radial cylinder)</td><td><code>100uF 16V</code></td><td><b>1 pc</b></td></tr>
+        <tr><td><b>R3, R4, R5</b></td><td>Resistor <b>330 Ω, 0.25 W</b> 5% (KEY LED + 2 optocouplers)</td><td>Orange-Orange-Brown</td><td><b>3 pcs</b></td></tr>
+        <tr><td><b>R6</b></td><td>Resistor <b>470 Ω, 0.25 W</b> 5% (Q1 base; 1 kΩ also fine)</td><td>Yellow-Violet-Brown</td><td><b>1 pc</b></td></tr>
+        <tr><td><b>R7</b></td><td>Power resistor <b>33 Ω, 1 W</b> 5% (8 Ω speaker ballast)</td><td>Large 1W body</td><td><b>1 pc</b></td></tr>
+        <tr><td><b>U2, U3</b></td><td>Optocoupler <b>PC817B</b> (DIP-4)</td><td><code>PC817</code> + Pin 1 dot</td><td><b>2 pcs</b></td></tr>
+        <tr><td><b>D2</b></td><td>Switching diode <b>1N4148</b></td><td>Glass + black band</td><td><b>1 pc</b></td></tr>
+        <tr><td><b>A1, J5 Sockets</b></td><td>Female header strip <b>PBS-40</b> (40-pin, 2.54 mm)</td><td>Cut into 15+15+4</td><td><b>1 strip</b></td></tr>
+        <tr><td><b>RV1, RV2, RV3</b></td><td>Linear mono potentiometers <b>10 kΩ (B10K)</b> + 6 mm knobs</td><td><code>B10K</code></td><td><b>3 pcs + knobs</b></td></tr>
+        <tr><td><b>Panel Jacks</b></td><td>Panel-mount <b>3.5 mm TRS stereo jacks</b> with nut</td><td>TRS 3.5 mm</td><td><b>2–4 pcs</b></td></tr>
+    </tbody>
+</table>
 </div>
 
-<h3>Quick starter build guide:</h3>
+<h3>3.2. Step-by-Step Soldering Order (Lowest to Tallest Components)</h3>
 <ol>
-    <li><b>What you'll need:</b>
+    <li><b>Step 1 — Diode <code>D2</code> &amp; all 9 Resistors:</b>
         <ul>
-            <li>An <b>Arduino Nano</b> (or Uno) with a standard USB cable;</li>
-            <li>A solderless breadboard and jumper wires (male-to-male);</li>
-            <li>A <b>3.5mm stereo jack</b> for connecting your dual-lever paddle or straight key;</li>
-            <li>A small speaker (8 Ohm) or passive piezo buzzer;</li>
-            <li>A 3mm LED and a 220–330 Ohm resistor (key-down / TX indicator).</li>
+            <li><b><code>D2 (1N4148)</code></b> (bottom-left above <code>KEY OUT</code>): mount vertically with the <b>black cathode band pointing UP toward the letter <code>K</code></b>!</li>
+            <li><b>Left side:</b> <code>R4 = 330 Ω</code> (horizontal above <code>U2</code>), <code>R3 = 330 Ω</code> (vertical under <code>KEY</code>, marked <code>330R</code>), <code>R9 = 1 kΩ</code> (vertical under <code>PWR</code>, marked <code>1k</code>). LED resistors are already built into the PCB!</li>
+            <li><b>Right side (under <code>VOLUME</code>):</b> top horizontal pair <code>R1 = 1 kΩ</code> &amp; <code>R2 = 1 kΩ</code>; middle <code>R6 = 470 Ω</code> (left of <code>Q1</code>); large 1W ballast <b><code>R7 = 33 Ω 1W</code></b> below it (bend leads tight to the body for 7.62 mm hole pitch, leaving 1–2 mm airflow gap); <code>R5 = 330 Ω</code> left of <code>U3</code>; and <code>R8 = 150 Ω</code> (or 100 Ω) above <code>PHONES</code>.</li>
         </ul>
     </li>
-    <li><b>Quick wiring to Arduino Nano:</b>
+    <li><b>Step 2 — Ceramic Capacitors (6 pcs) &amp; Optocouplers <code>U2, U3</code>:</b>
         <ul>
-            <li><b>Pin D2</b> → Paddle "DIT" contact.</li>
-            <li><b>Pin D3</b> → Paddle "DAH" contact.</li>
-            <li><b>Paddle Ground</b> → Arduino <b>GND</b>. Internal pull-up (<code>INPUT_PULLUP</code>) is enabled in the firmware.</li>
-            <li><b>Pin D9</b> → Speaker positive lead (other lead to GND).</li>
-            <li><b>Pin D8</b> → LED anode via 330 Ohm resistor (cathode to GND).</li>
+            <li>Non-polarized ceramics: <b><code>C1, C2 = 10 nF (103)</code></b> vertically above <code>PADDLE</code>; <b><code>C7 = 100 nF (104)</code></b> right of <code>C6</code> under OLED; second row under <code>VOLUME</code> — left <b><code>C3 = 100 nF (104)</code></b>, right <b><code>C4 = 47 nF (473)</code></b>.</li>
+            <li><b>⚠️ CRITICAL v2.0 Note for <code>C5</code> (right of transistor <code>Q1</code> next to <code>PS/2</code>):</b> although the first-batch silkscreen drew a round electrolytic outline there, electrically <code>C5</code> shunts <code>Q1</code> collector to <code>GND</code>! <b>Never solder a 10 µF electrolytic into <code>C5</code></b> (it will mute the 700 Hz audio) — install a standard <b>non-polarized <code>100 nF (104)</code> ceramic capacitor</b> there.</li>
+            <li><b>Optocouplers <code>U2, U3 (PC817B)</code>:</b> orient the <b>Pin 1 dot TOP-LEFT</b> into the square pad!</li>
         </ul>
     </li>
-    <li><b>Flashing the firmware:</b>
+    <li><b>Step 3 — Transistor <code>Q1</code>, LEDs <code>D1, D3</code> &amp; <code>PBS-40</code> Sockets:</b>
         <ul>
-            <li>Open the sketch in our viewer <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino</a> or <a href="keydocs.php?download=sketch" style="color:#4fd8c4; text-decoration:underline;">download the .ino file</a>.</li>
-            <li>Open it in the free official <b>Arduino IDE</b>.</li>
-            <li>Select <i>«Arduino Nano»</i> (processor <i>ATmega328P</i>) under <b>Tools → Board</b>, select your COM port under <b>Tools → Port</b>, and click <b>Upload</b>.</li>
+            <li><b><code>Q1 (BC547 / BC547B)</code>:</b> orient with the <b>flat face DOWN</b> toward the bottom edge of the PCB (Collector-Base-Emitter left-to-right). <i>If substituting <code>2N2222 / PN2222A</code>, rotate 180° (flat face UP).</i></li>
+            <li><b>LEDs <code>D1</code> (Red <code>KEY</code>) &amp; <code>D3</code> (Green <code>PWR</code>):</b> insert the <b>short leg / flat bevel (Cathode <code>-</code>) LEFT</b> into the square <code>GND</code> pad, long leg (Anode <code>+</code>) <b>RIGHT</b>. Install either onboard LEDs or panel wires on <code>EXT (+ / -)</code> below them (both share built-in resistors <code>R3</code> and <code>R9</code>).</li>
+            <li><b>Cutting <code>PBS-40</code> sockets:</b> sacrifice 1 pin per cut (snip straight through the center of pin #16 and pin #32) to get two 15-pin Nano strips + a 4-pin OLED socket. Seat the Nano into the strips as a jig while soldering with the <b>USB port facing DOWN</b> toward the <code>USB</code> outline. <i>Note: all 4 extreme corner pins of the Nano footprint (<code>TX1, D12, D13, VIN</code>) are unconnected on the PCB.</i></li>
         </ul>
     </li>
-    <li><b>Testing in the web app:</b>
+    <li><b>Step 4 — Electrolytic <code>C6</code> &amp; <code>PLS</code> Pin Headers:</b>
         <ul>
-            <li>Open the <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Interactive Keyer Hub (keyer.php)</a>.</li>
-            <li>Click <b>«Connect Keyer via USB»</b> and select your Arduino's serial port.</li>
-            <li>You're all set! Press the paddle — characters decode in real time, indicators flash, and live on-air practice mode activates.</li>
+            <li><b><code>C6 (100 µF × 16 V)</code></b> — the ONLY electrolytic cylinder on the board (top-left under OLED): <b>long leg <code>+</code> LEFT</b> (square pad marked <code>+</code>), <b>white stripe <code>-</code> RIGHT</b> (shaded half-circle).</li>
         </ul>
     </li>
 </ol>
 
-<p><b>Useful build guides on our site:</b></p>
+<h3>3.3. Connector &amp; Potentiometer Pinouts on the PCB</h3>
+<div class="hw-box">
+    <ul style="margin-top:0; margin-bottom:0;">
+        <li><b><code>PADDLE</code> (bottom-left, 3 horizontal pins):</b> <b>Left (■)</b> = <code>DIT</code> (plug <code>Tip</code>, <code>D2</code>) · <b>Middle</b> = <code>DAH</code> (plug <code>Ring</code>, <code>D3</code>) · <b>Right</b> = <code>GND</code> (plug <code>Sleeve</code>).</li>
+        <li><b><code>SPK 8R</code> (right edge, 2 vertical pins):</b> <b>Top (■)</b> = <code>Q1</code> Collector, <b>Bottom</b> = <code>+5V</code> via <code>R7 (33 Ω)</code>. Never short either speaker wire to <code>GND</code>/chassis!</li>
+        <li><b><code>PHONES</code> (bottom-right, 2 vertical pins):</b> <b>Top (■)</b> = Audio output (via <code>R8 150 Ω</code>), <b>Bottom</b> = <code>GND</code>.</li>
+        <li><b><code>SPEED</code>, <code>TONE</code>, <code>VOLUME</code> Pots (top edge, 3 VERTICAL pins each):</b> holding a <code>B10K</code> pot with the <b>shaft facing you and legs pointing down</b>: wire <b>Top PCB pin (■, <code>+5V</code> or <code>IN</code>)</b> → <b>Right leg (3)</b> (max clockwise); <b>Middle PCB pin (<code>A0/A2/WIP</code>)</b> → <b>Middle leg (2)</b>; <b>Bottom PCB pin (<code>GND</code>)</b> → <b>Left leg (1)</b> (zero / Mute counter-clockwise).</li>
+        <li><b><code>OLED DISPLAY (I2C)</code> (left-to-right: <code>GND · +5V · SCL · SDA</code>):</b> verify your module's pin labels! When plugging a <code>GND VCC SCL SDA</code> screen directly into <code>J5</code>, the glass must hang <b>DOWNWARD over the board</b> (flipping it upward shorts <code>SDA</code> to <code>GND</code> and freezes I2C boot).</li>
+        <li><b><code>KEY OUT</code> &amp; <code>PTT OUT</code> (2 vertical pins each):</b> <b>Top (■)</b> = Optocoupler Emitter (transceiver <code>GND / Sleeve</code>), <b>Bottom</b> = Optocoupler Collector (transceiver active <code>Tip</code>).</li>
+    </ul>
+</div>
+
+<div class="hw-box-warn">
+    <div style="font-weight: 700; color: #ffd166; margin-bottom: 6px;">🔍 First-Boot Check &amp; Troubleshooting Tips:</div>
+    <ul style="margin: 0; padding-left: 18px; font-size: 14px;">
+        <li><b>Testing without pots/OLED:</b> the board runs fine without <code>OLED</code>, <code>SPEED</code>, or <code>TONE</code>, <b>but produces NO sound without <code>VOLUME</code></b> unless you place a temporary jumper bridging the <b>Top (<code>IN</code>) and Middle (<code>WIP</code>)</b> pins on the <code>VOLUME</code> header!</li>
+        <li><b>Nano TX LED blinks on paddle presses, but board stays dead / no green PWR LED:</b> inspect the header solder joints <b>on the Arduino Nano module itself</b> (especially the <b><code>+5V</code></b> and <code>GND</code> pins — cold factory solder on Nano's <code>+5V</code> pin leaves the main PCB unpowered!).</li>
+        <li><b>Power &amp; Multimeter traps:</b> test from a PC USB port (powerbanks auto-sleep at ~20 mA). Switch auto-ranging multimeters from default <code>AC (~)</code> to <b><code>DC (⎓)</code></b> when checking 5V, and use pure <b>Ohms (<code>Ω</code>)</b> rather than continuity buzzer (which only beeps below ~50 Ω, so <code>R7 = 33 Ω</code> beeps normally while <code>R6 = 470 Ω</code> and <code>R1+R2 = 2 kΩ</code> read open in buzzer mode).</li>
+    </ul>
+</div>
+
+<h2>4. Optional: Connecting to HF CW &amp; VHF FM Transceivers</h2>
+<p>With dual 5 kV <code>PC817B</code> optocouplers and filtered sine-like audio on <code>PHONES</code>, your PCB can also key real radios on the air <i>(simply enable pins <code>D10 = KEY OUT</code> and <code>D11 = PTT OUT</code> in the sketch alongside sidetone)</i>:</p>
 <ul>
-    <li>📘 <a href="keydocs.php?doc=guide" style="color:#4fd8c4;">Complete step-by-step guide with photos and parts list (BOM) →</a></li>
-    <li>🔌 <a href="keydocs.php?doc=wiring" style="color:#4fd8c4;">Solderless breadboard wiring map (Breadboard Wiring) →</a></li>
-    <li>📐 <a href="keydocs.php?doc=schematic" style="color:#4fd8c4;">Schematic with analog audio filter →</a></li>
-    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4;">Online firmware viewer (with 1-click copy & download) →</a></li>
-    <li>🏭 <a href="keydocs.php?doc=pcb" style="color:#4fd8c4;">MorseWave Pro v2.0 factory PCB (KiCad, 3D renders, PDF schematic, Gerber) →</a></li>
+    <li><b>HF / All-Mode CW Transceivers with <code>KEY IN</code> (Lab599 TX-500, Icom, Yaesu, Kenwood, Xiegu):</b> wire <code>KEY OUT (J2)</code> to your radio's key jack (Bottom pin → <code>Tip</code>, Top square pin → <code>Sleeve</code>, leave <code>Ring</code> unconnected) and set the transceiver's internal keyer menu to <b><code>Straight Key (Manual)</code></b>.</li>
+    <li><b>VHF FM Transceivers on 2m 144–146 MHz (MCW Tonal Telegraphy / <code>F2A</code>):</b>
+        <ul>
+            <li><b>Alinco DR-135T (simultaneously with the front hand-mic!):</b> wire a <code>DB-9M</code> plug into Alinco's rear <b><code>DATA</code></b> port (analog TNC interface, <i>not RS-232!</i>): connect <code>PTT OUT</code> to <b>Pin 7 (PTT)</b> &amp; <b>Pin 5 (GND)</b>, and feed <code>PHONES</code> audio through a <code>4.7 µF</code> series capacitor and a <code>10 kΩ / 1 kΩ</code> divider inside the DB-9 shell into <b>Pin 9 (1200 bps TX Audio, ~100 mV)</b>. You can call a friend on voice with the hand mic and immediately practice CW together!</li>
+            <li><b>Quansheng UV-K5:</b> feed attenuated <code>PHONES</code> audio + <code>PTT OUT</code> via a Kenwood 2-pin headset cable, or pair with custom amateur firmwares (<code>EGZUMER</code>, <code>IJV</code>, <code>KD8CEC</code>).</li>
+            <li><b>2m Band Etiquette:</b> use the national FM calling frequency (<code>145.500 MHz</code>) only for initial contact, then QSY to a clear 25 kHz FM simplex channel for MCW practice.</li>
+        </ul>
+    </li>
 </ul>
 
-<h2>3. Feedback & Community</h2>
-<p>The project is actively evolving with enclosures and PCB batches in progress. If you've assembled a starter build or have ideas for timing algorithms — reach out to us at <a href="mailto:morse@r9o.ru" class="link">morse@r9o.ru</a> or follow updates on the website!</p>
+<h2>5. Full Documentation &amp; Downloads</h2>
+<ul>
+    <li>📘 <a href="keydocs.php?doc=guide" style="color:#4fd8c4; font-weight:600;">Complete Build Manual (BOM, Upgrade List, Soldering Steps &amp; Transceiver Cables) →</a></li>
+    <li>📐 <a href="keydocs.php?doc=schematic" style="color:#4fd8c4; font-weight:600;">MorseWave Pro v2.0 Full Electrical Schematic →</a></li>
+    <li>🏭 <a href="keydocs.php?doc=pcb" style="color:#4fd8c4; font-weight:600;">Factory PCB v2.0 Showcase (3D Renders, Specs &amp; PDF Schematic) →</a></li>
+    <li>🔌 <a href="keydocs.php?doc=wiring" style="color:#4fd8c4; font-weight:600;">15-Minute Solderless Breadboard Wiring Map →</a></li>
+    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600;">Firmware keyer_breadboard.ino v1.7.2 (1-Click Copy &amp; Download) →</a></li>
+</ul>
+
+<h2>6. Feedback &amp; Community</h2>
+<p>Built the breadboard version or soldered a <b>MorseWave Pro v2.0</b> PCB? Share your shack photos, Timing Lab benchmarks, and ideas at <a href="mailto:morse@r9o.ru" class="link">morse@r9o.ru</a> — see you on the air, 73!</p>
+</div>
 HTML
 ,
 
@@ -1731,9 +1793,9 @@ HTML
     'keyer.specs_title' => 'Inside the MorseWave Pro Electronic Keyer (R9OGL Edition)',
     'keyer.specs_intro' => 'Circuit design and open firmware created by an amateur radio operator with emphasis on Iambic Mode B and effortless paddle handling:',
     'keyer.pcb_badge_platform' => '⚡ HARDWARE PLATFORM',
-    'keyer.pcb_badge_dev' => '● IN DEVELOPMENT',
+    'keyer.pcb_badge_dev' => '● HARDWARE VERIFIED',
     'keyer.pcb_title' => 'MorseWave Pro v2.0 Factory PCB (100% Through-Hole THT)',
-    'keyer.pcb_desc' => 'Custom double-sided 85×55 mm PCB for a standard compact enclosure. Built entirely with classic through-hole components (0 SMD parts — assemble at home with a regular soldering iron). Optoisolated key and PTT on PC817, 2-stage RC audio smoothing, universal footprint for 9–16 mm pots, and continuous ground shield B.Cu (>95%).',
+    'keyer.pcb_desc' => 'Custom double-sided 100×75 mm PCB (4× M3 mounting holes) — first factory batch manufactured, assembled, and field-tested! Built entirely with classic through-hole components (0 SMD parts — assemble at home with a regular soldering iron). Dual PC817B optoisolated KEY OUT & PTT OUT for HF/VHF transceivers, 2-stage Butterworth audio filter on BC547, speaker & headphone outputs, 0.96" OLED port, and continuous B.Cu ground plane.',
     'keyer.pcb_btn_docs' => 'Open KiCad Blueprints & 3D Renders →',
     'keyer.pcb_btn_donate' => 'Support PCB Production →',
     'keyer.pcb_view_label' => 'PCB Angle:',
@@ -1745,8 +1807,8 @@ HTML
     'keyer.compare_desc' => 'The popular MX-K2 Chinese Auto Memory Keyer has been an entry compromise for years. Compare its specs against MorseWave Pro:',
     'keyer.diy_eyebrow' => 'DO IT YOURSELF (DIY) · STARTER VERSION',
     'keyer.diy_title' => 'Where to get a key? Build one yourself right now!',
-    'keyer.diy_desc' => 'The factory PCB <b>MorseWave Pro v2.0</b> is in active development. But you don\'t have to wait! You can assemble a starter version on a standard solderless breadboard in 15–20 minutes. All parts are standard and readily available online or at local electronics stores.',
-    'keyer.diy_badge_dev' => '⚡ IN ACTIVE DEVELOPMENT',
+    'keyer.diy_desc' => 'The first factory batch of <b>MorseWave Pro v2.0</b> PCBs has been assembled and verified, with full soldering guides and parts lists published openly. Or start today with zero soldering — you can assemble the core starter version on a standard breadboard in 15–20 minutes using common hobby parts.',
+    'keyer.diy_badge_dev' => '✅ OPEN HARDWARE & FIRMWARE',
     'keyer.diy_guide_title' => 'Complete Assembly Guide →',
     'keyer.diy_guide_desc' => 'Step-by-step tutorial, Bill of Materials (BOM) with part values, and initial startup guide.',
     'keyer.diy_wiring_title' => 'Breadboard Wiring Map →',
