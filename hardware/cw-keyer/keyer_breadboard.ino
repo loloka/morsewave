@@ -1,6 +1,7 @@
 /*
  * =====================================================================
- *  MorseWave Pro Keyer v1.7.2 (Single-Paddle & Iambic B Rock-Solid Latch)
+ *  MorseWave Pro Keyer v1.7.3 (Single-Paddle & Iambic B Rock-Solid Latch)
+ *  v1.7.3: поддержка клонов LGT8F328P (ядро LGT8fx, АЦП 10 бит / опора VCC)
  *  - Аппаратная защелка памяти (Single-Paddle Independent Latch):
  *      * Контакты весел опрашиваются непрерывно в каждом цикле loop().
  *      * Быстрое одиночное касание точки или тире (даже длительностью 15-30 мс)
@@ -272,6 +273,15 @@ void setup() {
   noTone(PIN_AUDIO);
   digitalWrite(PIN_LED_KEY, LOW);
 
+#if defined(__LGT8F__)
+  // Клон LGT8F328P (ядро LGT8fx): приводим АЦП к поведению ATmega328P —
+  // опора = питание 5 В и шкала 0..1023, иначе ручки WPM/Tone упираются в ~23 WPM.
+  analogReference(DEFAULT);
+  analogReadResolution(10);
+  analogRead(PIN_POT_WPM);   // холостые чтения после смены опоры
+  analogRead(PIN_POT_PITCH);
+#endif
+
   // Проверка наличия OLED-дисплея по I2C (адрес 0x3C)
   Wire.begin();
   Wire.setClock(400000); // 400 кГц Fast I2C для мгновенной отрисовки без задержек
@@ -299,7 +309,7 @@ void setup() {
 
   Serial.println();
   Serial.println(F("=================================================="));
-  Serial.println(F("  MorseWave Pro Keyer v1.7.2 (R9OGL Edition)      "));
+  Serial.println(F("  MorseWave Pro Keyer v1.7.3 (R9OGL Edition)      "));
   Serial.println(F("=================================================="));
   Serial.print(F("Speed : "));
   Serial.print(currentWpm);
