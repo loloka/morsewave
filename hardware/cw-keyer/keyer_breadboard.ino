@@ -1,6 +1,20 @@
 /*
  * =====================================================================
- *  MorseWave Pro Keyer v1.7.3 (Single-Paddle & Iambic B Rock-Solid Latch)
+ *  MorseWave Pro Keyer v1.7.4 (INT0/INT1 Zero-Drop & Ultra-Fast OLED)
+ *  v1.7.4:
+ *  - Аппаратные прерывания INT0 (D2) и INT1 (D3):
+ *      * Мгновенный (~2 мкс) захват касания весла в STATE_IDLE и во время звучания тона
+ *        (во время 1.0T паузы прерывания игнорируются для защиты от отскока весла).
+ *      * Даже сверхкороткий клик 1 мс во время обновления OLED гарантированно не теряется.
+ *  - Телеграфный ридер на OLED (2 крупные строки текста x2 + Морзе в шапке):
+ *      * Строка 0 (Scale 1): WPM, тон и текущий знак Морзе (посимвольно, ~0.15 мс).
+ *      * Строки 2–3 и 5–6 (Scale 2): 2 крупные строки принятого текста (2×10 = 20 символов)
+ *        с посимвольным diff-обновлением и терминальным переносом строк.
+ *      * "READY" выводится в шапке только после межсловной паузы 6.5T или очистки.
+ *  - Очистка экрана серией из 6 и более точек подряд (......+):
+ *      * Мгновенно очищает накопленную строку текста на OLED и выводит [CLR] в Serial.
+ *  - Честный межбуквенный порог 2.5T (1.0T пауза элемента + 1.5T тишины):
+ *      * Исключена склейка D (-..) + E (.) в B (-...) на скоростях > 20 WPM.
  *  v1.7.3: поддержка клонов LGT8F328P (ядро LGT8fx, АЦП 8 бит 0..254 / опора VCC)
  *  - Аппаратная защелка памяти (Single-Paddle Independent Latch):
  *      * Контакты весел опрашиваются непрерывно в каждом цикле loop().
@@ -63,7 +77,7 @@ unsigned long ditMs = 1200 / 20;
 unsigned long dahMs = ditMs * 3;
 
 // --- АВТОМАТ СОСТОЯНИЙ КЛЮЧА CURTIS 8044 ---
-enum KeyerState {
+enum KeyerState : uint8_t {
   STATE_IDLE,
   STATE_PLAY_DIT,
   STATE_PAUSE_DIT,
@@ -71,16 +85,44 @@ enum KeyerState {
   STATE_PAUSE_DAH
 };
 
-KeyerState state = STATE_IDLE;
+volatile KeyerState state = STATE_IDLE;
+volatile bool isrDitLatch = false;
+volatile bool isrDahLatch = false;
+
 unsigned long stateStartTime = 0;
 bool ditMemory = false;
 bool dahMemory = false;
 unsigned long lastSymbolEndTime = 0;
 bool wordSpaceNeeded = false;
 
-// Декодер текста Морзе
+// Декодер текста Морзе и кэш быстрого обновления OLED (2 крупные строки x 10 символов)
 String currentMorseChar = "";
 String decodedLine = "";
+String lastDisplayedText = "";
+int displayedMorseLen = 0;
+bool readyShown = false;
+const int MORSE_X           = 66;  // Координата X текущего знака Морзе в шапке (y=0)
+const int MAX_MORSE_DISPLAY = 10;  // До 10 символов Scale 1 в правой части шапки (66..125 px)
+const int TEXT_COLS         = 10;  // 10 крупных символов Scale 2 в одной строке (x=4..123 px)
+const int TEXT_ROWS         = 2;   // 2 крупные строки текста (страницы y=2..3 и y=5..6)
+const int TEXT_MAX_CHARS    = TEXT_COLS * TEXT_ROWS; // 20 крупных символов на экране
+
+// --- АППАРАТНЫЕ ПРЕРЫВАНИЯ INT0 (D2) И INT1 (D3) ---
+// Мгновенный (~2 мкс) захват касания в покое и во время звучания противоположного элемента.
+// Во время 1.0T межэлементной паузы (STATE_PAUSE_*) прерывание игнорируется, чтобы не ловить отскок весла.
+void onDitFall() {
+  KeyerState s = state;
+  if (s == STATE_IDLE || s == STATE_PLAY_DAH) {
+    isrDitLatch = true;
+  }
+}
+
+void onDahFall() {
+  KeyerState s = state;
+  if (s == STATE_IDLE || s == STATE_PLAY_DIT) {
+    isrDahLatch = true;
+  }
+}
 
 // --- ПОЛНАЯ ТАБЛИЦА МОРЗЕ (ITU + ARRL + СРТ ГОСТ) ---
 struct MorseEntry {
@@ -267,7 +309,7 @@ void playStartupGreeting() {
     drawScreenLayout();
     updateScreenHeader();
     updateScreenText();
-    updateScreenMorse();
+    showScreenReady();
   }
 }
 
@@ -316,9 +358,18 @@ void setup() {
   // Воспроизводим фирменное приветствие радиограмм "VVV ="
   playStartupGreeting();
 
+  // Подключаем аппаратные прерывания INT0 (D2) и INT1 (D3) по спаду (касание весла к GND)
+#if defined(EIFR) && defined(INTF0) && defined(INTF1)
+  EIFR = (1 << INTF0) | (1 << INTF1);
+#endif
+  attachInterrupt(digitalPinToInterrupt(PIN_DIT), onDitFall, FALLING);
+  attachInterrupt(digitalPinToInterrupt(PIN_DAH), onDahFall, FALLING);
+  isrDitLatch = false;
+  isrDahLatch = false;
+
   Serial.println();
   Serial.println(F("=================================================="));
-  Serial.println(F("  MorseWave Pro Keyer v1.7.3 (R9OGL Edition)      "));
+  Serial.println(F("  MorseWave Pro Keyer v1.7.4 (R9OGL Edition)      "));
   Serial.println(F("=================================================="));
   Serial.print(F("Speed : "));
   Serial.print(currentWpm);
@@ -364,21 +415,27 @@ void handleKeyer() {
   bool ditPin = ditRaw || (now - lastDitLowTime < 8);
   bool dahPin = dahRaw || (now - lastDahLowTime < 8);
 
-  // 2. Память элементов (Канонический Curtis 8044 / K3NG):
+  // 2. Память элементов (Канонический Curtis 8044 / K3NG + аппаратные прерывания INT0/INT1):
   // Защёлка противоположного элемента взводится ИСКЛЮЧИТЕЛЬНО во время звучания текущего тона.
   // Во время пауз память НЕ опрашивается, чтобы исключить паразитный отскок (bounce) весла об упор!
   if (state == STATE_PLAY_DIT) {
-    if (dahPin) dahMemory = true;
+    if (dahPin || isrDahLatch) {
+      dahMemory = true;
+      isrDahLatch = false;
+    }
   } else if (state == STATE_PLAY_DAH) {
-    if (ditPin) ditMemory = true;
+    if (ditPin || isrDitLatch) {
+      ditMemory = true;
+      isrDitLatch = false;
+    }
   }
 
   switch (state) {
     case STATE_IDLE:
-      // В покое реагируем строго на живое физическое касание весла
-      if (dahPin) {
+      // В покое реагируем на живое касание весла ИЛИ на аппаратно защёлкнутый короткий клик (INT0/INT1)
+      if (dahPin || isrDahLatch) {
         startDah();
-      } else if (ditPin) {
+      } else if (ditPin || isrDitLatch) {
         startDit();
       }
       break;
@@ -402,10 +459,12 @@ void handleKeyer() {
           // Повтор точки ТОЛЬКО если весло реально зажато
           startDit();
         } else {
-          state = STATE_IDLE;
           ditMemory = false;
           dahMemory = false;
-          lastSymbolEndTime = millis();
+          isrDitLatch = false;
+          isrDahLatch = false;
+          lastSymbolEndTime = now;
+          state = STATE_IDLE;
         }
       }
       break;
@@ -429,10 +488,12 @@ void handleKeyer() {
           // Повтор тире ТОЛЬКО если весло реально зажато
           startDah();
         } else {
-          state = STATE_IDLE;
           ditMemory = false;
           dahMemory = false;
-          lastSymbolEndTime = millis();
+          isrDitLatch = false;
+          isrDahLatch = false;
+          lastSymbolEndTime = now;
+          state = STATE_IDLE;
         }
       }
       break;
@@ -442,6 +503,7 @@ void handleKeyer() {
 void startDit() {
   ditMemory = false;
   state = STATE_PLAY_DIT;
+  isrDitLatch = false;
   stateStartTime = millis();
 
   tone(PIN_AUDIO, currentPitch);
@@ -449,12 +511,13 @@ void startDit() {
 
   currentMorseChar += ".";
   Serial.print(".");
-  if (hasOled) updateScreenMorse();
+  if (hasOled) appendScreenMorse('.');
 }
 
 void startDah() {
   dahMemory = false;
   state = STATE_PLAY_DAH;
+  isrDahLatch = false;
   stateStartTime = millis();
 
   tone(PIN_AUDIO, currentPitch);
@@ -462,7 +525,7 @@ void startDah() {
 
   currentMorseChar += "-";
   Serial.print("-");
-  if (hasOled) updateScreenMorse();
+  if (hasOled) appendScreenMorse('-');
 }
 
 void stopToneOutput() {
@@ -545,113 +608,182 @@ void readPots() {
   }
 }
 
+// Проверка команды очистки экрана: серия из 6 и более точек подряд (......+)
+bool isClearCommand(const String& code) {
+  if (code.length() < 6) return false;
+  for (unsigned int i = 0; i < code.length(); i++) {
+    if (code[i] != '.') return false;
+  }
+  return true;
+}
+
 // --- УМНЫЙ ДЕКОДЕР ЗНАКОВ И МЕЖСЛОВНЫХ ПРОБЕЛОВ ---
 void handleDecodedPauses() {
   if (state != STATE_IDLE) return;
 
   unsigned long pause = millis() - lastSymbolEndTime;
 
-  // 1. Межзнаковая пауза (по стандарту ITU: 1.0T межэлементная + 2.0T тишина = 3.0T между буквами)
-  // Комфортный порог, чтобы буквы не разрывались, но распознавались сразу после окончания передачи
-  unsigned long charSpaceThreshold = (ditMs * 20) / 10;
+  // 1. Межзнаковая пауза: честный порог 2.5T (1.0T межэлементная + 1.5T тишины в STATE_IDLE)
+  // Чётко разделяет D (-..) и E (.) при спортивной передаче, не склеивая их в B (-...).
+  unsigned long charSpaceThreshold = (ditMs * 15) / 10;
   if (currentMorseChar.length() > 0 && pause >= charSpaceThreshold) {
-    String decoded = decodeMorse(currentMorseChar);
-    decodedLine += decoded;
-    if (decodedLine.length() > 32) {
-      decodedLine = decodedLine.substring(decodedLine.length() - 32);
-    }
+    if (isClearCommand(currentMorseChar)) {
+      // Команда очистки: 6+ точек подряд стирают текст на экране
+      decodedLine = "";
+      currentMorseChar = "";
+      wordSpaceNeeded = false;
 
-    Serial.print(" [");
-    Serial.print(decoded);
-    Serial.print("] ");
+      Serial.println(F(" [CLR]"));
 
-    currentMorseChar = "";
-    wordSpaceNeeded = true; // Символ принят: теперь разрешен межсловный пробел
-
-    if (hasOled) {
-      updateScreenMorse();
-      updateScreenText();
-    }
-  }
-
-  // 2. Межсловная пауза (по стандарту ITU: 7.0T тишины между словами/позывными)
-  // Порог 6.5T гарантирует, что позывной R9OGL пишется единым словом без паразитных пробелов!
-  unsigned long wordSpaceThreshold = (ditMs * 65) / 10;
-  if (wordSpaceNeeded && pause >= wordSpaceThreshold) {
-    wordSpaceNeeded = false; // Однократное срабатывание: не будет спама пробелами!
-
-    if (decodedLine.length() > 0 && !decodedLine.endsWith(" ")) {
-      decodedLine += " ";
-      if (decodedLine.length() > 32) {
-        decodedLine = decodedLine.substring(decodedLine.length() - 32);
+      if (hasOled) {
+        updateScreenText();
+        showScreenReady();
+      }
+    } else {
+      String decoded = decodeMorse(currentMorseChar);
+      decodedLine += decoded;
+      // Терминальный скролл вверх на 1 строку (10 символов) при переполнении 20 символов
+      while ((int)decodedLine.length() > TEXT_MAX_CHARS) {
+        decodedLine = decodedLine.substring(TEXT_COLS);
       }
 
-      Serial.print(" ");
-      Serial.println(); // Перевод строки в Serial для красивого чтения слов
+      Serial.print(" [");
+      Serial.print(decoded);
+      Serial.print("] ");
 
+      currentMorseChar = "";
+      wordSpaceNeeded = true; // Символ принят: теперь разрешен межсловный пробел
+
+      // Не перерисовываем "READY" между буквами — обновляем только изменившиеся клетки текста
       if (hasOled) {
         updateScreenText();
       }
     }
   }
+
+  // 2. Межсловная пауза (по стандарту ITU: 7.0T тишины между словами/позывными)
+  // Порог 6.5T в STATE_IDLE: ставим пробел и возвращаем "READY" в шапку
+  unsigned long wordSpaceThreshold = (ditMs * 65) / 10;
+  if (wordSpaceNeeded && pause >= wordSpaceThreshold) {
+    wordSpaceNeeded = false; // Однократное срабатывание: не будет спама пробелами!
+
+    if (decodedLine.length() > 0 && !decodedLine.endsWith(" ")) {
+      // Не добавляем ведущий пробел на границе строки (10 / 20 символов)
+      if ((int)decodedLine.length() % TEXT_COLS != 0) {
+        decodedLine += " ";
+        while ((int)decodedLine.length() > TEXT_MAX_CHARS) {
+          decodedLine = decodedLine.substring(TEXT_COLS);
+        }
+        if (hasOled) {
+          updateScreenText();
+        }
+      }
+
+      Serial.print(" ");
+      Serial.println(); // Перевод строки в Serial для красивого чтения слов
+    }
+
+    if (hasOled) {
+      showScreenReady();
+    }
+  }
 }
 
-// --- ОТРИСОВКА ИНТЕРФЕЙСА OLED (БЫСТРАЯ, БЕЗ МЕРЦАНИЯ) ---
+// --- ОТРИСОВКА ИНТЕРФЕЙСА OLED (ТЕЛЕГРАФНЫЙ РИДЕР: 2 КРУПНЫЕ СТРОКИ x2 + МОРЗЕ В ШАПКЕ) ---
 void drawScreenLayout() {
   if (!hasOled) return;
 
   oled.clear();
   oled.setScale(1);
 
-  // Разделитель под шапкой (строка 1)
+  // Вертикальный разделитель между WPM/Hz и текущим знаком Морзе в шапке (строка 0)
+  oled.setCursor(60, 0);
+  oled.print(F("|"));
+
+  // Горизонтальный разделитель под шапкой (строка 1)
   oled.setCursor(0, 1);
   oled.print(F("---------------------"));
 
-  // Подпись блока принятого текста (строка 5)
-  oled.setCursor(0, 5);
-  oled.print(F("TXT:"));
+  lastDisplayedText = "";
+  displayedMorseLen = 0;
+  readyShown = false;
 }
 
 void updateScreenHeader() {
   if (!hasOled) return;
 
+  // Левая часть шапки (10 символов, 0..59 px): "20W  700Hz" / "60W 1200Hz"
   oled.setScale(1);
   oled.setCursor(0, 0);
-  oled.print(F("WPM:"));
   if (currentWpm < 10) oled.print(F(" "));
   oled.print(currentWpm);
-  oled.print(F(" "));
+  oled.print(F("W "));
   if (currentPitch < 1000) oled.print(F(" "));
   oled.print(currentPitch);
-  oled.print(F("Hz  [CW]"));
+  oled.print(F("Hz"));
 }
 
-void updateScreenMorse() {
+void showScreenReady() {
+  if (!hasOled || readyShown) return;
+
+  oled.setScale(1);
+  oled.setCursor(MORSE_X, 0);
+  oled.print(F("READY     ")); // 10 символов — полностью затирает прошлый знак Морзе
+  readyShown = true;
+  displayedMorseLen = 0;
+}
+
+void appendScreenMorse(char symbol) {
   if (!hasOled) return;
 
-  // Строка 3: Крупный шрифт (Scale 2) для текущего знака Морзе
-  oled.setScale(2);
-  oled.setCursor(0, 3);
-  oled.print(F("          ")); // Очистка
-  oled.setCursor(10, 3);
-  if (currentMorseChar.length() > 0) {
-    oled.print(currentMorseChar);
+  int newLen = currentMorseChar.length();
+  if (newLen > MAX_MORSE_DISPLAY) return;
+
+  oled.setScale(1);
+
+  if (readyShown) {
+    // Первое касание после "READY": печатаем символ и стираем остаток слова (4 пробела)
+    oled.setCursor(MORSE_X, 0);
+    oled.print(symbol);
+    oled.print(F("    "));
+    readyShown = false;
+    displayedMorseLen = 1;
+  } else if (newLen == 1) {
+    // Начало новой буквы: печатаем 1-й символ и стираем только хвост предыдущей буквы
+    oled.setCursor(MORSE_X, 0);
+    oled.print(symbol);
+    for (int i = 1; i < displayedMorseLen; i++) {
+      oled.print(' ');
+    }
+    displayedMorseLen = 1;
   } else {
-    oled.print(F("- READY -"));
+    // Продолжение текущей буквы: дорисовываем ровно 1 символ Scale 1 (~0.15 мс)
+    oled.setCursor(MORSE_X + (newLen - 1) * 6, 0);
+    oled.print(symbol);
+    displayedMorseLen = newLen;
   }
 }
 
 void updateScreenText() {
   if (!hasOled) return;
 
-  oled.setScale(1);
-  oled.setCursor(28, 5);
-  
-  // Выводим бегущую строку (последние 16 символов)
+  // 2 крупные строки Scale 2 по 10 символов (страницы y=2..3 и y=5..6)
+  // Посимвольный diff: при добавлении буквы перерисовывается ровно 1 клетка (~0.5 мс)
   String displayStr = decodedLine;
-  if (displayStr.length() > 16) {
-    displayStr = displayStr.substring(displayStr.length() - 16);
+  if ((int)displayStr.length() > TEXT_MAX_CHARS) {
+    displayStr = displayStr.substring(displayStr.length() - TEXT_MAX_CHARS);
   }
-  while (displayStr.length() < 16) displayStr += " ";
-  oled.print(displayStr);
+
+  oled.setScale(2);
+  for (int i = 0; i < TEXT_MAX_CHARS; i++) {
+    char newCh = (i < (int)displayStr.length()) ? displayStr[i] : ' ';
+    char oldCh = (i < (int)lastDisplayedText.length()) ? lastDisplayedText[i] : ' ';
+    if (newCh != oldCh) {
+      int col = i % TEXT_COLS;
+      int page = (i < TEXT_COLS) ? 2 : 5;
+      oled.setCursor(4 + col * 12, page);
+      oled.print(newCh);
+    }
+  }
+  lastDisplayedText = displayStr;
 }
