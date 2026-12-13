@@ -448,3 +448,199 @@ function initCpmHintTitles() {
 }
 window.addEventListener('DOMContentLoaded', initCpmHintTitles);
 
+/**
+ * SupportChatUI — общий хелпер для чата поддержки (admin.js и account.js):
+ * - безопасное экранирование и кликабельные ссылки (http/https)
+ * - рендер вложенных фото + лайтбокс по клику
+ * - прикрепление фото через кнопку или Ctrl+V (paste) с превью перед отправкой
+ */
+window.SupportChatUI = (() => {
+    function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str || '';
+        return div.innerHTML;
+    }
+
+    function formatMessageHtml(str) {
+        const raw = str || '';
+        if (!raw) return '';
+        const escaped = escapeHtml(raw);
+        const linked = escaped.replace(/(https?:\/\/[^\s<>"']+)/g, (match) => {
+            let url = match;
+            let trail = '';
+            const trailMatch = url.match(/[.,!?;:)]+$/);
+            if (trailMatch) {
+                trail = trailMatch[0];
+                url = url.slice(0, -trail.length);
+            }
+            return `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>${trail}`;
+        });
+        return linked.replace(/\n/g, '<br>');
+    }
+
+    function renderBubbleContent(m) {
+        const textHtml = m.message ? `<div>${formatMessageHtml(m.message)}</div>` : '';
+        const imgHtml = m.attachment_url
+            ? `<img class="chat-attachment-img" src="${escapeHtml(m.attachment_url)}" alt="Фото" loading="lazy" />`
+            : '';
+        return textHtml + imgHtml;
+    }
+
+    let lightboxEl = null;
+    function openLightbox(src) {
+        if (!src) return;
+        if (!lightboxEl) {
+            lightboxEl = document.createElement('div');
+            lightboxEl.className = 'chat-lightbox';
+            lightboxEl.style.display = 'none';
+            lightboxEl.innerHTML = '<img alt="Просмотр фото" />';
+            lightboxEl.addEventListener('click', () => {
+                lightboxEl.style.display = 'none';
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && lightboxEl && lightboxEl.style.display !== 'none') {
+                    lightboxEl.style.display = 'none';
+                }
+            });
+            document.body.appendChild(lightboxEl);
+        }
+        lightboxEl.querySelector('img').src = src;
+        lightboxEl.style.display = 'flex';
+    }
+
+    document.addEventListener('click', (e) => {
+        const img = e.target.closest('.chat-attachment-img');
+        if (img) {
+            e.preventDefault();
+            openLightbox(img.src);
+        }
+    });
+
+    function bindForm({ formEl, inputEl, fileInputEl, attachBtnEl, previewEl, getExtraFields, onSent }) {
+        if (!formEl || !inputEl) return;
+        let pendingFiles = [];
+
+        function renderPreviews() {
+            if (!previewEl) return;
+            if (!pendingFiles.length) {
+                previewEl.style.display = 'none';
+                previewEl.innerHTML = '';
+                return;
+            }
+            previewEl.style.display = 'flex';
+            previewEl.innerHTML = '';
+            pendingFiles.forEach((file, idx) => {
+                const item = document.createElement('div');
+                item.className = 'chat-pending-item';
+
+                const img = document.createElement('img');
+                img.alt = file.name || 'Фото';
+                const url = URL.createObjectURL(file);
+                img.src = url;
+                img.onload = () => URL.revokeObjectURL(url);
+
+                const rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'chat-pending-remove';
+                rm.title = 'Убрать';
+                rm.textContent = '×';
+                rm.addEventListener('click', () => {
+                    pendingFiles.splice(idx, 1);
+                    renderPreviews();
+                });
+
+                item.appendChild(img);
+                item.appendChild(rm);
+                previewEl.appendChild(item);
+            });
+        }
+
+        function addFiles(fileList) {
+            if (!fileList) return;
+            const added = Array.from(fileList).filter(f => f && f.type && f.type.startsWith('image/'));
+            if (!added.length) return;
+            pendingFiles = pendingFiles.concat(added).slice(0, 5);
+            renderPreviews();
+        }
+
+        if (attachBtnEl && fileInputEl) {
+            attachBtnEl.addEventListener('click', () => fileInputEl.click());
+            fileInputEl.addEventListener('change', () => {
+                addFiles(fileInputEl.files);
+                fileInputEl.value = '';
+            });
+        }
+
+        inputEl.addEventListener('paste', (e) => {
+            const items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            const imgs = [];
+            for (const item of items) {
+                if (item.kind === 'file' && item.type.startsWith('image/')) {
+                    const f = item.getAsFile();
+                    if (f) imgs.push(f);
+                }
+            }
+            if (imgs.length) {
+                e.preventDefault();
+                addFiles(imgs);
+            }
+        });
+
+        let sending = false;
+        formEl.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (sending) return;
+
+            const text = inputEl.value.trim();
+            if (!text && !pendingFiles.length) return;
+
+            const extra = (typeof getExtraFields === 'function') ? (getExtraFields() || {}) : {};
+            const filesToSend = pendingFiles.slice();
+            sending = true;
+
+            try {
+                if (filesToSend.length > 0) {
+                    for (let i = 0; i < filesToSend.length; i++) {
+                        const fd = new FormData();
+                        fd.append('image', filesToSend[i]);
+                        if (i === 0 && text) fd.append('message', text);
+                        Object.entries(extra).forEach(([k, v]) => {
+                            if (v !== undefined && v !== null) fd.append(k, String(v));
+                        });
+                        const res = await fetch('api/support_chat.php', { method: 'POST', body: fd });
+                        if (!res.ok) {
+                            const err = await res.json().catch(() => ({}));
+                            alert(err.error || 'Не удалось отправить фото');
+                            return;
+                        }
+                    }
+                } else {
+                    const res = await fetch('api/support_chat.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ...extra, message: text }),
+                    });
+                    if (!res.ok) {
+                        const err = await res.json().catch(() => ({}));
+                        alert(err.error || 'Не удалось отправить сообщение');
+                        return;
+                    }
+                }
+
+                inputEl.value = '';
+                pendingFiles = [];
+                renderPreviews();
+                if (typeof onSent === 'function') await onSent();
+            } catch {
+                alert('Ошибка сети при отправке сообщения');
+            } finally {
+                sending = false;
+            }
+        });
+    }
+
+    return { escapeHtml, formatMessageHtml, renderBubbleContent, openLightbox, bindForm };
+})();
+
+

@@ -167,7 +167,10 @@ if (!is_admin_user($loggedInUser)) {
                 <span id="admin-chat-user-status" style="font-size:12px;" class="muted"></span>
             </div>
             <div class="chat-messages" id="admin-chat-messages"></div>
+            <div class="chat-pending-files" id="admin-chat-pending" style="display:none;"></div>
             <form id="admin-chat-form" class="chat-input-bar">
+                <input type="file" id="admin-chat-file" accept="image/*" multiple style="display:none;" />
+                <button type="button" id="admin-chat-attach" class="chat-attach-btn" title="Прикрепить фото (или Ctrl+V)">📷</button>
                 <input type="text" id="admin-chat-input" placeholder="<?= htmlspecialchars(t('admin.chat.type_reply')) ?>" autocomplete="off" />
                 <button type="submit" class="btn" style="background:var(--accent); color:#111; font-weight:700;"><?= t('admin.chat.send_reply') ?></button>
             </form>

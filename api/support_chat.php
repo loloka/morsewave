@@ -42,25 +42,74 @@ if ($method === 'GET') {
 }
 
 if ($method === 'POST') {
-    $input = json_decode(file_get_contents('php://input'), true) ?? [];
-    $message = trim($input['message'] ?? '');
+    $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+    $isMultipart = stripos($contentType, 'multipart/form-data') !== false;
 
-    if ($message === '') {
+    if ($isMultipart) {
+        $message = trim($_POST['message'] ?? '');
+        $targetUserIdInput = $_POST['user_id'] ?? null;
+    } else {
+        $input = json_decode(file_get_contents('php://input'), true) ?? [];
+        $message = trim($input['message'] ?? '');
+        $targetUserIdInput = $input['user_id'] ?? null;
+    }
+
+    $attachmentFilename = null;
+    if (!empty($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
+        $file = $_FILES['image'];
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            http_response_code(422);
+            echo json_encode(['error' => 'Ошибка загрузки изображения (код ' . (int)$file['error'] . ')']);
+            exit;
+        }
+        $maxBytes = 5 * 1024 * 1024;
+        if ($file['size'] <= 0 || $file['size'] > $maxBytes) {
+            http_response_code(422);
+            echo json_encode(['error' => 'Размер изображения должен быть до 5 МБ']);
+            exit;
+        }
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($file['tmp_name']);
+        $allowed = [
+            'image/jpeg' => 'jpg',
+            'image/png'  => 'png',
+            'image/webp' => 'webp',
+            'image/gif'  => 'gif',
+        ];
+        if (!isset($allowed[$mime])) {
+            http_response_code(422);
+            echo json_encode(['error' => 'Поддерживаются только изображения JPG, PNG, WebP и GIF']);
+            exit;
+        }
+        $uploadDir = __DIR__ . '/../storage/chat_uploads';
+        if (!is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0755, true);
+        }
+        $attachmentFilename = bin2hex(random_bytes(16)) . '.' . $allowed[$mime];
+        $destPath = $uploadDir . '/' . $attachmentFilename;
+        if (!move_uploaded_file($file['tmp_name'], $destPath)) {
+            http_response_code(500);
+            echo json_encode(['error' => 'Не удалось сохранить изображение']);
+            exit;
+        }
+    }
+
+    if ($message === '' && $attachmentFilename === null) {
         http_response_code(422);
         echo json_encode(['error' => t('chat.empty_message')]);
         exit;
     }
 
-    if ($isAdmin && !empty($input['user_id'])) {
+    if ($isAdmin && !empty($targetUserIdInput)) {
         // Админ пишет в тред конкретного пользователя
-        $targetUserId = (int) $input['user_id'];
-        $msgId = send_support_message($pdo, $targetUserId, 'admin', $message);
+        $targetUserId = (int) $targetUserIdInput;
+        $msgId = send_support_message($pdo, $targetUserId, 'admin', $message, $attachmentFilename);
         echo json_encode(['ok' => true, 'id' => $msgId, 'sender_type' => 'admin']);
         exit;
     }
 
     // Пользователь пишет админу
-    $msgId = send_support_message($pdo, $currentUserId, 'user', $message);
+    $msgId = send_support_message($pdo, $currentUserId, 'user', $message, $attachmentFilename);
     echo json_encode(['ok' => true, 'id' => $msgId, 'sender_type' => 'user']);
     exit;
 }

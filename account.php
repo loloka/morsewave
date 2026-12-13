@@ -163,7 +163,10 @@ include __DIR__ . '/includes/header.php';
                 <div class="chat-messages" id="user-chat-messages">
                     <p class="muted" style="text-align:center;"><?= t('index.loading') ?></p>
                 </div>
+                <div class="chat-pending-files" id="user-chat-pending" style="display:none;"></div>
                 <form id="user-chat-form" class="chat-input-bar">
+                    <input type="file" id="user-chat-file" accept="image/*" multiple style="display:none;" />
+                    <button type="button" id="user-chat-attach" class="chat-attach-btn" title="Прикрепить фото (или Ctrl+V)">📷</button>
                     <input type="text" id="user-chat-input" placeholder="<?= htmlspecialchars(t('account.chat_placeholder')) ?>" autocomplete="off" />
                     <button type="submit" class="btn" style="background:var(--accent); color:#111; font-weight:700;"><?= t('account.chat_send') ?></button>
                 </form>

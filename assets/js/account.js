@@ -344,6 +344,9 @@
         const messagesEl = document.getElementById('user-chat-messages');
         const formEl = document.getElementById('user-chat-form');
         const inputEl = document.getElementById('user-chat-input');
+        const fileEl = document.getElementById('user-chat-file');
+        const attachBtn = document.getElementById('user-chat-attach');
+        const pendingEl = document.getElementById('user-chat-pending');
         if (!messagesEl) return;
 
         function escapeChatHtml(str) {
@@ -361,9 +364,12 @@
                 const isMe = m.sender_type === 'user';
                 const bubbleClass = isMe ? 'chat-bubble-user' : 'chat-bubble-admin';
                 const timeStr = (m.created_at || '').slice(11, 16);
+                const bodyHtml = window.SupportChatUI
+                    ? window.SupportChatUI.renderBubbleContent(m)
+                    : `<div>${escapeChatHtml(m.message)}</div>`;
                 return `
                     <div class="chat-bubble ${bubbleClass}">
-                        <div>${escapeChatHtml(m.message)}</div>
+                        ${bodyHtml}
                         <span class="chat-bubble-time">${escapeChatHtml(timeStr)}</span>
                     </div>
                 `;
@@ -381,23 +387,14 @@
             }
         }
 
-        if (formEl) {
-            formEl.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const text = inputEl.value.trim();
-                if (!text) return;
-                inputEl.value = '';
-
-                try {
-                    const res = await fetch('api/support_chat.php', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ message: text }),
-                    });
-                    if (res.ok) {
-                        loadUserMessages();
-                    }
-                } catch {}
+        if (formEl && window.SupportChatUI) {
+            window.SupportChatUI.bindForm({
+                formEl,
+                inputEl,
+                fileInputEl: fileEl,
+                attachBtnEl: attachBtn,
+                previewEl: pendingEl,
+                onSent: loadUserMessages,
             });
         }
 

@@ -53,21 +53,38 @@ function ensure_donation_tables(PDO $pdo): void {
         ");
     } catch (Throwable $e) {}
 
+    // 3b. Миграция support_messages: колонка attachment_path для вложений (фото)
+    try {
+        $colCheck = $pdo->query("SHOW COLUMNS FROM support_messages LIKE 'attachment_path'")->fetch();
+        if (!$colCheck) {
+            $pdo->exec("ALTER TABLE support_messages ADD COLUMN attachment_path VARCHAR(255) NULL DEFAULT NULL AFTER message");
+        }
+    } catch (Throwable $e) {}
+
     // 3. Создаём таблицу сообщений чата поддержки (support_messages)
     try {
         $pdo->exec("
             CREATE TABLE IF NOT EXISTS support_messages (
                 id           INT PRIMARY KEY AUTO_INCREMENT,
-                user_id      INT NOT NULL,
-                sender_type  ENUM('user', 'admin') NOT NULL,
-                message      TEXT NOT NULL,
-                is_read      TINYINT(1) NOT NULL DEFAULT 0,
+                user_id         INT NOT NULL,
+                sender_type     ENUM('user', 'admin') NOT NULL,
+                message         TEXT NOT NULL,
+                attachment_path VARCHAR(255) NULL DEFAULT NULL,
+                is_read         TINYINT(1) NOT NULL DEFAULT 0,
                 created_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
                 INDEX idx_user_id (user_id),
                 INDEX idx_is_read (is_read),
                 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
         ");
+    } catch (Throwable $e) {}
+
+    // 3b. Миграция support_messages: колонка attachment_path для вложений (фото)
+    try {
+        $colCheck = $pdo->query("SHOW COLUMNS FROM support_messages LIKE 'attachment_path'")->fetch();
+        if (!$colCheck) {
+            $pdo->exec("ALTER TABLE support_messages ADD COLUMN attachment_path VARCHAR(255) NULL DEFAULT NULL AFTER message");
+        }
     } catch (Throwable $e) {}
 
     // 4. Добавляем ачивку project_supporter и ачивки ДОСААФ в справочник
@@ -97,6 +114,14 @@ function ensure_donation_tables(PDO $pdo): void {
                 'dosaaf_master'
             ) NOT NULL
         ");
+    } catch (Throwable $e) {}
+
+    // 3b. Миграция support_messages: колонка attachment_path для вложений (фото)
+    try {
+        $colCheck = $pdo->query("SHOW COLUMNS FROM support_messages LIKE 'attachment_path'")->fetch();
+        if (!$colCheck) {
+            $pdo->exec("ALTER TABLE support_messages ADD COLUMN attachment_path VARCHAR(255) NULL DEFAULT NULL AFTER message");
+        }
     } catch (Throwable $e) {}
 
     try {
@@ -282,32 +307,44 @@ function set_user_sponsor(PDO $pdo, int $userId, bool $isSponsor): bool {
 function get_user_support_messages(PDO $pdo, int $userId): array {
     ensure_donation_tables($pdo);
     $stmt = $pdo->prepare("
-        SELECT id, sender_type, message, is_read, created_at
+        SELECT id, sender_type, message, attachment_path, is_read, created_at
         FROM support_messages
         WHERE user_id = :user_id
         ORDER BY id ASC
     ");
     $stmt->execute(['user_id' => $userId]);
-    return $stmt->fetchAll();
+    $rows = $stmt->fetchAll();
+    foreach ($rows as &$row) {
+        $row['attachment_url'] = !empty($row['attachment_path'])
+            ? ('api/support_chat_image.php?id=' . (int) $row['id'])
+            : null;
+        unset($row['attachment_path']);
+    }
+    return $rows;
 }
 
-function send_support_message(PDO $pdo, int $userId, string $senderType, string $message): int {
+function send_support_message(PDO $pdo, int $userId, string $senderType, string $message, ?string $attachmentPath = null): int {
     ensure_donation_tables($pdo);
     if (!in_array($senderType, ['user', 'admin'], true)) {
         throw new InvalidArgumentException('Invalid sender type');
     }
     $cleanMessage = trim($message);
-    if ($cleanMessage === '') {
+    $cleanAttachment = $attachmentPath !== null ? basename(trim($attachmentPath)) : null;
+    if ($cleanAttachment === '') {
+        $cleanAttachment = null;
+    }
+    if ($cleanMessage === '' && $cleanAttachment === null) {
         throw new InvalidArgumentException('Message cannot be empty');
     }
     $stmt = $pdo->prepare("
-        INSERT INTO support_messages (user_id, sender_type, message, is_read, created_at)
-        VALUES (:user_id, :sender_type, :message, 0, NOW())
+        INSERT INTO support_messages (user_id, sender_type, message, attachment_path, is_read, created_at)
+        VALUES (:user_id, :sender_type, :message, :attachment_path, 0, NOW())
     ");
     $stmt->execute([
-        'user_id'     => $userId,
-        'sender_type' => $senderType,
-        'message'     => mb_substr($cleanMessage, 0, 3000),
+        'user_id'         => $userId,
+        'sender_type'     => $senderType,
+        'message'         => mb_substr($cleanMessage, 0, 3000),
+        'attachment_path' => $cleanAttachment,
     ]);
     return (int) $pdo->lastInsertId();
 }
@@ -342,7 +379,11 @@ function get_admin_support_threads(PDO $pdo): array {
                COUNT(CASE WHEN sm.is_read = 0 AND sm.sender_type = 'user' THEN 1 END) AS unread_count,
                MAX(sm.created_at) AS last_message_at,
                (
-                   SELECT sm2.message
+                   SELECT CASE
+                       WHEN sm2.message <> '' THEN sm2.message
+                       WHEN sm2.attachment_path IS NOT NULL THEN '📷 Фото'
+                       ELSE ''
+                   END
                    FROM support_messages sm2
                    WHERE sm2.user_id = u.id
                    ORDER BY sm2.id DESC

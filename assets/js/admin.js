@@ -789,6 +789,9 @@
     const chatMessagesEl = document.getElementById('admin-chat-messages');
     const chatFormEl = document.getElementById('admin-chat-form');
     const chatInputEl = document.getElementById('admin-chat-input');
+    const chatFileEl = document.getElementById('admin-chat-file');
+    const chatAttachBtn = document.getElementById('admin-chat-attach');
+    const chatPendingEl = document.getElementById('admin-chat-pending');
 
     let activeChatUserId = null;
 
@@ -872,39 +875,35 @@
             const isAdmin = m.sender_type === 'admin';
             const bubbleClass = isAdmin ? 'chat-bubble-admin' : 'chat-bubble-user';
             const timeStr = (m.created_at || '').slice(11, 16);
+            const bodyHtml = window.SupportChatUI
+                ? window.SupportChatUI.renderBubbleContent(m)
+                : `<div>${escapeHtml(m.message)}</div>`;
 
             return `
                 <div class="chat-bubble ${bubbleClass}">
-                    <div>${escapeHtml(m.message)}</div>
+                    ${bodyHtml}
                     <span class="chat-bubble-time">${escapeHtml(timeStr)}</span>
                 </div>
             `;
         }).join('');
     }
 
-    if (chatFormEl) {
-        chatFormEl.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            if (!activeChatUserId) return;
-            const text = chatInputEl.value.trim();
-            if (!text) return;
-
-            chatInputEl.value = '';
-            try {
-                const res = await fetch('api/support_chat.php', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ user_id: activeChatUserId, message: text })
-                });
-                if (res.ok) {
-                    // Перезагружаем сообщения
-                    const r = await fetch(`api/support_chat.php?user_id=${activeChatUserId}`);
-                    const d = await r.json();
-                    renderChatMessages(d.messages || []);
-                    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
-                    loadChatThreads();
-                }
-            } catch {}
+    if (chatFormEl && window.SupportChatUI) {
+        window.SupportChatUI.bindForm({
+            formEl: chatFormEl,
+            inputEl: chatInputEl,
+            fileInputEl: chatFileEl,
+            attachBtnEl: chatAttachBtn,
+            previewEl: chatPendingEl,
+            getExtraFields: () => activeChatUserId ? { user_id: activeChatUserId } : null,
+            onSent: async () => {
+                if (!activeChatUserId) return;
+                const r = await fetch(`api/support_chat.php?user_id=${activeChatUserId}`);
+                const d = await r.json();
+                renderChatMessages(d.messages || []);
+                chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+                loadChatThreads();
+            }
         });
     }
 })();
