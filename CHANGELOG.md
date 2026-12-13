@@ -6,6 +6,12 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.116.4 — Прошивка ключа v1.7.3 с калибровкой под клоны LGT8F328P (2026-12-14)
+
+- **Прошивка и документация аппаратного ключа ([hardware/cw-keyer/keyer_breadboard.ino](hardware/cw-keyer/keyer_breadboard.ino), [keydocs.php](keydocs.php), [hardware/cw-keyer/cw-keyer-guide-full.md](hardware/cw-keyer/cw-keyer-guide-full.md), [hardware/cw-keyer/cw-keyer-schematic.md](hardware/cw-keyer/cw-keyer-schematic.md), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - В прошивке **v1.7.3** уточнена аппаратная калибровка АЦП для китайских клонов Arduino Nano на микроконтроллере **LGT8F328P** (`#if defined(__LGT8F__)`: шкала `0..254` и шаг гистерезиса фильтра `4` вместо `20/24`), что возвращает полный плавный диапазон регулировки скорости (`10–60 WPM`) и тона (`400–1200 Гц`) без влияния на оригинальные платы `ATmega328P`.
+  - Во вкладку скетча `keydocs.php?doc=sketch` и руководства добавлена инструкция по прошивке клонов `LGT8F328P` (`LGT8fx Boards`, `External 16MHz`, `Clock Divider: 1`).
+
 ## v2.116.3 — Полное руководство по сборке платы MorseWave Pro v2.0 и подключению к трансиверам (2026-12-10)
 
 - **Аппаратная документация и статьи ([keyhardware.php](keyhardware.php), [keydocs.php](keydocs.php), [hardware/cw-keyer/cw-keyer-guide-full.md](hardware/cw-keyer/cw-keyer-guide-full.md), [hardware/cw-keyer/cw-keyer-schematic.md](hardware/cw-keyer/cw-keyer-schematic.md), [hardware/cw-keyer/breadboard-wiring.md](hardware/cw-keyer/breadboard-wiring.md), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:

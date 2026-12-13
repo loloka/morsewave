@@ -851,7 +851,7 @@ HTML
     'keyhardware.eyebrow' => 'Своими руками · От макетки до заводской платы',
     'keyhardware.title' => 'Сборка и подключение телеграфного ключа MorseWave Pro',
     'keyhardware.h1' => 'Настоящий телеграфный ключ: от макетки до заводской платы v2.0 и эфира',
-    'keyhardware.updated' => 'Практическое руководство v3.0 (прошивка v1.7.2, проверено на первой заводской партии плат MorseWave Pro v2.0).',
+    'keyhardware.updated' => 'Практическое руководство v3.1 (прошивка v1.7.3 с поддержкой ATmega328P и LGT8F328P, проверено на первой заводской партии плат MorseWave Pro v2.0).',
     'keyhardware.body' => <<<'HTML'
 <style>
 .hw-article h2 { color: #4fd8c4; margin-top: 32px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid rgba(79, 216, 196, 0.2); font-size: 21px; }
@@ -885,7 +885,7 @@ HTML
 </ul>
 
 <h2>2. Электронный ключ MorseWave Pro на Arduino Nano (Ямбик B / Однорычажное весло)</h2>
-<p>Для работы на современном двухрычажном манипуляторе или скоростном однорычажном весле нужен полноценный электронный блок (кейер). Наш открытый аппаратный ключ <b>MorseWave Pro (прошивка v1.7.2)</b> реализует эталонный автомат <b>Curtis 8044 Mode B</b> со строгим окном памяти и захватом коротких кликов (Single-Paddle Latch), программным антидребезгом 8 мс, мягким аналоговым звуком, поддержкой экрана OLED 0.96" (Fast I2C 400 кГц) и мгновенной передачей телеметрии в браузер по USB WebSerial (115200 бод, задержка &lt; 1 мс).</p>
+<p>Для работы на современном двухрычажном манипуляторе или скоростном однорычажном весле нужен полноценный электронный блок (кейер). Наш открытый аппаратный ключ <b>MorseWave Pro (прошивка v1.7.3)</b> реализует эталонный автомат <b>Curtis 8044 Mode B</b> со строгим окном памяти и захватом коротких кликов (Single-Paddle Latch), программным антидребезгом 8 мс, мягким аналоговым звуком, поддержкой экрана OLED 0.96" (Fast I2C 400 кГц) и мгновенной передачей телеметрии в браузер по USB WebSerial (115200 бод, задержка &lt; 1 мс).</p>
 
 <h3>2.1. Быстрый старт за 15 минут на беспаечной макетке (Breadboard)</h3>
 <p>Собрать базовый вариант и выйти в онлайн-тренажёр можно за один вечер вообще без паяльника:</p>
@@ -901,7 +901,7 @@ HTML
             <li><b>Пины A0 и A2</b> (опционально) → Средние ножки потенциометров <code>B10K</code> для плавной регулировки скорости (10–60 WPM) и тона (400–1200 Гц); <b>A4 (SDA) и A5 (SCL)</b> → экран OLED 0.96" SSD1306.</li>
         </ul>
     </li>
-    <li><b>Прошивка и запуск:</b> скопируйте код из вкладки <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino</a> в бесплатную программу <b>Arduino IDE</b>, выберите плату <i>Arduino Nano (ATmega328P)</i>, нажмите <b>Upload</b>, после чего закройте Монитор порта в IDE и нажмите <b>«Подключить ключ по USB»</b> в <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Интерактивном хабе ключа</a> (или прямо в игре «Вторжение II»).</li>
+    <li><b>Прошивка и запуск:</b> скопируйте код из вкладки <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino (v1.7.3)</a> в бесплатную программу <b>Arduino IDE</b>, выберите плату <i>Arduino Nano (ATmega328P)</i> и нажмите <b>Upload</b>. <i>(Если вам попался китайский клон Nano на чипе <code>LGT8F328P</code> — установите в Менеджере плат пакет <b>LGT8fx Boards</b>, выберите плату <b>LGT8F328</b> и частоту <b>Clock Source: External 16MHz</b>: скетч v1.7.3 сам откалибрует АЦП <code>0..254</code> под LGT!)</i> После прошивки закройте Монитор порта в IDE и нажмите <b>«Подключить ключ по USB»</b> в <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Интерактивном хабе ключа</a>.</li>
 </ol>
 
 <h2>3. Полная сборка на заводской печатной плате MorseWave Pro v2.0</h2>
@@ -1026,7 +1026,7 @@ PTT OUT Низ  (●, C) ──────────────────�
     <li>📐 <a href="keydocs.php?doc=schematic" style="color:#4fd8c4; font-weight:600;">Принципиальная электрическая схема MorseWave Pro v2.0 с 2-звенным ФНЧ →</a></li>
     <li>🏭 <a href="keydocs.php?doc=pcb" style="color:#4fd8c4; font-weight:600;">Заводская печатная плата v2.0 (3D-рендеры, характеристики, PDF-схема) →</a></li>
     <li>🔌 <a href="keydocs.php?doc=wiring" style="color:#4fd8c4; font-weight:600;">Монтажная карта беспаечной макетки (Breadboard Wiring за 15 минут) →</a></li>
-    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600;">Прошивка keyer_breadboard.ino v1.7.2 (просмотр и копирование в 1 клик) →</a></li>
+    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600;">Прошивка keyer_breadboard.ino v1.7.3 (просмотр и копирование в 1 клик) →</a></li>
 </ul>
 
 <h2>6. Обратная связь</h2>

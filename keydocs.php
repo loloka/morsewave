@@ -401,7 +401,7 @@ include __DIR__ . '/includes/header.php';
             <div class="doc-top-actions">
                 <div>
                     <h2 style="margin: 0; font-size: 20px; color: var(--text);">Исходный код скетча: <code>keyer_breadboard.ino</code></h2>
-                    <span class="sketch-line-counter">Версия 1.7.2 · ATmega328P (Arduino Uno / Nano) · <?= $linesCount ?> строк кода</span>
+                    <span class="sketch-line-counter">Версия 1.7.3 · ATmega328P / LGT8F328P (Arduino Uno / Nano) · <?= $linesCount ?> строк кода</span>
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <button type="button" class="btn btn-secondary" onclick="mwCopyFullSketch()" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;">
@@ -416,10 +416,11 @@ include __DIR__ . '/includes/header.php';
             <div class="sketch-meta-box">
                 <div>
                     <strong style="color: #4fd8c4; font-size: 14px;">⚡ Быстрая прошивка за 1 минуту:</strong>
-                    <div style="font-size: 13px; color: var(--text); margin-top: 4px; line-height: 1.5;">
+                    <div style="font-size: 13px; color: var(--text); margin-top: 4px; line-height: 1.55;">
                         1. Откройте бесплатную программу <b>Arduino IDE</b>.<br>
                         2. Создайте новый скетч, вставьте скопированный код или откройте скачанный <code>keyer_breadboard.ino</code>.<br>
-                        3. В меню <b>Инструменты → Плата</b> выберите <i>Arduino Nano</i> (или Uno), выберите ваш COM-порт и нажмите <b>Загрузить (Upload)</b>.
+                        3. В меню <b>Инструменты → Плата</b> выберите <i>Arduino Nano</i> (или Uno, процессор <i>ATmega328P</i> либо <i>Old Bootloader</i>), укажите ваш COM-порт и нажмите <b>Загрузить (Upload)</b>.<br>
+                        4. <b>Если у вас китайский клон Nano на чипе <code>LGT8F328P</code>:</b> добавьте в <i>Файл → Настройки → Дополнительные ссылки Менеджера плат</i> адрес <code>https://raw.githubusercontent.com/dbuezas/lgt8fx/master/package_lgt8fx_index.json</code>, установите пакет <b>LGT8fx Boards</b>, выберите плату <b>LGT8F328</b>, вариант <code>328P-LQFP32</code> и частоту <b>Clock Source: External 16MHz</b> (<code>Clock Divider: 1</code>). Скетч v1.7.3 автоматически подстроит шкалу и шаг АЦП под LGT8F328P!
                     </div>
                 </div>
             </div>

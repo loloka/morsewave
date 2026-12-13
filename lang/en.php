@@ -851,7 +851,7 @@ HTML
     'keyhardware.eyebrow' => 'DIY · From Breadboard to Factory PCB',
     'keyhardware.title' => 'Building & Connecting the MorseWave Pro CW Keyer',
     'keyhardware.h1' => 'Real Telegraph Key: From Breadboard to Factory PCB v2.0 & Transceivers',
-    'keyhardware.updated' => 'Practical Build Guide v3.0 (Firmware v1.7.2, field-tested on the first factory batch of MorseWave Pro v2.0 PCBs).',
+    'keyhardware.updated' => 'Practical Build Guide v3.1 (Firmware v1.7.3 with ATmega328P & LGT8F328P support, field-tested on the first factory batch of MorseWave Pro v2.0 PCBs).',
     'keyhardware.body' => <<<'HTML'
 <style>
 .hw-article h2 { color: #4fd8c4; margin-top: 32px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid rgba(79, 216, 196, 0.2); font-size: 21px; }
@@ -885,7 +885,7 @@ HTML
 </ul>
 
 <h2>2. MorseWave Pro Electronic Keyer on Arduino Nano (Iambic Mode B / Single-Lever Paddle)</h2>
-<p>Modern dual-lever iambic paddles and high-speed single-lever paddles require a dedicated electronic keyer. Our open-hardware <b>MorseWave Pro (firmware v1.7.2)</b> implements a strict <b>Curtis 8044 Mode B</b> state machine with active-element memory window &amp; Single-Paddle Latch, 8 ms bounce suppression, soft analog audio filtering, 0.96" OLED Fast I2C (400 kHz), and sub-millisecond USB WebSerial streaming directly into your browser (115200 baud).</p>
+<p>Modern dual-lever iambic paddles and high-speed single-lever paddles require a dedicated electronic keyer. Our open-hardware <b>MorseWave Pro (firmware v1.7.3)</b> implements a strict <b>Curtis 8044 Mode B</b> state machine with active-element memory window &amp; Single-Paddle Latch, 8 ms bounce suppression, soft analog audio filtering, 0.96" OLED Fast I2C (400 kHz), and sub-millisecond USB WebSerial streaming directly into your browser (115200 baud).</p>
 
 <h3>2.1. 15-Minute Solderless Breadboard Starter Build</h3>
 <ol>
@@ -900,7 +900,7 @@ HTML
             <li><b>Pins A0 &amp; A2</b> (optional) → wipers of <code>B10K</code> pots for live Speed (10–60 WPM) and Pitch (400–1200 Hz); <b>A4 (SDA) &amp; A5 (SCL)</b> → 0.96" SSD1306 I2C OLED.</li>
         </ul>
     </li>
-    <li><b>Flash &amp; Play:</b> copy the sketch from <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino</a> into the free <b>Arduino IDE</b>, select <i>Arduino Nano (ATmega328P)</i>, click <b>Upload</b>, close the IDE Serial Monitor, and click <b>"Connect Keyer via USB"</b> in the <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Interactive Keyer Hub</a> (or inside Invaders II).</li>
+    <li><b>Flash &amp; Play:</b> copy the sketch from <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino (v1.7.3)</a> into the free <b>Arduino IDE</b>, select <i>Arduino Nano (ATmega328P)</i>, and click <b>Upload</b>. <i>(For Chinese Nano clones based on <code>LGT8F328P</code>: install <b>LGT8fx Boards</b> via Board Manager, select <b>LGT8F328</b> with <b>Clock Source: External 16MHz</b> — v1.7.3 automatically calibrates the <code>0..254</code> ADC scale!)</i> Close the IDE Serial Monitor and click <b>"Connect Keyer via USB"</b> in the <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Interactive Keyer Hub</a>.</li>
 </ol>
 
 <h2>3. Full Assembly on the MorseWave Pro v2.0 Factory PCB</h2>
@@ -1006,7 +1006,7 @@ HTML
     <li>📐 <a href="keydocs.php?doc=schematic" style="color:#4fd8c4; font-weight:600;">MorseWave Pro v2.0 Full Electrical Schematic →</a></li>
     <li>🏭 <a href="keydocs.php?doc=pcb" style="color:#4fd8c4; font-weight:600;">Factory PCB v2.0 Showcase (3D Renders, Specs &amp; PDF Schematic) →</a></li>
     <li>🔌 <a href="keydocs.php?doc=wiring" style="color:#4fd8c4; font-weight:600;">15-Minute Solderless Breadboard Wiring Map →</a></li>
-    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600;">Firmware keyer_breadboard.ino v1.7.2 (1-Click Copy &amp; Download) →</a></li>
+    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600;">Firmware keyer_breadboard.ino v1.7.3 (1-Click Copy &amp; Download) →</a></li>
 </ul>
 
 <h2>6. Feedback &amp; Community</h2>

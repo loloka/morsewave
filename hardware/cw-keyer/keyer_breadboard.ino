@@ -1,7 +1,7 @@
 /*
  * =====================================================================
  *  MorseWave Pro Keyer v1.7.3 (Single-Paddle & Iambic B Rock-Solid Latch)
- *  v1.7.3: поддержка клонов LGT8F328P (ядро LGT8fx, АЦП 10 бит / опора VCC)
+ *  v1.7.3: поддержка клонов LGT8F328P (ядро LGT8fx, АЦП 8 бит 0..254 / опора VCC)
  *  - Аппаратная защелка памяти (Single-Paddle Independent Latch):
  *      * Контакты весел опрашиваются непрерывно в каждом цикле loop().
  *      * Быстрое одиночное касание точки или тире (даже длительностью 15-30 мс)
@@ -18,7 +18,7 @@
  *      * Все знаки препинания: = (BT), + (AR), <SK>, <KN>, <AS>, @, -, :, ;, ', ", !, _, $, <HH>
  *      * Русские буквы Морзе (СРТ / ГОСТ): Ч (---.), Ш (----), Э (..-..), Ю (..--), Я (.-.-)
  *  - Регулировка WPM (10..60) и PITCH (400..1200 Гц) НА ЛЕТУ.
- *  - Калибровка АЦП (ADC_MIN=15, ADC_MAX=850) под просадку VIN.
+ *  - Калибровка АЦП под LGT8F328P (0..254) и ATmega328P (15..850).
  *  - Скоростной Fast I2C (400 кГц) + OLED 0.96" SSD1306.
  *  - Поддержка как однорычажного манипулятора (Single Paddle), так и двухрычажного (Iambic B).
  * =====================================================================
@@ -44,9 +44,18 @@ const int MAX_WPM   = 60;
 const int MIN_PITCH = 400;
 const int MAX_PITCH = 1200;
 
-// Калибровка АЦП (при питании шины от VIN ~4.2 В и AREF 5.0 В максимум равен ~850)
-const int ADC_MIN   = 15;
-const int ADC_MAX   = 850;
+// Калибровка АЦП: на LGT8F328P в этом режиме шкала 0..254, на классической ATmega328P — 15..850
+#if defined(__LGT8F__)
+const int ADC_MIN        = 0;
+const int ADC_MAX        = 254;
+const int WPM_ADC_STEP   = 4;
+const int PITCH_ADC_STEP = 4;
+#else
+const int ADC_MIN        = 15;
+const int ADC_MAX        = 850;
+const int WPM_ADC_STEP   = 20;
+const int PITCH_ADC_STEP = 24;
+#endif
 
 int currentWpm = 20;
 int currentPitch = 700;
@@ -477,7 +486,7 @@ void readPots() {
     }
     filteredWpmAdc = (filteredWpmAdc * 3 + rawWpm) / 4;
 
-    if (abs(filteredWpmAdc - lastReportedWpmAdc) > 20) {
+    if (abs(filteredWpmAdc - lastReportedWpmAdc) > WPM_ADC_STEP) {
       lastReportedWpmAdc = filteredWpmAdc;
       int clampedAdc = constrain(filteredWpmAdc, ADC_MIN, ADC_MAX);
       int newWpm = map(clampedAdc, ADC_MIN, ADC_MAX, MIN_WPM, MAX_WPM);
@@ -510,7 +519,7 @@ void readPots() {
     }
     filteredPitchAdc = (filteredPitchAdc * 3 + rawPitch) / 4;
 
-    if (abs(filteredPitchAdc - lastReportedPitchAdc) > 24) {
+    if (abs(filteredPitchAdc - lastReportedPitchAdc) > PITCH_ADC_STEP) {
       lastReportedPitchAdc = filteredPitchAdc;
       int clampedAdc = constrain(filteredPitchAdc, ADC_MIN, ADC_MAX);
       int newPitch = map(clampedAdc, ADC_MIN, ADC_MAX, MIN_PITCH, MAX_PITCH);

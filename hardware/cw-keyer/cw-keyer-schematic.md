@@ -1,5 +1,5 @@
 # MorseWave Pro v2.0 — Принципиальная схема
-> Профессиональный электронный CW-кейер (R9OGL Edition) · **Arduino Nano v3 / Uno (ATmega328P)** · Прошивка **v1.7.2**
+> Профессиональный электронный CW-кейер (R9OGL Edition) · **Arduino Nano v3 / Uno (ATmega328P / LGT8F328P)** · Прошивка **v1.7.3**
 
 ---
 
