@@ -232,13 +232,22 @@ include __DIR__ . '/includes/header.php';
             <span><?= t('keyer.echo_streak') ?> <b id="echo-streak-val">0</b></span>
             <span class="echo-stats-sep" aria-hidden="true">·</span>
             <span><?= t('keyer.echo_copied') ?> <b id="echo-score-val">0</b></span>
+            <span class="echo-stats-sep" aria-hidden="true">·</span>
+            <span><?= t('keyer.echo_stat_wpm') ?> <b id="echo-wpm-val">20</b></span>
+            <span class="echo-stats-sep" aria-hidden="true">·</span>
+            <span><?= t('keyer.echo_stat_reaction') ?> <b id="echo-reaction-val">—</b></span>
+            <span class="echo-stats-sep" aria-hidden="true">·</span>
+            <span><?= t('keyer.echo_stat_errors') ?> <b id="echo-errors-val">0</b></span>
+            <span class="echo-stats-sep" aria-hidden="true">·</span>
+            <span><?= t('keyer.echo_stat_progress') ?> <b id="echo-progress-val">0</b></span>
         </div>
     </div>
 
     <div class="echo-controls-bar">
         <div class="echo-mode-switch" role="group">
-            <button type="button" class="btn echo-mode-btn active" data-mode="echo" id="btn-mode-echo" aria-pressed="true"><?= t('keyer.echo_mode_audio') ?></button>
+            <button type="button" class="btn echo-mode-btn active" data-mode="audio" id="btn-mode-echo" aria-pressed="true"><?= t('keyer.echo_mode_audio') ?></button>
             <button type="button" class="btn echo-mode-btn" data-mode="visual" id="btn-mode-visual" aria-pressed="false"><?= t('keyer.echo_mode_visual') ?></button>
+            <button type="button" class="btn echo-mode-btn" data-mode="both" id="btn-mode-both" aria-pressed="false"><?= t('keyer.echo_mode_both') ?></button>
         </div>
         <div class="echo-category-wrap">
             <label for="echo-category-select"><?= t('keyer.echo_category_label') ?></label>
@@ -249,6 +258,42 @@ include __DIR__ . '/includes/header.php';
                 <option value="groups"><?= t('keyer.echo_cat_groups') ?></option>
             </select>
         </div>
+    </div>
+
+    <div class="echo-options-bar">
+        <label class="keyer-switch echo-option-switch">
+            <input type="checkbox" id="echo-adaptive-enabled">
+            <span class="keyer-switch-track" aria-hidden="true"></span>
+            <span><?= t('keyer.echo_adaptive_label') ?></span>
+        </label>
+        <label class="echo-option">
+            <span><?= t('keyer.echo_think_label') ?></span>
+            <select id="echo-think-time">
+                <option value="0" selected><?= t('keyer.echo_think_off') ?></option>
+                <option value="2000"><?= t('keyer.echo_think_sec', ['{n}' => 2]) ?></option>
+                <option value="5000"><?= t('keyer.echo_think_sec', ['{n}' => 5]) ?></option>
+                <option value="10000"><?= t('keyer.echo_think_sec', ['{n}' => 10]) ?></option>
+            </select>
+        </label>
+        <label class="echo-option">
+            <span><?= t('keyer.echo_repeats_label') ?></span>
+            <select id="echo-repeat-when-wrong">
+                <option value="0"><?= t('keyer.echo_repeats_off') ?></option>
+                <option value="1" selected><?= t('keyer.echo_repeats_n', ['{n}' => 1]) ?></option>
+                <option value="2"><?= t('keyer.echo_repeats_n', ['{n}' => 2]) ?></option>
+                <option value="3"><?= t('keyer.echo_repeats_n', ['{n}' => 3]) ?></option>
+            </select>
+        </label>
+        <label class="echo-option">
+            <span><?= t('keyer.echo_max_words_label') ?></span>
+            <select id="echo-max-words">
+                <option value="0" selected><?= t('keyer.echo_unlimited') ?></option>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+            </select>
+        </label>
     </div>
 
     <p class="muted echo-instructions" id="echo-instructions-text"><?= t('keyer.echo_instructions') ?></p>

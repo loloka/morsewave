@@ -149,6 +149,7 @@
             if (window.TimingLab && window.TimingLab.setWpm) {
                 window.TimingLab.setWpm(currentWpm);
             }
+            updateEchoStatsUI();
         }
         if (pitch && oledPitch) {
             currentToneFreq = parseInt(pitch, 10);
@@ -292,6 +293,7 @@
             if (token === 'CLR') {
                 // Прошивка v1.7.4: 6+ точек подряд очищают OLED и шлют [CLR]
                 clearDecodedDisplay();
+                handleHardwareClear();
                 appendTerminal(' [CLR] ', 'sys');
             } else if (!token.includes('>') && !token.startsWith('SPEED') && !token.startsWith('TONE') && !token.startsWith('CW')) {
                 // Игнорируем псевдографические шкалы прогресс-бара [======>  ] и сервисные теги
@@ -472,7 +474,7 @@
     };
 
     let activeCategory = 'callsigns';
-    let activeMode = 'echo'; // 'echo' (Morserino style audio) or 'visual'
+    let activeMode = 'audio'; // 'audio' | 'visual' | 'both'
     let currentEchoIndex = 0;
     let userEchoBuffer = '';
     let echoStreak = 0;
@@ -480,6 +482,22 @@
     let isPlayingAudio = false;
     let currentMorsePlayer = null;
     let isEchoRunning = false;
+
+    // Echo Trainer 2.0: адаптивная скорость, реакция, повторы, сессия
+    let echoWpm = currentWpm || 20;
+    let echoPromptEndTime = 0;
+    let echoResponseStartTime = 0;
+    let echoAcceptInputAfter = 0;
+    let echoFirstKeyTime = 0;
+    let echoSessionCorrect = 0;
+    let echoSessionErrors = 0;
+    let echoSessionPrompts = 0;
+    let echoReactionSumMs = 0;
+    let echoReactionCount = 0;
+    let echoRepeatsLeft = 0;
+    let echoPlaybackId = 0;
+    let echoThinkTimer = null;
+    let echoAdvanceTimer = null;
 
     const echoTargetEl = document.getElementById('echo-target-text');
     const echoResultEl = document.getElementById('echo-result-text');
@@ -491,9 +509,106 @@
     const echoCategorySelect = document.getElementById('echo-category-select');
     const btnModeEcho = document.getElementById('btn-mode-echo');
     const btnModeVisual = document.getElementById('btn-mode-visual');
+    const btnModeBoth = document.getElementById('btn-mode-both');
+    const echoAdaptiveToggle = document.getElementById('echo-adaptive-enabled');
+    const echoThinkSelect = document.getElementById('echo-think-time');
+    const echoRepeatSelect = document.getElementById('echo-repeat-when-wrong');
+    const echoMaxWordsSelect = document.getElementById('echo-max-words');
     const echoStreakVal = document.getElementById('echo-streak-val');
     const echoScoreVal = document.getElementById('echo-score-val');
+    const echoWpmVal = document.getElementById('echo-wpm-val');
+    const echoReactionVal = document.getElementById('echo-reaction-val');
+    const echoErrorsVal = document.getElementById('echo-errors-val');
+    const echoProgressVal = document.getElementById('echo-progress-val');
     const echoInstructions = document.getElementById('echo-instructions-text');
+
+    function getEchoTarget() {
+        const list = echoCategories[activeCategory] || echoCategories.callsigns;
+        return list[currentEchoIndex] || '';
+    }
+
+    function getEchoRepeatsSetting() {
+        return Math.max(0, parseInt(echoRepeatSelect?.value || '1', 10) || 0);
+    }
+
+    function getEchoThinkMs() {
+        return Math.max(0, parseInt(echoThinkSelect?.value || '0', 10) || 0);
+    }
+
+    function getEchoMaxWords() {
+        return Math.max(0, parseInt(echoMaxWordsSelect?.value || '0', 10) || 0);
+    }
+
+    function isEchoAdaptive() {
+        return !!(echoAdaptiveToggle && echoAdaptiveToggle.checked);
+    }
+
+    function getEchoWpm() {
+        return isEchoAdaptive() ? echoWpm : (currentWpm || 20);
+    }
+
+    function clearEchoTimers() {
+        clearTimeout(echoThinkTimer);
+        clearTimeout(echoAdvanceTimer);
+        echoThinkTimer = null;
+        echoAdvanceTimer = null;
+    }
+
+    function updateEchoTargetDisplay() {
+        if (!echoTargetEl) return;
+        const target = getEchoTarget();
+        const masked = activeMode === 'audio' && isEchoRunning;
+        echoTargetEl.textContent = masked ? target.replace(/[^\s]/g, '•') : target;
+        echoTargetEl.classList.toggle('is-masked', masked);
+    }
+
+    function updateEchoStatsUI() {
+        if (echoStreakVal) echoStreakVal.textContent = echoStreak;
+        if (echoScoreVal) echoScoreVal.textContent = echoScore;
+        if (echoWpmVal) echoWpmVal.textContent = Math.round(getEchoWpm());
+        if (echoReactionVal) {
+            echoReactionVal.textContent = echoReactionCount > 0
+                ? `${(echoReactionSumMs / echoReactionCount / 1000).toFixed(1)} ${t('keyer.echo_sec_unit') || 's'}`
+                : '—';
+        }
+        if (echoErrorsVal) echoErrorsVal.textContent = echoSessionErrors;
+        if (echoProgressVal) {
+            const max = getEchoMaxWords();
+            echoProgressVal.textContent = max > 0
+                ? `${echoSessionPrompts}/${max}`
+                : String(echoSessionPrompts);
+        }
+    }
+
+    function saveEchoSettings() {
+        try {
+            localStorage.setItem('morse_keyer_echo_settings', JSON.stringify({
+                mode: activeMode,
+                adaptive: isEchoAdaptive(),
+                think: getEchoThinkMs(),
+                repeats: getEchoRepeatsSetting(),
+                maxWords: getEchoMaxWords(),
+                category: activeCategory
+            }));
+        } catch (_) {}
+    }
+
+    function loadEchoSettings() {
+        try {
+            const raw = localStorage.getItem('morse_keyer_echo_settings');
+            if (!raw) return;
+            const s = JSON.parse(raw);
+            if (['audio', 'visual', 'both'].includes(s.mode)) activeMode = s.mode;
+            if (echoAdaptiveToggle) echoAdaptiveToggle.checked = !!s.adaptive;
+            if (echoThinkSelect && s.think != null) echoThinkSelect.value = String(s.think);
+            if (echoRepeatSelect && s.repeats != null) echoRepeatSelect.value = String(s.repeats);
+            if (echoMaxWordsSelect && s.maxWords != null) echoMaxWordsSelect.value = String(s.maxWords);
+            if (echoCategorySelect && s.category && Array.from(echoCategorySelect.options).some(o => o.value === s.category)) {
+                activeCategory = s.category;
+                echoCategorySelect.value = s.category;
+            }
+        } catch (_) {}
+    }
 
     function playSuccessChirp() {
         try {
@@ -510,18 +625,65 @@
             oscNode.connect(gNode).connect(audioCtx.destination);
             oscNode.start(now);
             oscNode.stop(now + 0.28);
-        } catch (e) {}
+        } catch (_) {}
+    }
+
+    function playErrorTone() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const oscNode = audioCtx.createOscillator();
+            const gNode = audioCtx.createGain();
+            oscNode.type = 'sine';
+            oscNode.frequency.setValueAtTime(330, now);
+            oscNode.frequency.linearRampToValueAtTime(180, now + 0.18);
+            gNode.gain.setValueAtTime(0.12, now);
+            gNode.gain.linearRampToValueAtTime(0, now + 0.2);
+            oscNode.connect(gNode).connect(audioCtx.destination);
+            oscNode.start(now);
+            oscNode.stop(now + 0.22);
+        } catch (_) {}
+    }
+
+    function beginEchoResponseWindow() {
+        clearTimeout(echoThinkTimer);
+        clearTimeout(echoAdvanceTimer);
+        echoThinkTimer = null;
+        echoAdvanceTimer = null;
+        userEchoBuffer = '';
+        echoFirstKeyTime = 0;
+        echoPromptEndTime = performance.now();
+        const thinkMs = getEchoThinkMs();
+        echoResponseStartTime = echoPromptEndTime + thinkMs;
+        echoAcceptInputAfter = echoResponseStartTime;
+        const showWaiting = () => {
+            if (!isEchoRunning) return;
+            if (echoResultEl) {
+                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_waiting_paddle') || 'Ожидание передачи веслом...') + '</span>';
+            }
+        };
+        if (thinkMs > 0) {
+            if (echoResultEl) {
+                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyer.echo_think_prompt') || 'Подумайте…') + '</span>';
+            }
+            echoThinkTimer = setTimeout(showWaiting, thinkMs);
+        } else {
+            showWaiting();
+        }
     }
 
     async function playCurrentEchoAudio() {
-        const list = echoCategories[activeCategory] || echoCategories.callsigns;
-        const phrase = list[currentEchoIndex];
+        const phrase = getEchoTarget();
         if (!phrase || isPlayingAudio) return;
-
         if (typeof MorseAudio === 'undefined') {
             console.warn('MorseAudio class not loaded');
             return;
         }
+
+        const playbackId = ++echoPlaybackId;
+        clearTimeout(echoThinkTimer);
+        clearTimeout(echoAdvanceTimer);
 
         try {
             isPlayingAudio = true;
@@ -534,78 +696,153 @@
                 currentMorsePlayer.stop();
             }
 
+            const wpm = Math.min(60, Math.max(8, Number(getEchoWpm()) || 20));
             currentMorsePlayer = new MorseAudio({
                 freq: currentToneFreq || 700,
-                wpm: Math.min(30, Math.max(12, currentWpm || 20))
+                wpm
             });
 
             await currentMorsePlayer.play(phrase);
         } catch (e) {
             console.warn('Echo audio play error:', e);
         } finally {
+            if (playbackId !== echoPlaybackId) return;
             isPlayingAudio = false;
             if (btnPlayEcho) {
                 btnPlayEcho.style.opacity = '1';
                 btnPlayEcho.innerHTML = '<span>🔊</span> <span>' + (t('keyhardware.echo_repeat') || 'Повторить') + '</span>';
             }
+            if (isEchoRunning) beginEchoResponseWindow();
         }
     }
 
-    function toggleEchoSession() {
-        isEchoRunning = !isEchoRunning;
-        if (btnToggleEcho) {
-            btnToggleEcho.classList.toggle('is-running', isEchoRunning);
+    function finishEchoSession() {
+        isEchoRunning = false;
+        echoPlaybackId++;
+        clearEchoTimers();
+        if (currentMorsePlayer && currentMorsePlayer.stop) currentMorsePlayer.stop();
+        isPlayingAudio = false;
+        if (btnToggleEcho) btnToggleEcho.classList.remove('is-running');
+        if (echoToggleLabel) echoToggleLabel.textContent = t('keyhardware.echo_start') || 'Начать тренировку';
+        const avgReaction = echoReactionCount > 0
+            ? (echoReactionSumMs / echoReactionCount / 1000).toFixed(1)
+            : '—';
+        if (echoResultEl) {
+            echoResultEl.innerHTML = '<span class="echo-muted">' + t('keyer.echo_session_done', {
+                '{ok}': String(echoSessionCorrect),
+                '{err}': String(echoSessionErrors),
+                '{reaction}': avgReaction
+            }) + '</span>';
         }
+        updateEchoTargetDisplay();
+        updateEchoStatsUI();
+    }
+
+    function toggleEchoSession() {
         if (isEchoRunning) {
-            if (echoToggleLabel) echoToggleLabel.textContent = t('keyhardware.echo_pause') || 'Пауза';
-            if (echoResultEl) {
-                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_listen_prompt') || 'Слушайте позывной и повторяйте на ключе...') + '</span>';
+            isEchoRunning = false;
+            echoPlaybackId++;
+            clearEchoTimers();
+            if (currentMorsePlayer && currentMorsePlayer.stop) currentMorsePlayer.stop();
+            isPlayingAudio = false;
+            if (btnPlayEcho) {
+                btnPlayEcho.style.opacity = '1';
+                btnPlayEcho.innerHTML = '<span>🔊</span> <span>' + (t('keyhardware.echo_repeat') || 'Повторить') + '</span>';
             }
-            playCurrentEchoAudio();
-        } else {
+            if (btnToggleEcho) btnToggleEcho.classList.remove('is-running');
             if (echoToggleLabel) echoToggleLabel.textContent = t('keyhardware.echo_start') || 'Начать тренировку';
-            if (currentMorsePlayer && currentMorsePlayer.stop) {
-                currentMorsePlayer.stop();
-            }
             if (echoResultEl) {
                 echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_paused_prompt') || 'Тренировка на паузе. Нажмите [▶ Начать тренировку]') + '</span>';
             }
+            updateEchoTargetDisplay();
+            return;
         }
+
+        isEchoRunning = true;
+        echoSessionCorrect = 0;
+        echoSessionErrors = 0;
+        echoSessionPrompts = 0;
+        echoReactionSumMs = 0;
+        echoReactionCount = 0;
+        echoRepeatsLeft = getEchoRepeatsSetting();
+        if (isEchoAdaptive()) echoWpm = currentWpm || 20;
+        if (btnToggleEcho) btnToggleEcho.classList.add('is-running');
+        if (echoToggleLabel) echoToggleLabel.textContent = t('keyhardware.echo_pause') || 'Пауза';
+        if (echoResultEl) {
+            echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_listen_prompt') || 'Слушайте позывной и повторяйте на ключе...') + '</span>';
+        }
+        updateEchoStatsUI();
+        startEchoPrompt(true);
+    }
+
+    function startEchoPrompt(autoPlay = true) {
+        clearEchoTimers();
+        echoPlaybackId++;
+        if (currentMorsePlayer && currentMorsePlayer.stop) currentMorsePlayer.stop();
+        isPlayingAudio = false;
+        if (btnPlayEcho) {
+            btnPlayEcho.style.opacity = '1';
+            btnPlayEcho.innerHTML = '<span>🔊</span> <span>' + (t('keyhardware.echo_repeat') || 'Повторить') + '</span>';
+        }
+        userEchoBuffer = '';
+        echoFirstKeyTime = 0;
+        updateEchoTargetDisplay();
+
+        if (!isEchoRunning) {
+            if (echoResultEl) {
+                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_click_start_prompt') || 'Нажмите [▶ Начать тренировку], чтобы услышать позывной в эфире') + '</span>';
+            }
+            return;
+        }
+
+        if (activeMode === 'visual' || !autoPlay) {
+            if (autoPlay) {
+                beginEchoResponseWindow();
+            } else if (echoResultEl) {
+                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_click_start_prompt') || 'Нажмите [▶ Начать тренировку], чтобы услышать позывной в эфире') + '</span>';
+            }
+            return;
+        }
+
+        if (echoResultEl) {
+            echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_listen_prompt') || 'Слушайте позывной и повторяйте на ключе...') + '</span>';
+        }
+        echoAdvanceTimer = setTimeout(() => {
+            if (isEchoRunning) playCurrentEchoAudio();
+        }, 300);
     }
 
     function setEchoPhrase(index, autoPlay = false) {
         const list = echoCategories[activeCategory] || echoCategories.callsigns;
-        currentEchoIndex = index % list.length;
+        if (!list.length) return;
+        currentEchoIndex = ((index % list.length) + list.length) % list.length;
+        echoRepeatsLeft = getEchoRepeatsSetting();
+        startEchoPrompt(autoPlay);
+    }
+
+    function handleHardwareClear() {
+        if (!isEchoRunning) return;
         userEchoBuffer = '';
-
-        const target = list[currentEchoIndex];
-        if (echoTargetEl) {
-            echoTargetEl.textContent = target;
-        }
+        echoFirstKeyTime = 0;
         if (echoResultEl) {
-            if (isEchoRunning) {
-                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_waiting_paddle') || 'Ожидание передачи веслом...') + '</span>';
-            } else {
-                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_click_start_prompt') || 'Нажмите [▶ Начать тренировку], чтобы услышать позывной в эфире') + '</span>';
-            }
-        }
-
-        if (activeMode === 'echo' && autoPlay && isEchoRunning) {
-            setTimeout(() => {
-                playCurrentEchoAudio();
-            }, 350);
+            echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_waiting_paddle') || 'Ожидание передачи веслом...') + '</span>';
         }
     }
 
     function checkEchoProgress(char) {
         if (!echoTargetEl || !echoResultEl) return;
-        const list = echoCategories[activeCategory] || echoCategories.callsigns;
-        const target = list[currentEchoIndex];
+        if (!isEchoRunning || isPlayingAudio) return;
+        if (performance.now() < echoAcceptInputAfter) return;
+        const target = getEchoTarget();
+        if (!target) return;
 
         if (char === ' ' && userEchoBuffer.length === 0) return;
         if (char === ' ' && userEchoBuffer.endsWith(' ')) return;
         if (char === ' ' && !target.includes(' ')) return;
 
+        if (userEchoBuffer.length === 0 && char !== ' ' && !echoFirstKeyTime) {
+            echoFirstKeyTime = performance.now();
+        }
         userEchoBuffer += (char === ' ') ? ' ' : char.trim();
 
         let html = '';
@@ -628,19 +865,56 @@
         if (userEchoBuffer.trim() === target.trim()) {
             echoStreak++;
             echoScore++;
-            if (echoStreakVal) echoStreakVal.textContent = echoStreak;
-            if (echoScoreVal) echoScoreVal.textContent = echoScore;
+            echoSessionCorrect++;
+            echoSessionPrompts++;
+            if (echoFirstKeyTime > 0 && echoResponseStartTime > 0) {
+                echoReactionSumMs += Math.max(0, echoFirstKeyTime - echoResponseStartTime);
+                echoReactionCount++;
+            }
+            if (isEchoAdaptive()) {
+                echoWpm = Math.min(60, Math.max(8, (echoWpm || currentWpm || 20) + 1));
+            }
+            updateEchoStatsUI();
 
             echoResultEl.innerHTML += ' <b class="echo-perfect">' + (t('keyhardware.echo_perfect') || '✓ 100% В ЭФИРЕ!') + '</b>';
             playSuccessChirp();
 
-            setTimeout(() => {
-                setEchoPhrase(currentEchoIndex + 1, isEchoRunning);
+            const maxWords = getEchoMaxWords();
+            echoAdvanceTimer = setTimeout(() => {
+                if (!isEchoRunning) return;
+                if (maxWords > 0 && echoSessionPrompts >= maxWords) {
+                    finishEchoSession();
+                } else {
+                    setEchoPhrase(currentEchoIndex + 1, true);
+                }
             }, 1400);
         } else if (hasError && userEchoBuffer.length >= target.length) {
             echoStreak = 0;
-            if (echoStreakVal) echoStreakVal.textContent = echoStreak;
+            echoSessionErrors++;
+            if (isEchoAdaptive()) {
+                echoWpm = Math.max(8, (echoWpm || currentWpm || 20) - 1);
+            }
+            updateEchoStatsUI();
             echoResultEl.innerHTML += ' <span class="echo-error-reset">' + (t('keyhardware.echo_error_reset') || '[Ошибка передачи, нажмите ⌫ Сброс]') + '</span>';
+            playErrorTone();
+
+            const repeatsLeft = echoRepeatsLeft;
+            echoAdvanceTimer = setTimeout(() => {
+                if (!isEchoRunning) return;
+                if (repeatsLeft > 0) {
+                    echoRepeatsLeft = repeatsLeft - 1;
+                    startEchoPrompt(true);
+                } else {
+                    echoSessionPrompts++;
+                    updateEchoStatsUI();
+                    const maxWords = getEchoMaxWords();
+                    if (maxWords > 0 && echoSessionPrompts >= maxWords) {
+                        finishEchoSession();
+                    } else {
+                        setEchoPhrase(currentEchoIndex + 1, true);
+                    }
+                }
+            }, 1200);
         }
     }
 
@@ -657,6 +931,7 @@
     if (btnResetEcho) {
         btnResetEcho.addEventListener('click', () => {
             userEchoBuffer = '';
+            echoFirstKeyTime = 0;
             if (echoResultEl) {
                 echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_waiting_paddle') || 'Ожидание передачи веслом...') + '</span>';
             }
@@ -665,6 +940,10 @@
 
     if (btnPlayEcho) {
         btnPlayEcho.addEventListener('click', () => {
+            if (isEchoRunning) {
+                userEchoBuffer = '';
+                echoFirstKeyTime = 0;
+            }
             playCurrentEchoAudio();
         });
     }
@@ -672,41 +951,70 @@
     if (echoCategorySelect) {
         echoCategorySelect.addEventListener('change', (e) => {
             activeCategory = e.target.value;
+            saveEchoSettings();
             setEchoPhrase(0, isEchoRunning);
         });
     }
 
+    if (echoAdaptiveToggle) {
+        echoAdaptiveToggle.addEventListener('change', () => {
+            if (echoAdaptiveToggle.checked) echoWpm = currentWpm || 20;
+            updateEchoStatsUI();
+            saveEchoSettings();
+        });
+    }
+
+    if (echoThinkSelect) {
+        echoThinkSelect.addEventListener('change', () => {
+            saveEchoSettings();
+        });
+    }
+
+    if (echoRepeatSelect) {
+        echoRepeatSelect.addEventListener('change', () => {
+            echoRepeatsLeft = getEchoRepeatsSetting();
+            saveEchoSettings();
+        });
+    }
+
+    if (echoMaxWordsSelect) {
+        echoMaxWordsSelect.addEventListener('change', () => {
+            updateEchoStatsUI();
+            saveEchoSettings();
+        });
+    }
+
     function updateModeUI() {
-        const isEcho = activeMode === 'echo';
-        if (btnModeEcho) {
-            btnModeEcho.classList.toggle('active', isEcho);
-            btnModeEcho.setAttribute('aria-pressed', String(isEcho));
-        }
-        if (btnModeVisual) {
-            btnModeVisual.classList.toggle('active', !isEcho);
-            btnModeVisual.setAttribute('aria-pressed', String(!isEcho));
-        }
+        const modes = [
+            [btnModeEcho, 'audio', 'keyhardware.echo_instr_echo', 'Сайт воспроизводит позывной в эфире. Внимательно прослушайте его и повторите веслом на ключе!'],
+            [btnModeVisual, 'visual', 'keyhardware.echo_instr_visual', 'Читайте текст с экрана и передавайте его вашим манипулятором, отрабатывая ритм и чистоту.'],
+            [btnModeBoth, 'both', 'keyhardware.echo_instr_both', 'Сайт воспроизводит фразу и показывает её на экране — повторите её ключом и сверьте ритм.']
+        ];
+        modes.forEach(([btn, mode]) => {
+            if (!btn) return;
+            const isActive = activeMode === mode;
+            btn.classList.toggle('active', isActive);
+            btn.setAttribute('aria-pressed', String(isActive));
+        });
         if (echoInstructions) {
-            echoInstructions.textContent = isEcho
-                ? (t('keyhardware.echo_instr_echo') || 'Сайт воспроизводит позывной в эфире. Внимательно прослушайте его и повторите веслом на ключе!')
-                : (t('keyhardware.echo_instr_visual') || 'Читайте текст с экрана и передавайте его вашим манипулятором, отрабатывая ритм и чистоту.');
+            const current = modes.find(([, mode]) => mode === activeMode) || modes[0];
+            echoInstructions.textContent = t(current[2]) || current[3];
         }
+        updateEchoTargetDisplay();
     }
 
-    if (btnModeEcho) {
-        btnModeEcho.addEventListener('click', () => {
-            activeMode = 'echo';
-            updateModeUI();
-            setEchoPhrase(currentEchoIndex, isEchoRunning);
-        });
+    function setEchoMode(mode) {
+        if (!['audio', 'visual', 'both'].includes(mode)) return;
+        activeMode = mode;
+        saveEchoSettings();
+        updateModeUI();
+        setEchoPhrase(currentEchoIndex, isEchoRunning);
+        updateEchoStatsUI();
     }
 
-    if (btnModeVisual) {
-        btnModeVisual.addEventListener('click', () => {
-            activeMode = 'visual';
-            updateModeUI();
-        });
-    }
+    if (btnModeEcho) btnModeEcho.addEventListener('click', () => setEchoMode('audio'));
+    if (btnModeVisual) btnModeVisual.addEventListener('click', () => setEchoMode('visual'));
+    if (btnModeBoth) btnModeBoth.addEventListener('click', () => setEchoMode('both'));
 
     // Подтягиваем реальные позывные из общей базы MorseWave (world-выборка)
     async function loadEchoCallsignsFromBase() {
@@ -726,9 +1034,11 @@
             echoCategories.callsigns = unique;
             if (activeCategory === 'callsigns') {
                 if (!isEchoRunning) {
+                    currentEchoIndex = 0;
                     setEchoPhrase(0, false);
                 } else {
                     currentEchoIndex = currentEchoIndex % unique.length;
+                    updateEchoTargetDisplay();
                 }
             }
         } catch (e) {
@@ -736,9 +1046,11 @@
         }
     }
 
+    loadEchoSettings();
     // Инициализация первой фразы (БЕЗ автозапуска звука при загрузке страницы!)
-    setEchoPhrase(0, false);
     updateModeUI();
+    updateEchoStatsUI();
+    setEchoPhrase(0, false);
     loadEchoCallsignsFromBase();
 
     // --- Переключение ракурса 3D-платы ---
