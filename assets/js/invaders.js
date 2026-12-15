@@ -1052,6 +1052,7 @@
 
         const screenBezel = document.getElementById('invaders-screen-bezel');
         const touchPad = document.getElementById('touch-key-paddle');
+        const terminalWrap = document.querySelector('.invaders-terminal-wrap');
         const btnSerial = document.getElementById('btn-serial-connect');
         const proBadge = document.getElementById('invaders-pro-badge');
         const tacticalBanner = document.getElementById('invaders-tactical-banner');
@@ -1084,6 +1085,16 @@
         const bufferDisplay = document.getElementById('invaders-buffer-display');
 
         const audio = new InvadersAudio();
+
+        // Защита от выделения текста/контекстного меню по long-press на терминале
+        if (terminalWrap) {
+            terminalWrap.addEventListener('selectstart', (e) => e.preventDefault());
+            terminalWrap.addEventListener('dragstart', (e) => e.preventDefault());
+            terminalWrap.addEventListener('contextmenu', (e) => {
+                if (e.target.closest('input, textarea')) return;
+                e.preventDefault();
+            });
+        }
 
         // Функция всплывающего тактического баннера
         let bannerTimer = null;
@@ -1234,21 +1245,36 @@
 
         // Экранный манипулятор (Touch Paddle с 3D-механикой)
         if (touchPad) {
+            let activePointerId = null;
+
+            const releaseTouchKey = (e) => {
+                if (activePointerId === null) return;
+                if (e && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+                activePointerId = null;
+                inputBus.keyPressUp();
+                touchPad.classList.remove('pressed');
+            };
+
             const onDown = (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
                 e.preventDefault();
+                if (activePointerId !== null) return;
+                activePointerId = e.pointerId;
+                try { touchPad.setPointerCapture(e.pointerId); } catch (_) {}
                 inputBus.keyPressDown('touch');
                 touchPad.classList.add('pressed');
             };
             const onUp = (e) => {
                 e.preventDefault();
-                inputBus.keyPressUp();
-                touchPad.classList.remove('pressed');
+                releaseTouchKey(e);
             };
 
             touchPad.addEventListener('pointerdown', onDown);
             touchPad.addEventListener('pointerup', onUp);
             touchPad.addEventListener('pointercancel', onUp);
+            touchPad.addEventListener('lostpointercapture', onUp);
             touchPad.addEventListener('contextmenu', (e) => e.preventDefault());
+            window.addEventListener('blur', () => releaseTouchKey());
         }
 
         // Кнопка подключения аппаратного ключа по USB (115200 бод)

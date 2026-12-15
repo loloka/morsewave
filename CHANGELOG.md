@@ -6,6 +6,13 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.116.9 — Исправлено выделение текста и тапы в «Вторжении-2» (2026-12-15)
+
+- **Тапы и экранный ключ во «Вторжении-2» ([assets/css/invaders.css](assets/css/invaders.css), [assets/js/invaders.js](assets/js/invaders.js))**:
+  - Внутри игрового терминала отключены выделение текста, long-press меню и drag на всех элементах, включая `-webkit-` префиксы для мобильных браузеров.
+  - Экранный ключ получил `touch-action: none`, захват pointer и корректное отпускание по `pointerup` / `pointercancel` / `lostpointercapture` / потере фокуса — тап больше не превращается в выделение и не залипает при уходе пальца за кнопку.
+  - Для кнопок терминала включён `touch-action: manipulation` и убрана подсветка тапа.
+
 ## v2.116.8 — Подсказка зн/мин основной скорости снова обновляется при включённом Фарнсворте (2026-12-15)
 
 - **Исправлен пересчёт `~N зн/мин` ([assets/js/groups.js](assets/js/groups.js), [assets/js/callsigns.js](assets/js/callsigns.js), [assets/js/koch.js](assets/js/koch.js))**:

@@ -33,7 +33,25 @@
     color: var(--crt-p1-green);
     position: relative;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
     animation: terminalFadeIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Внутри терминала текст не выделяется и не вызывает long-press меню —
+   иначе на телефоне тапы по ключу/кнопкам превращаются в выделение. */
+.invaders-terminal-wrap *,
+.invaders-terminal-wrap *::before,
+.invaders-terminal-wrap *::after {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.invaders-terminal-wrap button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
 @keyframes terminalFadeIn {
@@ -280,6 +298,7 @@
     height: 100%;
     display: block;
     background: transparent;
+    touch-action: none;
 }
 
 /* Сканлайны кинескопа (Raster lines) */
@@ -559,7 +578,8 @@
     padding: 18px 24px;
     width: 100%;
     cursor: pointer;
-    touch-action: manipulation;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
     perspective: 800px;
     transform-style: preserve-3d;
     transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), background 0.1s, box-shadow 0.1s, border-color 0.1s;
