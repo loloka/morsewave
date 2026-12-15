@@ -484,6 +484,15 @@
     let isEchoRunning = false;
 
     // Echo Trainer 2.0: адаптивная скорость, реакция, повторы, сессия
+    // XP: только за полностью и верно переданную цель, пропорционально числу
+    // знаков (как в «Группах»/«Словах»), с потолком на одну цель. За ошибки,
+    // частичный ввод, старт сессии или нажатие «Далее» XP не начисляется.
+    const ECHO_XP_PER_CHAR = 1;
+    const ECHO_XP_MAX_PER_TARGET = 12;
+    let echoSessionXp = 0;
+    let echoDbXpEarned = 0;
+    let echoSessionStartTime = 0;
+    let echoSessionOpen = false;
     let echoWpm = currentWpm || 20;
     let echoPromptEndTime = 0;
     let echoResponseStartTime = 0;
@@ -577,6 +586,37 @@
             echoProgressVal.textContent = max > 0
                 ? `${echoSessionPrompts}/${max}`
                 : String(echoSessionPrompts);
+        }
+    }
+
+    function finalizeEchoSession() {
+        if (!echoSessionOpen) return;
+        echoSessionOpen = false;
+        const dur = echoSessionStartTime > 0
+            ? Math.max(0, Math.round((Date.now() - echoSessionStartTime) / 1000))
+            : 0;
+        if (echoDbXpEarned > 0 && typeof Progress !== 'undefined' && typeof Progress.logXp === 'function') {
+            Progress.logXp(echoDbXpEarned, 'keyer_echo', {
+                wpm: Math.round(getEchoWpm()),
+                dur,
+                err: echoSessionErrors,
+                ok: echoSessionCorrect,
+                mode: activeMode,
+                category: activeCategory
+            });
+        }
+        echoDbXpEarned = 0;
+        if ((echoSessionCorrect > 0 || echoSessionPrompts > 0) && typeof Progress !== 'undefined') {
+            try {
+                if (dur >= 3 && typeof Progress.addTrainingTime === 'function') {
+                    Progress.addTrainingTime(dur);
+                }
+            } catch (_) {}
+            try {
+                if (typeof Progress.markDailyActivity === 'function') {
+                    Progress.markDailyActivity();
+                }
+            } catch (_) {}
         }
     }
 
@@ -717,6 +757,7 @@
     }
 
     function finishEchoSession() {
+        if (!isEchoRunning) return;
         isEchoRunning = false;
         echoPlaybackId++;
         clearEchoTimers();
@@ -727,11 +768,14 @@
         const avgReaction = echoReactionCount > 0
             ? (echoReactionSumMs / echoReactionCount / 1000).toFixed(1)
             : '—';
+        const sessionXp = echoSessionXp;
+        finalizeEchoSession();
         if (echoResultEl) {
             echoResultEl.innerHTML = '<span class="echo-muted">' + t('keyer.echo_session_done', {
                 '{ok}': String(echoSessionCorrect),
                 '{err}': String(echoSessionErrors),
-                '{reaction}': avgReaction
+                '{reaction}': avgReaction,
+                '{xp}': String(sessionXp)
             }) + '</span>';
         }
         updateEchoTargetDisplay();
@@ -745,6 +789,7 @@
             clearEchoTimers();
             if (currentMorsePlayer && currentMorsePlayer.stop) currentMorsePlayer.stop();
             isPlayingAudio = false;
+            finalizeEchoSession();
             if (btnPlayEcho) {
                 btnPlayEcho.style.opacity = '1';
                 btnPlayEcho.innerHTML = '<span>🔊</span> <span>' + (t('keyhardware.echo_repeat') || 'Повторить') + '</span>';
@@ -759,6 +804,10 @@
         }
 
         isEchoRunning = true;
+        echoSessionOpen = true;
+        echoSessionStartTime = Date.now();
+        echoSessionXp = 0;
+        echoDbXpEarned = 0;
         echoSessionCorrect = 0;
         echoSessionErrors = 0;
         echoSessionPrompts = 0;
@@ -867,6 +916,16 @@
             echoScore++;
             echoSessionCorrect++;
             echoSessionPrompts++;
+            const scorableChars = target.replace(/\s/g, '').length;
+            const xpGain = Math.min(
+                ECHO_XP_MAX_PER_TARGET,
+                Math.max(1, Math.round(scorableChars * ECHO_XP_PER_CHAR))
+            );
+            echoSessionXp += xpGain;
+            echoDbXpEarned += xpGain;
+            if (typeof Progress !== 'undefined' && typeof Progress.addXp === 'function') {
+                Progress.addXp(xpGain);
+            }
             if (echoFirstKeyTime > 0 && echoResponseStartTime > 0) {
                 echoReactionSumMs += Math.max(0, echoFirstKeyTime - echoResponseStartTime);
                 echoReactionCount++;
@@ -876,7 +935,8 @@
             }
             updateEchoStatsUI();
 
-            echoResultEl.innerHTML += ' <b class="echo-perfect">' + (t('keyhardware.echo_perfect') || '✓ 100% В ЭФИРЕ!') + '</b>';
+            echoResultEl.innerHTML += ' <b class="echo-perfect">' + (t('keyhardware.echo_perfect') || '✓ 100% В ЭФИРЕ!') + '</b>'
+                + ' <span class="echo-xp-gain">' + t('keyer.echo_xp_gain', { '{xp}': xpGain }) + '</span>';
             playSuccessChirp();
 
             const maxWords = getEchoMaxWords();
@@ -1045,6 +1105,9 @@
             console.warn('Echo callsigns base load failed, using fallback:', e);
         }
     }
+
+    window.addEventListener('pagehide', finalizeEchoSession);
+    window.addEventListener('beforeunload', finalizeEchoSession);
 
     loadEchoSettings();
     // Инициализация первой фразы (БЕЗ автозапуска звука при загрузке страницы!)

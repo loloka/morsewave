@@ -1085,6 +1085,19 @@
     font-weight: 700;
 }
 
+.echo-user-result .echo-xp-gain {
+    margin-left: 6px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(232, 163, 61, 0.14);
+    border: 1px solid rgba(232, 163, 61, 0.35);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
 .echo-user-result .echo-error-reset {
     margin-left: 8px;
     color: #ff6b63;

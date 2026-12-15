@@ -185,6 +185,8 @@
         dosaaf_exam_words:{ label: 'ДОСААФ (экзамен)', color: '#db2777' },
         daily_dit:        { label: 'Слово дня',        color: '#facc15' },
         daily_phrase:     { label: 'Фраза дня',        color: '#eab308' },
+        keyer_echo:       { label: 'Эхо-тренажёр (ключ)', color: '#14b8a6' },
+        keyer_timing:     { label: 'Тайминг (ключ)',   color: '#0ea5e9' },
     };
 
     function getModeMeta(source) {

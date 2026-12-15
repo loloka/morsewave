@@ -40,7 +40,9 @@
 
         // История для осциллограммы
         timelineEvents: [], // { type: 'dit'|'dah'|'pause', duration: ms, pauseType: 'elem'|'char'|'word', label: '' }
-        auditLog: [] // { char, ratio, pauseBeforeMs, pauseUnits, status, score }
+        auditLog: [], // { char, ratio, pauseBeforeMs, pauseUnits, status, score }
+        sessionStartTime: 0,
+        xpAwarded: 0
     };
 
     // DOM-элементы
@@ -161,6 +163,8 @@
         state.recordedWordPauses = [];
         state.timelineEvents = [];
         state.auditLog = [];
+        state.sessionStartTime = Date.now();
+        state.xpAwarded = 0;
 
         if (elStatusBadge) {
             elStatusBadge.className = 'timing-badge-status active';
@@ -178,10 +182,51 @@
     }
 
     function stopSession() {
+        if (!state.isRunning) return;
         state.isRunning = false;
+
+        // XP за завершённый полный замер: только весь контрольный текст,
+        // минимум 5 знаков (без пробелов), точность ритма ≥ 70 % и не короче
+        // секунды реальной передачи. За досрочный останов и спам без оценки —
+        // ничего (анти-фарм, см. CLAUDE.md).
+        const completed = state.targetChars.length > 0 && state.currentIndex >= state.targetChars.length;
+        const totalRows = state.auditLog.length;
+        const avgScore = totalRows > 0
+            ? Math.round(state.auditLog.reduce((acc, row) => acc + row.score, 0) / totalRows)
+            : 0;
+        const elapsedMs = state.sessionStartTime > 0 ? (Date.now() - state.sessionStartTime) : 0;
+        const scorableChars = state.targetText.replace(/\s/g, '').length;
+        let xpAwarded = 0;
+
+        if (completed && totalRows > 0 && scorableChars >= 5 && avgScore >= 70 && elapsedMs >= 1000) {
+            xpAwarded = Math.min(30, Math.max(1, Math.round(scorableChars * avgScore / 100)));
+            if (typeof Progress !== 'undefined') {
+                if (typeof Progress.addXp === 'function') Progress.addXp(xpAwarded);
+                if (typeof Progress.logXp === 'function') {
+                    Progress.logXp(xpAwarded, 'keyer_timing', {
+                        wpm: state.currentWpm,
+                        dur: Math.round(elapsedMs / 1000),
+                        avg: avgScore,
+                        chars: scorableChars,
+                        preset: state.activePreset
+                    });
+                }
+                if (typeof Progress.addTrainingTime === 'function' && elapsedMs >= 3000) {
+                    Progress.addTrainingTime(Math.round(elapsedMs / 1000));
+                }
+                if (typeof Progress.markDailyActivity === 'function') {
+                    Progress.markDailyActivity();
+                }
+            }
+        }
+        state.xpAwarded = xpAwarded;
+
         if (elStatusBadge) {
             elStatusBadge.className = 'timing-badge-status';
-            elStatusBadge.innerHTML = t('timinglab.status_done') || '○ ТЕСТ ЗАВЕРШЁН';
+            elStatusBadge.innerHTML = (t('timinglab.status_done') || '○ ТЕСТ ЗАВЕРШЁН')
+                + (xpAwarded > 0
+                    ? ' · <b style="color:var(--accent);">' + t('keyer.timing_xp_gain', { '{xp}': xpAwarded }) + '</b>'
+                    : '');
         }
         if (elBtnStart) {
             elBtnStart.innerHTML = '<span>▶</span> <span>' + (t('timinglab.btn_start') || 'Начать замер') + '</span>';
@@ -200,6 +245,8 @@
         state.recordedWordPauses = [];
         state.timelineEvents = [];
         state.auditLog = [];
+        state.sessionStartTime = 0;
+        state.xpAwarded = 0;
 
         if (elStatusBadge) {
             elStatusBadge.className = 'timing-badge-status';
