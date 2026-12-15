@@ -6,6 +6,12 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.117.1 — Уточнение комплектации набора и остатка 2 шт. (2026-12-15)
+
+- **Форма заказа `keyer.php` и `donate.php` ([keyer.php](keyer.php), [donate.php](donate.php), [assets/js/keyhardware.js](assets/js/keyhardware.js), [api/hardware_order.php](api/hardware_order.php), [includes/hardware_orders.php](includes/hardware_orders.php), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - В описании набора уточнено, что это DIY-набор для самостоятельной сборки, Arduino Nano прошита последней актуальной прошивкой и проверена в бою.
+  - Для набора указан остаток **2 шт.** (для голых плат — 6 шт.); форма заказа ограничивает количество наборов двумя штуками, серверная проверка и каталог обновлены аналогично.
+
 ## v2.117.0 — Заказ плат MorseWave Pro, заказы в админке и редизайн donate.php (2026-12-15)
 
 - **Заказ платы / набора на `keyer.php` ([keyer.php](keyer.php), [assets/js/keyhardware.js](assets/js/keyhardware.js), [assets/css/keyhardware.css](assets/css/keyhardware.css), [api/hardware_order.php](api/hardware_order.php), [includes/hardware_orders.php](includes/hardware_orders.php), [database/schema.sql](database/schema.sql))**:

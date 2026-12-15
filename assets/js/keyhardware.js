@@ -1139,6 +1139,7 @@
     const orderForm = document.getElementById('pcb-order-form');
     if (orderForm) {
         const ORDER_PRICES = { board: 1000, kit: 3000 };
+        const ORDER_STOCK = { board: 6, kit: 2 };
         const quantityEl = document.getElementById('order-quantity');
         const totalEl = document.getElementById('order-total');
         const callsignInput = document.getElementById('order-callsign');
@@ -1156,9 +1157,25 @@
             return checked && ORDER_PRICES[checked.value] ? checked.value : 'board';
         };
 
+        const updateOrderQuantityOptions = () => {
+            const kit = getSelectedKit();
+            const maxStock = ORDER_STOCK[kit] || 1;
+            if (!quantityEl) return;
+            Array.from(quantityEl.options).forEach(opt => {
+                const n = parseInt(opt.value, 10) || 1;
+                opt.disabled = n > maxStock;
+                opt.hidden = n > maxStock;
+            });
+            if (parseInt(quantityEl.value || '1', 10) > maxStock) {
+                quantityEl.value = String(maxStock);
+            }
+        };
+
         const updateOrderTotal = () => {
             const kit = getSelectedKit();
-            const qty = Math.max(1, Math.min(6, parseInt(quantityEl?.value || '1', 10) || 1));
+            const maxStock = ORDER_STOCK[kit] || 1;
+            updateOrderQuantityOptions();
+            const qty = Math.max(1, Math.min(maxStock, parseInt(quantityEl?.value || '1', 10) || 1));
             if (totalEl) {
                 totalEl.textContent = `${(ORDER_PRICES[kit] * qty).toLocaleString('ru-RU')} ₽`;
             }
@@ -1173,7 +1190,8 @@
         orderForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const kit = getSelectedKit();
-            const quantity = Math.max(1, Math.min(6, parseInt(quantityEl?.value || '1', 10) || 1));
+            const maxStock = ORDER_STOCK[kit] || 1;
+            const quantity = Math.max(1, Math.min(maxStock, parseInt(quantityEl?.value || '1', 10) || 1));
             const callsign = (callsignInput?.value || '').trim();
             const contact = (contactInput?.value || '').trim();
             const city = (cityInput?.value || '').trim();

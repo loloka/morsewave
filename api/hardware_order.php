@@ -37,7 +37,8 @@ if (!isset($catalog[$kit])) {
 }
 
 $quantity = (int) ($input['quantity'] ?? 1);
-if ($quantity < 1 || $quantity > 6) {
+$maxStock = (int) ($catalog[$kit]['stock'] ?? 6);
+if ($quantity < 1 || $quantity > $maxStock) {
     http_response_code(422);
     echo json_encode(['error' => t('keyer.order_err_qty')]);
     exit;

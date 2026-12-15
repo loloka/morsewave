@@ -13,7 +13,7 @@ function hardware_kit_catalog(): array {
         ],
         'kit' => [
             'price' => 3000,
-            'stock' => 6,
+            'stock' => 2,
         ],
     ];
 }
@@ -67,7 +67,9 @@ function create_hardware_order(
 ): int {
     ensure_hardware_orders_table($pdo);
     $price = hardware_kit_price($kit);
-    $qty = max(1, min(6, $quantity));
+    $catalog = hardware_kit_catalog();
+    $maxStock = (int) ($catalog[$kit]['stock'] ?? 6);
+    $qty = max(1, min($maxStock, $quantity));
     $total = $price * $qty;
 
     $stmt = $pdo->prepare("

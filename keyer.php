@@ -590,7 +590,7 @@ include __DIR__ . '/includes/header.php';
                             <span class="pcb-option-price"><?= t('keyer.order_price_kit') ?></span>
                         </span>
                         <span class="pcb-option-desc"><?= t('keyer.order_option_kit_desc') ?></span>
-                        <span class="pcb-option-stock"><?= t('keyer.order_stock_short') ?></span>
+                        <span class="pcb-option-stock"><?= t('keyer.order_stock_kit_short') ?></span>
                     </label>
                 </div>
 
