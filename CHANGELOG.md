@@ -6,6 +6,12 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.117.2 — В описание набора добавлен динамик 8 Ом 2 Вт и заметка о транзисторе (2026-12-15)
+
+- **Комплектация DIY-набора ([lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - В карточке набора на `keyer.php` и `donate.php` указан динамик **8 Ом 2 Вт**.
+  - Добавлено пояснение: динамик раскачивается примерно на ~20% мощности, чтобы беречь выходной транзистор (100 мА); при нехватке громкости его можно заменить на более мощный транзистор (до 800 мА).
+
 ## v2.117.1 — Уточнение комплектации набора и остатка 2 шт. (2026-12-15)
 
 - **Форма заказа `keyer.php` и `donate.php` ([keyer.php](keyer.php), [donate.php](donate.php), [assets/js/keyhardware.js](assets/js/keyhardware.js), [api/hardware_order.php](api/hardware_order.php), [includes/hardware_orders.php](includes/hardware_orders.php), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
