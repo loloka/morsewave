@@ -124,7 +124,7 @@ document.addEventListener('keydown', (e) => {
     // Горячая клавиша F7 — Повторить (общепринятый стандарт в Morse-софте)
     if (e.key === 'F7') {
         e.preventDefault();
-        const replayBtns = document.querySelectorAll('#replay-btn, #words-replay-btn, #dosaaf-play-word-btn, #dosaaf-exam-play-btn');
+        const replayBtns = document.querySelectorAll('#replay-btn, #words-replay-btn, #dosaaf-play-word-btn, #dosaaf-exam-play-btn, #dit-play-btn, #phrase-play-btn');
         for (const btn of replayBtns) {
             const isVisible = (typeof btn.checkVisibility === 'function')
                 ? btn.checkVisibility()

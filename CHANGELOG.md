@@ -6,6 +6,12 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.116.5 — Горячая клавиша F7 для повтора в «Задании дня» (2026-12-15)
+
+- **Повтор звука по F7 на `daily.php` ([daily.php](daily.php), [assets/js/daily-puzzle.js](assets/js/daily-puzzle.js), [assets/js/app.js](assets/js/app.js))**:
+  - В глобальный обработчик F7 в `app.js` добавлены кнопки `#dit-play-btn` и `#phrase-play-btn`: клавиша повторяет звук в обоих режимах страницы — «Слово дня» и «Фраза дня».
+  - На кнопки добавлена плашка `<kbd class="btn-kbd">F7</kbd>` (скрывается на мобильных); динамическая смена подписи «Послушать слово» → «Повторить» сохраняет подсказку.
+
 ## v2.116.4 — Прошивка ключа v1.7.3 с калибровкой под клоны LGT8F328P (2026-12-14)
 
 - **Прошивка и документация аппаратного ключа ([hardware/cw-keyer/keyer_breadboard.ino](hardware/cw-keyer/keyer_breadboard.ino), [keydocs.php](keydocs.php), [hardware/cw-keyer/cw-keyer-guide-full.md](hardware/cw-keyer/cw-keyer-guide-full.md), [hardware/cw-keyer/cw-keyer-schematic.md](hardware/cw-keyer/cw-keyer-schematic.md), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:

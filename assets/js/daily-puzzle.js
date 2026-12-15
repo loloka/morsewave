@@ -119,6 +119,16 @@
         ['dit-stop-btn', 'phrase-stop-btn'].forEach((id) => { if ($(id)) $(id).disabled = !playing; });
     }
 
+    function setDitPlayButtonLabel(label) {
+        const btn = $('dit-play-btn');
+        if (!btn) return;
+        btn.textContent = label;
+        const kbd = document.createElement('kbd');
+        kbd.className = 'btn-kbd';
+        kbd.textContent = 'F7';
+        btn.appendChild(kbd);
+    }
+
     function haltAudio() {
         state.audioSessionId += 1;
         state.currentAudio?.stop();
@@ -249,7 +259,7 @@
         if ($('dit-streak-pill')) $('dit-streak-pill').textContent = t('daily.dit_streak', { '{streak}': streak });
         if ($('dit-tries-pill')) $('dit-tries-pill').textContent = t('daily.dit_tries', { '{tries}': ditState.guesses.length });
         if ($('dit-listens-pill')) $('dit-listens-pill').textContent = t('daily.dit_listens', { '{listens}': ditState.listens });
-        if ($('dit-play-btn')) $('dit-play-btn').textContent = ditState.listens > 0 ? t('daily.dit_replay') : t('daily.dit_play');
+        setDitPlayButtonLabel(ditState.listens > 0 ? t('daily.dit_replay') : t('daily.dit_play'));
         if ($('dit-giveup-btn')) $('dit-giveup-btn').hidden = ditState.solved || ditState.gaveUp || wrong < 6;
         if ($('dit-wpm-range')) {
             $('dit-wpm-range').disabled = locked;

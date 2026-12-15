@@ -63,7 +63,7 @@ require __DIR__ . '/includes/header.php';
 
         <div class="daily-audio-controls">
             <div class="daily-play-group">
-                <button type="button" class="btn btn-primary" id="dit-play-btn"><?= t('daily.dit_play') ?></button>
+                <button type="button" class="btn btn-primary" id="dit-play-btn" title="F7"><?= t('daily.dit_play') ?> <kbd class="btn-kbd">F7</kbd></button>
                 <button type="button" class="btn btn-secondary" id="dit-stop-btn" disabled><?= t('daily.dit_stop') ?></button>
                 <button type="button" class="btn btn-secondary" id="dit-giveup-btn" hidden><?= t('daily.dit_give_up') ?></button>
             </div>
@@ -130,7 +130,7 @@ require __DIR__ . '/includes/header.php';
 
         <div class="daily-audio-controls">
             <div class="daily-play-group">
-                <button type="button" class="btn btn-primary" id="phrase-play-btn"><?= t('daily.phrase_play') ?></button>
+                <button type="button" class="btn btn-primary" id="phrase-play-btn" title="F7"><?= t('daily.phrase_play') ?> <kbd class="btn-kbd">F7</kbd></button>
                 <button type="button" class="btn btn-secondary" id="phrase-stop-btn" disabled><?= t('daily.dit_stop') ?></button>
             </div>
 
