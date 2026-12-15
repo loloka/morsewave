@@ -65,10 +65,9 @@
     const csSubmitRow = document.getElementById('cs-submit-row');
 
     function updateCsCpmHint() {
-        const isFw = fwEnabled && fwEnabled.checked && fwSlider;
-        const effectiveWpm = isFw ? fwSlider.value : (wpmSlider ? wpmSlider.value : 12);
+        const mainWpm = wpmSlider ? wpmSlider.value : 12;
         if (typeof cpmHintText === 'function' && wpmCpm) {
-            wpmCpm.textContent = cpmHintText(effectiveWpm, 'callsigns');
+            wpmCpm.textContent = cpmHintText(mainWpm, 'callsigns');
             wpmCpm.dataset.cpmType = 'callsigns';
         }
         if (fwCpm && fwSlider && typeof cpmHintText === 'function') {

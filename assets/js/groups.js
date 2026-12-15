@@ -175,10 +175,8 @@
 
     function updateGroupsCpmHint() {
         const type = getGroupsCpmType();
-        const isFw = fwEnabled && fwEnabled.checked && fwSlider;
-        const effectiveWpm = isFw ? fwSlider.value : wpmSlider.value;
         if (wpmCpm && typeof cpmHintText === 'function') {
-            wpmCpm.textContent = cpmHintText(effectiveWpm, type);
+            wpmCpm.textContent = cpmHintText(wpmSlider.value, type);
             wpmCpm.dataset.cpmType = type;
         }
         const fwValCpm = document.getElementById('groups-farnsworth-cpm');
@@ -3043,10 +3041,9 @@
     const examFwValCpm = document.getElementById('groups-exam-farnsworth-cpm');
 
     function updateExamCpmHints() {
-        const isFw = examFwEnabled && examFwEnabled.checked && examFwSlider;
-        const effectiveWpm = isFw ? examFwSlider.value : (examCustomWpmSlider ? examCustomWpmSlider.value : 12);
+        const mainWpm = examCustomWpmSlider ? examCustomWpmSlider.value : 12;
         if (examCustomWpmCpm && examCustomWpmSlider && typeof cpmHintText === 'function') {
-            examCustomWpmCpm.textContent = cpmHintText(effectiveWpm, 'letters');
+            examCustomWpmCpm.textContent = cpmHintText(mainWpm, 'letters');
             examCustomWpmCpm.dataset.cpmType = 'letters';
         }
         if (examFwValCpm && examFwSlider && typeof cpmHintText === 'function') {
@@ -3245,11 +3242,10 @@
     const pairsFwCpm = document.getElementById('pairs-farnsworth-cpm');
 
     function updatePairsCpmHint() {
-        const isFw = pairsFwEnabled && pairsFwEnabled.checked && pairsFwSlider;
-        const effectiveWpm = isFw ? pairsFwSlider.value : (pairsWpmSlider ? pairsWpmSlider.value : 12);
+        const mainWpm = pairsWpmSlider ? pairsWpmSlider.value : 12;
         const cpmType = getPairsCpmType();
         if (pairsWpmCpm && typeof cpmHintText === 'function') {
-            pairsWpmCpm.textContent = cpmHintText(effectiveWpm, cpmType);
+            pairsWpmCpm.textContent = cpmHintText(mainWpm, cpmType);
             pairsWpmCpm.dataset.cpmType = cpmType;
         }
         if (pairsFwCpm && pairsFwSlider && typeof cpmHintText === 'function') {
@@ -3968,10 +3964,9 @@
 
     function updateWordsCpmHint() {
         const type = wordsSet === 'phrases' || wordsSet === 'mixed' ? 'mixed' : 'letters';
-        const isFw = wordsFwEnabled && wordsFwEnabled.checked && wordsFwSlider;
-        const effectiveWpm = isFw ? wordsFwSlider.value : (wordsWpmSlider ? wordsWpmSlider.value : 12);
+        const mainWpm = wordsWpmSlider ? wordsWpmSlider.value : 12;
         if (wordsWpmCpm && wordsWpmSlider && typeof cpmHintText === 'function') {
-            wordsWpmCpm.textContent = cpmHintText(effectiveWpm, type);
+            wordsWpmCpm.textContent = cpmHintText(mainWpm, type);
             wordsWpmCpm.dataset.cpmType = type;
         }
         if (wordsFwCpm && wordsFwSlider && typeof cpmHintText === 'function') {

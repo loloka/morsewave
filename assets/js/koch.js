@@ -116,10 +116,8 @@
 
     function updateKochCpmHint() {
         const type = getKochCpmType();
-        const isFw = fwEnabled && fwEnabled.checked && fwSlider;
-        const effectiveWpm = isFw ? fwSlider.value : wpmSlider.value;
         if (wpmCpm && typeof cpmHintText === 'function') {
-            wpmCpm.textContent = cpmHintText(effectiveWpm, type);
+            wpmCpm.textContent = cpmHintText(wpmSlider.value, type);
             wpmCpm.dataset.cpmType = type;
         }
         if (fwCpm && fwSlider && typeof cpmHintText === 'function') {
