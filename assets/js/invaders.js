@@ -179,6 +179,12 @@
     }
 
 
+    // Баланс «Вторжения-2»: комбо перестаёт разгоняться после 20 подряд,
+    // а XP за один забег ограничен, чтобы длинный чистый забег не давал
+    // тысячи опыта за раз (см. CHANGELOG v2.116.14).
+    const INVADERS_COMBO_CAP = 20;
+    const INVADERS_MAX_XP_PER_RUN = 800;
+
     /* =========================================================
      * 2. ШИНА ВВОДА КЛЮЧА И ДЕКОДЕР РИТМА (1:3:1 CRIT CHECK)
      * ========================================================= */
@@ -242,7 +248,9 @@
             clearTimeout(this.letterTimer);
             this.downTime = performance.now();
 
-            if (this.lastUpTime > 0) {
+            // Пауза внутри текущей буквы. Между буквами currentBuffer уже пуст:
+            // межбуквенный интервал не должен ломать проверку ритма 1:3:1.
+            if (this.lastUpTime > 0 && this.currentBuffer.length > 0) {
                 const pause = this.downTime - this.lastUpTime;
                 this.pauseDurations.push(pause);
             }
@@ -290,6 +298,7 @@
             this.currentBuffer = '';
             this.durations = [];
             this.pauseDurations = [];
+            this.lastUpTime = 0;
             this.onBufferChange?.('');
         }
 
@@ -414,7 +423,13 @@
                 const token = this.incomingSerialBuffer.substring(openIdx + 1, closeIdx).trim();
                 this.incomingSerialBuffer = this.incomingSerialBuffer.substring(closeIdx + 1);
 
-                if (!token.includes('>') && !token.startsWith('SPEED') && !token.startsWith('TONE') && token.length > 0) {
+                if (
+                    token.length > 0 &&
+                    token !== 'CLR' &&
+                    !token.includes('>') &&
+                    !token.startsWith('SPEED') &&
+                    !token.startsWith('TONE')
+                ) {
                     // Аппаратный электронный кейер выдаёт эталонный Iambic ритм
                     this.usedSerial = true;
                     this.onLetter?.(token, '', true);
@@ -645,7 +660,8 @@
             if (isCritical) this.critCount++;
 
             const multiplier = isCritical ? 2 : 1;
-            const points = (15 + this.combo * 5) * multiplier;
+            const comboForScore = Math.min(this.combo, INVADERS_COMBO_CAP);
+            const points = (15 + comboForScore * 5) * multiplier;
             this.score += points;
 
             // Виброотклик при крите
@@ -1189,7 +1205,10 @@
             },
             onGameOver: ({ score, wave, crits, kills, bestCombo, dur, err, acc }) => {
                 // Расчёт XP по строгому правилу CLAUDE.md (целое число Math.round, анти-фарм)
-                const earnedXp = Math.max(1, Math.round(score / 12));
+                const earnedXp = Math.min(
+                    INVADERS_MAX_XP_PER_RUN,
+                    Math.max(1, Math.round(score / 12))
+                );
                 if (typeof Progress !== 'undefined') {
                     const currentWpm = parseInt(wpmSlider ? wpmSlider.value : 18, 10) || 18;
                     Progress.addXp(earnedXp);
