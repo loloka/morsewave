@@ -21,8 +21,22 @@
     const oledPitch = document.getElementById('oled-pitch-text');
     const oledMorse = document.getElementById('oled-morse-display');
     const oledLastChar = document.getElementById('oled-last-char');
-    const oledTicker = document.getElementById('oled-ticker-text');
+    const oledTextGrid = document.getElementById('oled-text-grid');
     const btnClearOled = document.getElementById('btn-clear-oled');
+
+    // Виртуальный OLED v1.7.4: 2 крупные строки по 10 символов
+    const OLED_COLS = 10;
+    const OLED_ROWS = 2;
+    const OLED_MAX_CHARS = OLED_COLS * OLED_ROWS;
+    const oledCells = [];
+    if (oledTextGrid) {
+        for (let i = 0; i < OLED_MAX_CHARS; i++) {
+            const cell = document.createElement('span');
+            cell.className = 'oled-cell is-space';
+            oledTextGrid.appendChild(cell);
+            oledCells.push(cell);
+        }
+    }
 
     // Накопитель текущего кода морзе (точки и тире текущего знака)
     let currentMorseBuffer = '';
@@ -46,22 +60,27 @@
     let currentToneFreq = 700;
     let currentWpm = 20;
 
-    // --- Web Audio Sidetone ---
+    // --- Web Audio Sidetone (единый AudioContext сайта, см. CLAUDE.md) ---
     function initAudio() {
-        if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (!audioCtx && typeof getSharedAudioContext === 'function') {
+            audioCtx = getSharedAudioContext();
         }
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
+        if (audioCtx && audioCtx.state === 'suspended') {
+            try { audioCtx.resume(); } catch (_) {}
         }
     }
 
     function startSidetone() {
         if (!sidetoneToggle || !sidetoneToggle.checked) return;
         initAudio();
-        if (osc) return;
+        if (!audioCtx || osc) return;
 
         const now = audioCtx.currentTime;
+        const bus = (typeof getSharedMorseAudioBus === 'function')
+            ? getSharedMorseAudioBus(audioCtx)
+            : null;
+        if (bus && typeof bus.configure === 'function') bus.configure();
+
         osc = audioCtx.createOscillator();
         gainNode = audioCtx.createGain();
 
@@ -71,7 +90,11 @@
         gainNode.gain.setValueAtTime(0, now);
         gainNode.gain.linearRampToValueAtTime(0.2, now + 0.005);
 
-        osc.connect(gainNode).connect(audioCtx.destination);
+        if (bus) {
+            osc.connect(gainNode).connect(bus.input);
+        } else {
+            osc.connect(gainNode).connect(audioCtx.destination);
+        }
         osc.start(now);
     }
 
@@ -104,7 +127,7 @@
     function updateOledHeader(wpm, pitch) {
         if (wpm && oledWpm) {
             currentWpm = parseInt(wpm, 10);
-            oledWpm.textContent = `WPM: ${currentWpm}`;
+            oledWpm.textContent = `${currentWpm}W`;
             if (gaugeWpmVal) gaugeWpmVal.textContent = currentWpm;
             if (gaugeWpmBar) {
                 const pct = Math.max(0, Math.min(100, ((currentWpm - 10) / (60 - 10)) * 100));
@@ -149,6 +172,24 @@
         setTimeout(() => oledMorse.classList.remove('pulse'), 80);
     }
 
+    function renderOledText() {
+        if (!oledCells.length) return;
+        const padded = currentDecodedText.padEnd(OLED_MAX_CHARS, ' ').slice(0, OLED_MAX_CHARS);
+        for (let i = 0; i < OLED_MAX_CHARS; i++) {
+            const ch = padded[i];
+            oledCells[i].textContent = ch === ' ' ? '' : ch;
+            oledCells[i].classList.toggle('is-space', ch === ' ');
+        }
+    }
+
+    function clearDecodedDisplay() {
+        currentDecodedText = '';
+        currentMorseBuffer = '';
+        renderOledText();
+        if (oledMorse) oledMorse.textContent = 'READY';
+        if (oledLastChar) oledLastChar.textContent = '_';
+    }
+
     function setOledDecodedChar(char) {
         if (oledLastChar) {
             oledLastChar.textContent = char;
@@ -157,23 +198,17 @@
         }
         // Сбрасываем накопитель точек/тире после распознавания знака
         currentMorseBuffer = '';
-        setTimeout(() => {
-            if (oledMorse && currentMorseBuffer === '') {
-                oledMorse.textContent = '- READY -';
-            }
-        }, 350);
     }
 
     function appendDecodedChar(char) {
-        setOledDecodedChar(char);
+        if (char !== ' ') setOledDecodedChar(char);
 
         currentDecodedText += char;
-        if (currentDecodedText.length > 28) {
-            currentDecodedText = currentDecodedText.substring(currentDecodedText.length - 28);
+        // Как в прошивке v1.7.4: при переполнении 20 символов строка сдвигается на 10
+        while (currentDecodedText.length > OLED_MAX_CHARS) {
+            currentDecodedText = currentDecodedText.substring(OLED_COLS);
         }
-        if (oledTicker) {
-            oledTicker.textContent = `TXT: ${currentDecodedText}`;
-        }
+        renderOledText();
 
         // Проверка в эхо-тестере
         checkEchoProgress(char);
@@ -197,11 +232,7 @@
 
     if (btnClearOled) {
         btnClearOled.addEventListener('click', () => {
-            currentDecodedText = '';
-            currentMorseBuffer = '';
-            if (oledTicker) oledTicker.textContent = 'TXT: ';
-            if (oledMorse) oledMorse.textContent = '- READY -';
-            if (oledLastChar) oledLastChar.textContent = '_';
+            clearDecodedDisplay();
         });
     }
 
@@ -242,6 +273,12 @@
             incomingBuffer = incomingBuffer.substring(idx + toneMatch[0].length);
         }
 
+        // Стартовый баннер прошивки: "Speed : 20 WPM ..." / "Tone  : 700 Hz"
+        const bootSpeedMatch = incomingBuffer.match(/Speed\s*:\s*(\d+)\s*WPM/i);
+        if (bootSpeedMatch) updateOledHeader(bootSpeedMatch[1], null);
+        const bootToneMatch = incomingBuffer.match(/Tone\s*:\s*(\d+)\s*Hz/i);
+        if (bootToneMatch) updateOledHeader(null, bootToneMatch[1]);
+
         // 3. Выделение декодированных букв вида [A], [9], [=], [<SK>] и т.д.
         // Ищем скобки и обязательно СРЕЗАЕМ их из буфера, чтобы они НИКОГДА не парсились повторно!
         let openIdx = incomingBuffer.indexOf('[');
@@ -252,8 +289,12 @@
             // Срезаем всё до позиции после закрывающей скобки
             incomingBuffer = incomingBuffer.substring(closeIdx + 1);
 
-            // Игнорируем псевдографические шкалы прогресс-бара [======>  ] и сервисные теги
-            if (!token.includes('>') && !token.startsWith('SPEED') && !token.startsWith('TONE') && !token.startsWith('CW')) {
+            if (token === 'CLR') {
+                // Прошивка v1.7.4: 6+ точек подряд очищают OLED и шлют [CLR]
+                clearDecodedDisplay();
+                appendTerminal(' [CLR] ', 'sys');
+            } else if (!token.includes('>') && !token.startsWith('SPEED') && !token.startsWith('TONE') && !token.startsWith('CW')) {
+                // Игнорируем псевдографические шкалы прогресс-бара [======>  ] и сервисные теги
                 if (token.length > 0) {
                     appendDecodedChar(token);
                     appendTerminal(` [${token}] `, 'char');
@@ -269,7 +310,10 @@
         if (incomingBuffer.includes('\n')) {
             const lines = incomingBuffer.split('\n');
             if (lines.length > 1) {
-                appendDecodedChar(' ');
+                if (currentDecodedText.length > 0 && !currentDecodedText.endsWith(' ')) {
+                    appendDecodedChar(' ');
+                }
+                if (oledMorse) oledMorse.textContent = 'READY';
                 appendTerminal('\n', 'sys');
                 if (window.TimingLab && window.TimingLab.onSpace) window.TimingLab.onSpace();
                 incomingBuffer = lines[lines.length - 1];
@@ -309,10 +353,7 @@
                 badgeStatus.style.borderColor = '#4fd8c4';
             }
 
-            if (oledTicker) {
-                oledTicker.textContent = 'TXT: CQ DE R9OGL';
-            }
-            currentDecodedText = '';
+            clearDecodedDisplay();
 
             appendTerminal(t('keyhardware.sys_port_open') || '\n[СИСТЕМА] Порт 115200 бод открыт! Ожидание сигналов с ключа...\n', 'sys');
 
@@ -370,10 +411,7 @@
             badgeStatus.style.color = 'var(--text-muted)';
             badgeStatus.style.borderColor = 'var(--border)';
         }
-        if (oledTicker) {
-            oledTicker.textContent = 'TXT: 73';
-        }
-        currentDecodedText = '';
+        clearDecodedDisplay();
         appendTerminal(t('keyhardware.sys_port_disconnected') || '\n[СИСТЕМА] Устройство отключено.\n', 'sys');
     }
 
@@ -512,27 +550,22 @@
 
     function toggleEchoSession() {
         isEchoRunning = !isEchoRunning;
+        if (btnToggleEcho) {
+            btnToggleEcho.classList.toggle('is-running', isEchoRunning);
+        }
         if (isEchoRunning) {
-            if (btnToggleEcho) {
-                btnToggleEcho.style.background = '#f59e0b';
-                btnToggleEcho.style.color = '#000';
-            }
             if (echoToggleLabel) echoToggleLabel.textContent = t('keyhardware.echo_pause') || 'Пауза';
             if (echoResultEl) {
-                echoResultEl.innerHTML = '<span style="color:var(--text-muted);">' + (t('keyhardware.echo_listen_prompt') || 'Слушайте позывной и повторяйте на ключе...') + '</span>';
+                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_listen_prompt') || 'Слушайте позывной и повторяйте на ключе...') + '</span>';
             }
             playCurrentEchoAudio();
         } else {
-            if (btnToggleEcho) {
-                btnToggleEcho.style.background = '#10b981';
-                btnToggleEcho.style.color = '#fff';
-            }
             if (echoToggleLabel) echoToggleLabel.textContent = t('keyhardware.echo_start') || 'Начать тренировку';
             if (currentMorsePlayer && currentMorsePlayer.stop) {
                 currentMorsePlayer.stop();
             }
             if (echoResultEl) {
-                echoResultEl.innerHTML = '<span style="color:var(--text-muted);">' + (t('keyhardware.echo_paused_prompt') || 'Тренировка на паузе. Нажмите [▶ Начать тренировку]') + '</span>';
+                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_paused_prompt') || 'Тренировка на паузе. Нажмите [▶ Начать тренировку]') + '</span>';
             }
         }
     }
@@ -548,9 +581,9 @@
         }
         if (echoResultEl) {
             if (isEchoRunning) {
-                echoResultEl.innerHTML = '<span style="color:var(--text-muted);">' + (t('keyhardware.echo_waiting_paddle') || 'Ожидание передачи веслом...') + '</span>';
+                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_waiting_paddle') || 'Ожидание передачи веслом...') + '</span>';
             } else {
-                echoResultEl.innerHTML = '<span style="color:var(--text-muted);">' + (t('keyhardware.echo_click_start_prompt') || 'Нажмите [▶ Начать тренировку], чтобы услышать позывной в эфире') + '</span>';
+                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_click_start_prompt') || 'Нажмите [▶ Начать тренировку], чтобы услышать позывной в эфире') + '</span>';
             }
         }
 
@@ -580,9 +613,9 @@
             const tChar = target[i];
 
             if (uChar === tChar) {
-                html += `<span style="color:#4fd8c4; font-weight:700;">${uChar}</span>`;
+                html += `<span class="echo-char-ok">${uChar}</span>`;
             } else {
-                html += `<span style="color:#ff5a52; text-decoration:line-through; font-weight:700;">${uChar}</span>`;
+                html += `<span class="echo-char-bad">${uChar}</span>`;
                 hasError = true;
             }
         }
@@ -595,7 +628,7 @@
             if (echoStreakVal) echoStreakVal.textContent = echoStreak;
             if (echoScoreVal) echoScoreVal.textContent = echoScore;
 
-            echoResultEl.innerHTML += ' <b style="color:#e8a33d; margin-left:8px;">' + (t('keyhardware.echo_perfect') || '✓ 100% В ЭФИРЕ!') + '</b>';
+            echoResultEl.innerHTML += ' <b class="echo-perfect">' + (t('keyhardware.echo_perfect') || '✓ 100% В ЭФИРЕ!') + '</b>';
             playSuccessChirp();
 
             setTimeout(() => {
@@ -604,7 +637,7 @@
         } else if (hasError && userEchoBuffer.length >= target.length) {
             echoStreak = 0;
             if (echoStreakVal) echoStreakVal.textContent = echoStreak;
-            echoResultEl.innerHTML += ' <span style="color:#ff5a52; font-size:12px; margin-left:8px;">' + (t('keyhardware.echo_error_reset') || '[Ошибка передачи, нажмите ⌫ Сброс]') + '</span>';
+            echoResultEl.innerHTML += ' <span class="echo-error-reset">' + (t('keyhardware.echo_error_reset') || '[Ошибка передачи, нажмите ⌫ Сброс]') + '</span>';
         }
     }
 
@@ -622,7 +655,7 @@
         btnResetEcho.addEventListener('click', () => {
             userEchoBuffer = '';
             if (echoResultEl) {
-                echoResultEl.innerHTML = '<span style="color:var(--text-muted);">' + (t('keyhardware.echo_waiting_paddle') || 'Ожидание передачи веслом...') + '</span>';
+                echoResultEl.innerHTML = '<span class="echo-muted">' + (t('keyhardware.echo_waiting_paddle') || 'Ожидание передачи веслом...') + '</span>';
             }
         });
     }
@@ -641,34 +674,19 @@
     }
 
     function updateModeUI() {
-        if (activeMode === 'echo') {
-            if (btnModeEcho) {
-                btnModeEcho.classList.add('active');
-                btnModeEcho.style.background = 'var(--surface-3, #222c33)';
-                btnModeEcho.style.color = '#fff';
-            }
-            if (btnModeVisual) {
-                btnModeVisual.classList.remove('active');
-                btnModeVisual.style.background = 'transparent';
-                btnModeVisual.style.color = 'var(--text-muted)';
-            }
-            if (echoInstructions) {
-                echoInstructions.textContent = t('keyhardware.echo_instr_echo') || 'Сайт воспроизводит позывной в эфире. Внимательно прослушайте его и повторите веслом на ключе!';
-            }
-        } else {
-            if (btnModeVisual) {
-                btnModeVisual.classList.add('active');
-                btnModeVisual.style.background = 'var(--surface-3, #222c33)';
-                btnModeVisual.style.color = '#fff';
-            }
-            if (btnModeEcho) {
-                btnModeEcho.classList.remove('active');
-                btnModeEcho.style.background = 'transparent';
-                btnModeEcho.style.color = 'var(--text-muted)';
-            }
-            if (echoInstructions) {
-                echoInstructions.textContent = t('keyhardware.echo_instr_visual') || 'Читайте текст с экрана и передавайте его вашим манипулятором, отрабатывая ритм и чистоту.';
-            }
+        const isEcho = activeMode === 'echo';
+        if (btnModeEcho) {
+            btnModeEcho.classList.toggle('active', isEcho);
+            btnModeEcho.setAttribute('aria-pressed', String(isEcho));
+        }
+        if (btnModeVisual) {
+            btnModeVisual.classList.toggle('active', !isEcho);
+            btnModeVisual.setAttribute('aria-pressed', String(!isEcho));
+        }
+        if (echoInstructions) {
+            echoInstructions.textContent = isEcho
+                ? (t('keyhardware.echo_instr_echo') || 'Сайт воспроизводит позывной в эфире. Внимательно прослушайте его и повторите веслом на ключе!')
+                : (t('keyhardware.echo_instr_visual') || 'Читайте текст с экрана и передавайте его вашим манипулятором, отрабатывая ритм и чистоту.');
         }
     }
 
@@ -689,6 +707,26 @@
 
     // Инициализация первой фразы (БЕЗ автозапуска звука при загрузке страницы!)
     setEchoPhrase(0, false);
+    updateModeUI();
+
+    // --- Переключение ракурса 3D-платы ---
+    const pcbPreviewImg = document.getElementById('pcb-preview-img');
+    const btnPcbTop = document.getElementById('btn-pcb-top');
+    const btnPcbIso = document.getElementById('btn-pcb-iso');
+
+    function setPcbView(view) {
+        if (!pcbPreviewImg) return;
+        const isIso = view === 'iso';
+        const src = isIso
+            ? pcbPreviewImg.getAttribute('data-iso')
+            : pcbPreviewImg.getAttribute('data-top');
+        if (src) pcbPreviewImg.src = src;
+        if (btnPcbTop) btnPcbTop.classList.toggle('is-active', !isIso);
+        if (btnPcbIso) btnPcbIso.classList.toggle('is-active', isIso);
+    }
+
+    if (btnPcbTop) btnPcbTop.addEventListener('click', () => setPcbView('top'));
+    if (btnPcbIso) btnPcbIso.addEventListener('click', () => setPcbView('iso'));
 
     // --- Обработка формы предзаказа ключа ---
     const orderForm = document.getElementById('keyer-order-form');

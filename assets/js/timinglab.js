@@ -168,8 +168,7 @@
         }
         if (elBtnStart) {
             elBtnStart.innerHTML = '<span>⏹</span> <span>' + (t('timinglab.btn_stop') || 'Завершить замер') + '</span>';
-            elBtnStart.style.background = '#f59e0b';
-            elBtnStart.style.color = '#000';
+            elBtnStart.classList.add('is-running');
         }
 
         if (elAuditBody) elAuditBody.innerHTML = '';
@@ -186,8 +185,7 @@
         }
         if (elBtnStart) {
             elBtnStart.innerHTML = '<span>▶</span> <span>' + (t('timinglab.btn_start') || 'Начать замер') + '</span>';
-            elBtnStart.style.background = '#10b981';
-            elBtnStart.style.color = '#fff';
+            elBtnStart.classList.remove('is-running');
         }
         renderTargetTokens();
         showFinalVerdict();
@@ -209,12 +207,11 @@
         }
         if (elBtnStart) {
             elBtnStart.innerHTML = '<span>▶</span> <span>' + (t('timinglab.btn_start') || 'Начать замер') + '</span>';
-            elBtnStart.style.background = '#10b981';
-            elBtnStart.style.color = '#fff';
+            elBtnStart.classList.remove('is-running');
         }
 
         if (elAuditBody) {
-            elAuditBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:16px;">' + (t('timinglab.audit_waiting') || 'Передавайте знаки ключом для формирования судейского отчёта...') + '</td></tr>';
+            elAuditBody.innerHTML = '<tr><td colspan="5" class="timing-empty-cell">' + (t('timinglab.audit_waiting') || 'Передавайте знаки ключом для формирования судейского отчёта...') + '</td></tr>';
         }
 
         renderTargetTokens();
@@ -679,7 +676,7 @@
         let spaceDownTime = 0;
         let spaceToneOsc = null;
         let spaceToneGain = null;
-        let spaceAudioCtx = null;
+        let spaceToneBus = null;
         let charAssembleTimer = null;
         let currentMorseSeq = '';
 
@@ -697,22 +694,30 @@
 
         function startKeyAudio() {
             try {
-                if (!spaceAudioCtx) {
-                    const AC = window.AudioContext || window.webkitAudioContext;
-                    if (AC) spaceAudioCtx = new AC();
+                if (typeof getSharedAudioContext !== 'function') return;
+                const ctx = getSharedAudioContext();
+                if (!ctx) return;
+                if (ctx.state === 'suspended') {
+                    try { ctx.resume(); } catch (_) {}
                 }
-                if (spaceAudioCtx && spaceAudioCtx.state === 'suspended') {
-                    spaceAudioCtx.resume();
-                }
-                if (!spaceAudioCtx) return;
-                const now = spaceAudioCtx.currentTime;
-                spaceToneOsc = spaceAudioCtx.createOscillator();
-                spaceToneGain = spaceAudioCtx.createGain();
+                const now = ctx.currentTime;
+                const bus = (typeof getSharedMorseAudioBus === 'function')
+                    ? getSharedMorseAudioBus(ctx)
+                    : null;
+                if (bus && typeof bus.configure === 'function') bus.configure();
+                spaceToneOsc = ctx.createOscillator();
+                spaceToneGain = ctx.createGain();
                 spaceToneOsc.type = 'sine';
                 spaceToneOsc.frequency.setValueAtTime(700, now);
                 spaceToneGain.gain.setValueAtTime(0, now);
                 spaceToneGain.gain.linearRampToValueAtTime(0.15, now + 0.005);
-                spaceToneOsc.connect(spaceToneGain).connect(spaceAudioCtx.destination);
+                if (bus) {
+                    spaceToneBus = bus;
+                    spaceToneOsc.connect(spaceToneGain).connect(bus.input);
+                } else {
+                    spaceToneBus = null;
+                    spaceToneOsc.connect(spaceToneGain).connect(ctx.destination);
+                }
                 spaceToneOsc.start(now);
             } catch (e) {}
         }
@@ -720,11 +725,16 @@
         function stopKeyAudio() {
             if (!spaceToneOsc) return;
             try {
-                const now = spaceAudioCtx.currentTime;
-                spaceToneGain.gain.linearRampToValueAtTime(0, now + 0.005);
-                spaceToneOsc.stop(now + 0.01);
+                const ctx = typeof getSharedAudioContext === 'function' ? getSharedAudioContext() : null;
+                if (ctx) {
+                    const now = ctx.currentTime;
+                    spaceToneGain.gain.linearRampToValueAtTime(0, now + 0.005);
+                    spaceToneOsc.stop(now + 0.01);
+                }
             } catch (e) {}
             spaceToneOsc = null;
+            spaceToneGain = null;
+            spaceToneBus = null;
         }
 
         window.addEventListener('keydown', (e) => {
