@@ -43,16 +43,6 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <!-- Режим Спринта (адаптивная скорость RufzXP) внутри Тренировки позывных -->
-    <div id="cs-sprint-toggle-wrap" class="subcard mt-2" style="border-left:3px solid var(--accent); padding:10px 14px;">
-        <label class="chip" style="gap:8px; font-weight:700; cursor:pointer;">
-            <input type="checkbox" id="cs-sprint-enabled"> <?= mw_icon('zap', 14) ?> <?= t('cs.mode_sprint_toggle') ?>
-        </label>
-        <div class="muted mt-1" id="cs-sprint-desc" style="font-size:12px; line-height:1.4;">
-            <?= t('cs.mode_sprint_desc') ?>
-        </div>
-    </div>
-
     <!-- Выбор базы / регионов позывных -->
     <div class="mt-3" id="cs-region-controls">
         <div class="flex-between flex-wrap gap-2" style="align-items:center;">
@@ -276,6 +266,16 @@ include __DIR__ . '/includes/header.php';
                         <div class="chip chip-sm" data-noise="0.035"><?= t('acc.cw_noise_low') ?></div>
                         <div class="chip chip-sm" data-noise="0.07"><?= t('acc.cw_noise_med') ?></div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Спринт позывных (адаптивная скорость) — вторичная опция, спрятана в доп. параметры -->
+            <div id="cs-sprint-toggle-wrap" class="subcard mt-2" style="width:100%; padding:10px 14px;">
+                <label class="chip" style="gap:8px; font-weight:600; cursor:pointer;">
+                    <input type="checkbox" id="cs-sprint-enabled"> <?= mw_icon('zap', 14) ?> <?= t('cs.mode_sprint_toggle') ?>
+                </label>
+                <div class="muted mt-1" id="cs-sprint-desc" style="font-size:12px; line-height:1.4;">
+                    <?= t('cs.mode_sprint_desc') ?>
                 </div>
             </div>
         </div>
