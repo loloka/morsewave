@@ -180,14 +180,12 @@
 
 
     // Баланс «Вторжения-2»: комбо перестаёт разгоняться после 20 подряд,
-    // а XP после 800 мягко снижает темп (1 XP за 48 очков вместо 12) с
-    // абсолютным потолком 1500 XP за забег — сильный игрок получает награду
-    // за длинный чистый забег, но без 4000+ XP за 10 волн.
+    // а XP после 800 растёт по логарифмической кривой без жёсткого потолка:
+    // каждый следующий забег даёт больше опыта, но всё медленнее.
     const INVADERS_COMBO_CAP = 20;
     const INVADERS_XP_SOFT_CAP = 800;
     const INVADERS_XP_SOFT_SCORE = INVADERS_XP_SOFT_CAP * 12; // 9600 очков
-    const INVADERS_XP_AFTER_DIVISOR = 48;
-    const INVADERS_MAX_XP_PER_RUN = 1500;
+    const INVADERS_XP_LOG_SCALE = 250;
 
     function invadersScoreToXp(score) {
         const s = Math.max(0, Number(score) || 0);
@@ -195,9 +193,38 @@
         if (s <= INVADERS_XP_SOFT_SCORE) {
             xp = Math.round(s / 12);
         } else {
-            xp = INVADERS_XP_SOFT_CAP + Math.round((s - INVADERS_XP_SOFT_SCORE) / INVADERS_XP_AFTER_DIVISOR);
+            xp = Math.round(
+                INVADERS_XP_SOFT_CAP +
+                INVADERS_XP_LOG_SCALE * Math.log2(s / INVADERS_XP_SOFT_SCORE)
+            );
         }
-        return Math.min(INVADERS_MAX_XP_PER_RUN, Math.max(1, xp));
+        return Math.max(1, xp);
+    }
+
+    // Реальные позывные для боссов: подтягиваются из общей базы MorseWave
+    // (api/callsigns.php), а этот список — запасной на случай сети/API.
+    let invadersBossCallsigns = [
+        'R9OGL', 'R8OA', 'RA9O', 'UA9O', 'RK9O', 'RN9O', 'RU9CD', 'W1AW',
+        'K5ZZ', 'G0ABC', 'DL1ABC', 'JA1ABC', 'UA3XYZ', 'R1ABC', 'RA9F'
+    ];
+
+    async function loadInvadersBossCallsigns() {
+        try {
+            const res = await fetch('api/callsigns.php?count=100&preset=world', {
+                headers: { Accept: 'application/json' },
+                cache: 'no-store'
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            const calls = (Array.isArray(data) ? data : [])
+                .map(item => (typeof item === 'string') ? item : item?.callsign)
+                .map(call => String(call || '').trim().toUpperCase())
+                .filter(call => /^[A-Z0-9]{3,8}$/.test(call));
+            const unique = [...new Set(calls)];
+            if (unique.length >= 5) invadersBossCallsigns = unique;
+        } catch (e) {
+            console.warn('Invaders boss callsigns base load failed, using fallback:', e);
+        }
     }
 
     /* =========================================================
@@ -571,13 +598,12 @@
             const POOL_EASY = ['E', 'T', 'A', 'N', 'M', 'I', 'S', 'O', 'R', 'D'];
             const POOL_FULL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
             const POOL_NUMS = '0123456789'.split('');
-            const BOSS_CALLSIGNS = ['R9OGL', 'UA9O', 'W1AW', 'SOS', 'QRM', 'QTH', '73', 'SK'];
 
             const isBossWave = (waveNum % 3 === 0);
 
             if (isBossWave) {
-                // Босс: Тяжёлый разведывательный корабль со связкой символов
-                const callsign = BOSS_CALLSIGNS[Math.floor(Math.random() * BOSS_CALLSIGNS.length)];
+                // Босс: Тяжёлый разведывательный корабль с реальным позывным
+                const callsign = invadersBossCallsigns[Math.floor(Math.random() * invadersBossCallsigns.length)] || 'R9OGL';
                 this.targets.push({
                     id: 'boss_' + Date.now(),
                     type: 'boss',
@@ -1080,6 +1106,8 @@
     document.addEventListener('DOMContentLoaded', () => {
         const canvas = document.getElementById('invaders-radar-canvas');
         if (!canvas) return;
+
+        loadInvadersBossCallsigns();
 
         const screenBezel = document.getElementById('invaders-screen-bezel');
         const touchPad = document.getElementById('touch-key-paddle');
