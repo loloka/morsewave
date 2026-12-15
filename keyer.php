@@ -9,6 +9,9 @@ $pageScript = 'keyhardware.js';
 $extraScripts = ['timinglab.js'];
 $fwVersion = 'v1.7.4';
 
+$currentUser = !empty($pdo) ? current_user($pdo) : null;
+$prefillCallsign = $currentUser['name'] ?? '';
+
 include __DIR__ . '/includes/header.php';
 ?>
 
@@ -510,9 +513,14 @@ include __DIR__ . '/includes/header.php';
                 <div class="pcb-showcase-badges">
                     <span class="keyer-pill teal"><?= t('keyer.pcb_badge_platform') ?></span>
                     <span class="keyer-pill red"><?= t('keyer.pcb_badge_dev') ?></span>
+                    <span class="keyer-pill amber"><?= t('keyer.pcb_in_stock') ?></span>
                 </div>
                 <h3><?= t('keyer.pcb_title') ?></h3>
                 <p class="muted"><?= t('keyer.pcb_desc') ?></p>
+                <div class="pcb-price-row">
+                    <span class="pcb-price-chip"><strong><?= t('keyer.pcb_price_board') ?></strong></span>
+                    <span class="pcb-price-chip accent"><strong><?= t('keyer.pcb_price_kit') ?></strong></span>
+                </div>
                 <div class="pcb-tags">
                     <span class="badge">100% THT Classic (0 SMD)</span>
                     <span class="badge"><?= t('keyer.pcb_badge_drc') ?></span>
@@ -520,8 +528,8 @@ include __DIR__ . '/includes/header.php';
                     <span class="badge"><?= t('keyer.pcb_badge_pots') ?></span>
                 </div>
                 <div class="pcb-actions">
+                    <a href="#pcb-order" class="btn btn-primary btn-sm"><?= t('keyer.pcb_btn_order') ?></a>
                     <a href="keydocs.php?doc=pcb" class="btn btn-secondary btn-sm"><?= t('keyer.pcb_btn_docs') ?></a>
-                    <a href="donate.php" class="btn btn-ghost btn-sm"><?= t('keyer.pcb_btn_donate') ?></a>
                 </div>
             </div>
 
@@ -537,6 +545,101 @@ include __DIR__ . '/includes/header.php';
                     <img id="pcb-preview-img" src="<?= asset_v('assets/img/morsewave_pro_3d_top.png') ?>" data-top="<?= asset_v('assets/img/morsewave_pro_3d_top.png') ?>" data-iso="<?= asset_v('assets/img/morsewave_pro_3d_iso.png') ?>" alt="<?= htmlspecialchars(t('keyer.pcb_alt')) ?>">
                 </div>
             </div>
+        </div>
+    </div>
+
+    <!-- Форма заказа платы / набора -->
+    <div class="keyer-card pcb-order-card" id="pcb-order">
+        <div class="keyer-card-head">
+            <div>
+                <div class="card-eyebrow"><?= t('keyer.order_eyebrow') ?></div>
+                <h2><?= t('keyer.order_title') ?></h2>
+            </div>
+            <span class="keyer-pill teal"><?= t('keyer.pcb_in_stock') ?></span>
+        </div>
+        <p class="keyer-card-lead"><?= t('keyer.order_desc') ?></p>
+
+        <div class="pcb-order-layout">
+            <div class="pcb-gallery" aria-label="<?= htmlspecialchars(t('keyer.order_eyebrow')) ?>">
+                <figure class="pcb-gallery-item pcb-gallery-main">
+                    <img src="<?= asset_v('assets/img/morsewave_pro_pcb_bare.jpg') ?>" alt="<?= htmlspecialchars(t('keyer.pcb_photo_bare_alt')) ?>" loading="lazy">
+                </figure>
+                <figure class="pcb-gallery-item">
+                    <img src="<?= asset_v('assets/img/morsewave_pro_pcb_batch.jpg') ?>" alt="<?= htmlspecialchars(t('keyer.pcb_photo_batch_alt')) ?>" loading="lazy">
+                </figure>
+                <figure class="pcb-gallery-item">
+                    <img src="<?= asset_v('assets/img/morsewave_pro_keyer_assembled.jpg') ?>" alt="<?= htmlspecialchars(t('keyer.pcb_photo_assembled_alt')) ?>" loading="lazy">
+                </figure>
+            </div>
+
+            <form id="pcb-order-form" class="pcb-order-form" novalidate>
+                <div class="pcb-option-grid" role="radiogroup" aria-label="<?= htmlspecialchars(t('keyer.order_title')) ?>">
+                    <label class="pcb-option-card">
+                        <input type="radio" name="pcb-kit" value="board" checked>
+                        <span class="pcb-option-head">
+                            <strong><?= t('keyer.order_option_board_title') ?></strong>
+                            <span class="pcb-option-price"><?= t('keyer.order_price_board') ?></span>
+                        </span>
+                        <span class="pcb-option-desc"><?= t('keyer.order_option_board_desc') ?></span>
+                        <span class="pcb-option-stock"><?= t('keyer.order_stock_short') ?></span>
+                    </label>
+                    <label class="pcb-option-card">
+                        <input type="radio" name="pcb-kit" value="kit">
+                        <span class="pcb-option-head">
+                            <strong><?= t('keyer.order_option_kit_title') ?></strong>
+                            <span class="pcb-option-price"><?= t('keyer.order_price_kit') ?></span>
+                        </span>
+                        <span class="pcb-option-desc"><?= t('keyer.order_option_kit_desc') ?></span>
+                        <span class="pcb-option-stock"><?= t('keyer.order_stock_short') ?></span>
+                    </label>
+                </div>
+
+                <div class="pcb-order-row">
+                    <label class="pcb-order-field pcb-order-qty">
+                        <span><?= t('keyer.order_qty_label') ?></span>
+                        <select id="order-quantity">
+                            <option value="1" selected>1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                        </select>
+                    </label>
+                    <label class="pcb-order-field">
+                        <span><?= t('keyer.order_callsign_label') ?></span>
+                        <input type="text" id="order-callsign" name="callsign" value="<?= htmlspecialchars($prefillCallsign) ?>" maxlength="64" autocomplete="nickname" required>
+                    </label>
+                </div>
+
+                <label class="pcb-order-field">
+                    <span><?= t('keyer.order_contact_label') ?></span>
+                    <input type="text" id="order-contact" name="contact" maxlength="160" placeholder="<?= htmlspecialchars(t('keyer.order_contact_ph')) ?>" required>
+                </label>
+
+                <label class="pcb-order-field">
+                    <span><?= t('keyer.order_city_label') ?></span>
+                    <input type="text" id="order-city" name="city" maxlength="128" placeholder="<?= htmlspecialchars(t('keyer.order_city_ph')) ?>">
+                </label>
+
+                <label class="pcb-order-field">
+                    <span><?= t('keyer.order_notes_label') ?></span>
+                    <textarea id="order-notes" name="notes" rows="3" maxlength="1000" placeholder="<?= htmlspecialchars(t('keyer.order_notes_ph')) ?>"></textarea>
+                </label>
+
+                <input type="text" id="order-website" name="website" class="pcb-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+                <div class="pcb-order-total-row">
+                    <span><?= t('keyer.order_total_label') ?></span>
+                    <strong id="order-total"><?= t('keyer.order_price_board') ?></strong>
+                </div>
+
+                <button type="submit" class="btn btn-primary pcb-order-submit" id="order-submit-btn">
+                    <?= t('keyer.order_submit') ?>
+                </button>
+                <div class="pcb-order-status" id="order-form-status" role="status" aria-live="polite"></div>
+                <p class="muted pcb-order-note"><?= t('keyer.order_delivery_note') ?></p>
+            </form>
         </div>
     </div>
 

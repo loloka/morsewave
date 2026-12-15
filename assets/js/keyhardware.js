@@ -1135,50 +1135,103 @@
     if (btnPcbTop) btnPcbTop.addEventListener('click', () => setPcbView('top'));
     if (btnPcbIso) btnPcbIso.addEventListener('click', () => setPcbView('iso'));
 
-    // --- Обработка формы предзаказа ключа ---
-    const orderForm = document.getElementById('keyer-order-form');
-    const modalOverlay = document.getElementById('order-modal-overlay');
-    const modalCloseBtn = document.getElementById('modal-close-btn');
-    const modalOrderId = document.getElementById('modal-order-id');
-
+    // --- Форма заказа платы / набора MorseWave Pro ---
+    const orderForm = document.getElementById('pcb-order-form');
     if (orderForm) {
-        orderForm.addEventListener('submit', (e) => {
+        const ORDER_PRICES = { board: 1000, kit: 3000 };
+        const quantityEl = document.getElementById('order-quantity');
+        const totalEl = document.getElementById('order-total');
+        const callsignInput = document.getElementById('order-callsign');
+        const contactInput = document.getElementById('order-contact');
+        const cityInput = document.getElementById('order-city');
+        const notesInput = document.getElementById('order-notes');
+        const websiteInput = document.getElementById('order-website');
+        const submitBtn = document.getElementById('order-submit-btn');
+        const statusEl = document.getElementById('order-form-status');
+        const initialCallsign = callsignInput ? callsignInput.value : '';
+        const initialSubmitLabel = submitBtn ? submitBtn.textContent : '';
+
+        const getSelectedKit = () => {
+            const checked = orderForm.querySelector('input[name="pcb-kit"]:checked');
+            return checked && ORDER_PRICES[checked.value] ? checked.value : 'board';
+        };
+
+        const updateOrderTotal = () => {
+            const kit = getSelectedKit();
+            const qty = Math.max(1, Math.min(6, parseInt(quantityEl?.value || '1', 10) || 1));
+            if (totalEl) {
+                totalEl.textContent = `${(ORDER_PRICES[kit] * qty).toLocaleString('ru-RU')} ₽`;
+            }
+        };
+
+        orderForm.addEventListener('change', (e) => {
+            if (e.target && (e.target.name === 'pcb-kit' || e.target.id === 'order-quantity')) {
+                updateOrderTotal();
+            }
+        });
+
+        orderForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const kit = getSelectedKit();
+            const quantity = Math.max(1, Math.min(6, parseInt(quantityEl?.value || '1', 10) || 1));
+            const callsign = (callsignInput?.value || '').trim();
+            const contact = (contactInput?.value || '').trim();
+            const city = (cityInput?.value || '').trim();
+            const notes = (notesInput?.value || '').trim();
+            const website = (websiteInput?.value || '').trim();
 
-            const callsign = (document.getElementById('order-callsign')?.value || 'RADIO').trim().toUpperCase();
-            const contact = document.getElementById('order-contact')?.value || '';
-            const kit = document.getElementById('order-kit')?.value || 'assembled';
-            const city = document.getElementById('order-city')?.value || '';
-            const notes = document.getElementById('order-notes')?.value || '';
+            if (!callsign || !contact) {
+                if (statusEl) {
+                    statusEl.className = 'pcb-order-status bad';
+                    statusEl.textContent = t('keyer.order_err_fields') || 'Заполните позывной и контакт';
+                }
+                (callsign ? contactInput : callsignInput)?.focus();
+                return;
+            }
 
-            const orderId = `R9OGL-${Math.floor(100 + Math.random() * 900)}`;
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = t('keyer.order_submitting') || 'Отправляем…';
+            }
+            if (statusEl) {
+                statusEl.className = 'pcb-order-status';
+                statusEl.textContent = t('keyer.order_submitting') || 'Отправляем…';
+            }
 
-            const orderData = {
-                id: orderId,
-                callsign,
-                contact,
-                kit,
-                city,
-                notes,
-                date: new Date().toISOString()
-            };
-
-            // Локальное сохранение заявки
             try {
-                const existing = JSON.parse(localStorage.getItem('r9ogl_key_orders') || '[]');
-                existing.push(orderData);
-                localStorage.setItem('r9ogl_key_orders', JSON.stringify(existing));
-            } catch (err) {}
-
-            if (modalOrderId) modalOrderId.textContent = orderId;
-            if (modalOverlay) modalOverlay.classList.add('active');
-            orderForm.reset();
+                const res = await fetch('api/hardware_order.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                    body: JSON.stringify({ kit, quantity, callsign, contact, city, notes, website })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (res.ok && data.ok) {
+                    if (statusEl) {
+                        statusEl.className = 'pcb-order-status ok';
+                        statusEl.textContent = data.message || t('keyer.order_success', { '{id}': String(data.order_id || '') });
+                    }
+                    orderForm.reset();
+                    if (callsignInput) callsignInput.value = initialCallsign;
+                    updateOrderTotal();
+                } else {
+                    if (statusEl) {
+                        statusEl.className = 'pcb-order-status bad';
+                        statusEl.textContent = data.error || t('keyer.order_err_generic') || 'Не удалось отправить заявку';
+                    }
+                }
+            } catch (err) {
+                if (statusEl) {
+                    statusEl.className = 'pcb-order-status bad';
+                    statusEl.textContent = t('keyer.order_network_error') || 'Сетевая ошибка. Попробуйте ещё раз.';
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = initialSubmitLabel || t('keyer.order_submit') || 'Отправить заявку';
+                }
+            }
         });
-    }
 
-    if (modalCloseBtn && modalOverlay) {
-        modalCloseBtn.addEventListener('click', () => {
-            modalOverlay.classList.remove('active');
-        });
+        updateOrderTotal();
     }
 })();

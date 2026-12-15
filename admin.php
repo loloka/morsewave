@@ -19,10 +19,11 @@ if (!is_admin_user($loggedInUser)) {
 <h1><?= t('admin.h1') ?></h1>
 
 <!-- Segmented Navigation for Admin Sections -->
-<div class="segmented-nav mb-3" id="admin-tabs" style="display:grid; grid-template-columns: repeat(4, 1fr); max-width: 780px; margin-bottom: 20px;">
+<div class="segmented-nav mb-3" id="admin-tabs" style="max-width: 980px; margin-bottom: 20px;">
     <button type="button" class="segmented-tab active" data-tab="users"><?= t('admin.tab_users') ?></button>
     <button type="button" class="segmented-tab" data-tab="analytics"><?= t('admin.tab_analytics') ?></button>
     <button type="button" class="segmented-tab" data-tab="donations"><?= t('admin.tab_donations') ?></button>
+    <button type="button" class="segmented-tab" data-tab="orders"><?= t('admin.tab_orders') ?></button>
     <button type="button" class="segmented-tab" data-tab="chat"><?= t('admin.tab_chat') ?></button>
 </div>
 
@@ -154,7 +155,14 @@ if (!is_admin_user($loggedInUser)) {
     <div id="admin-donations-list"><p class="muted"><?= t('admin.loading') ?></p></div>
 </div>
 
-<!-- TAB 3: SUPPORT CHAT -->
+<!-- TAB 4: HARDWARE ORDERS -->
+<div id="tab-content-orders" style="display:none;">
+    <h3 class="mt-0" style="margin-bottom:4px;"><?= t('admin.orders.title') ?></h3>
+    <p class="muted" style="margin:0 0 14px; font-size:13px;"><?= t('admin.orders.subtitle') ?></p>
+    <div id="admin-orders-list"><p class="muted"><?= t('admin.loading') ?></p></div>
+</div>
+
+<!-- TAB 5: SUPPORT CHAT -->
 <div id="tab-content-chat" style="display:none;">
     <h3 class="mt-0"><?= t('admin.chat.threads_title') ?></h3>
     <div class="admin-chat-layout mt-3">

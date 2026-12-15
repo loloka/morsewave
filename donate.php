@@ -13,186 +13,225 @@ $currentUser = current_user($pdo);
 include __DIR__ . '/includes/header.php';
 ?>
 
-<div class="card-eyebrow"><?= t('donate.eyebrow') ?></div>
-<h1><?= t('donate.h1') ?></h1>
+<header class="donate-hero">
+    <div class="donate-hero-top">
+        <span class="card-eyebrow"><?= t('donate.eyebrow') ?></span>
+        <span class="donate-hero-chip">R9OGL · 73 · CW</span>
+    </div>
+    <h1><?= t('donate.h1') ?></h1>
+    <p class="donate-hero-desc"><?= t('donate.intro') ?></p>
+    <div class="donate-hero-actions">
+        <a href="#hardware" class="btn btn-primary"><?= t('donate.hw_cta') ?></a>
+        <a href="#sbp-block" class="btn btn-secondary"><?= t('donate.sbp_cta') ?></a>
+    </div>
+</header>
 
-<div class="card mt-2">
-    <p style="font-size:15px; line-height:1.6; margin:0;">
-        <?= t('donate.intro') ?>
-    </p>
-</div>
+<!-- Hardware rewards: boards & kits -->
+<section class="donate-hardware-section" id="hardware">
+    <div class="donate-section-head">
+        <div class="card-eyebrow"><?= t('donate.hw_eyebrow') ?></div>
+        <h2><?= t('donate.hw_title') ?></h2>
+        <p><?= t('donate.hw_intro') ?></p>
+    </div>
+
+    <div class="donate-gallery">
+        <figure class="donate-gallery-item donate-gallery-main">
+            <img src="<?= asset_v('assets/img/morsewave_pro_pcb_bare.jpg') ?>" alt="<?= htmlspecialchars(t('donate.hw_gallery_alt_bare')) ?>" loading="lazy">
+        </figure>
+        <figure class="donate-gallery-item">
+            <img src="<?= asset_v('assets/img/morsewave_pro_pcb_batch.jpg') ?>" alt="<?= htmlspecialchars(t('donate.hw_gallery_alt_batch')) ?>" loading="lazy">
+        </figure>
+        <figure class="donate-gallery-item">
+            <img src="<?= asset_v('assets/img/morsewave_pro_keyer_assembled.jpg') ?>" alt="<?= htmlspecialchars(t('donate.hw_gallery_alt_assembled')) ?>" loading="lazy">
+        </figure>
+    </div>
+
+    <div class="donate-hardware-grid">
+        <div class="donate-tier-card hardware-tier-card"
+             role="button" tabindex="0"
+             data-amount="1000"
+             data-tier="<?= htmlspecialchars(t('donate.hw_board_title')) ?>">
+            <div class="donate-tier-header">
+                <span class="donate-tier-amount"><?= t('donate.hw_price_board') ?></span>
+                <span class="hardware-badge"><?= t('donate.hw_board_badge') ?></span>
+            </div>
+            <div class="donate-tier-title"><?= t('donate.hw_board_title') ?></div>
+            <div class="donate-tier-desc"><?= t('donate.hw_board_desc') ?></div>
+            <div class="hardware-meta"><?= t('donate.hw_board_meta') ?></div>
+        </div>
+
+        <div class="donate-tier-card hardware-tier-card"
+             role="button" tabindex="0"
+             data-amount="3000"
+             data-tier="<?= htmlspecialchars(t('donate.hw_kit_title')) ?>">
+            <div class="donate-tier-header">
+                <span class="donate-tier-amount"><?= t('donate.hw_price_kit') ?></span>
+                <span class="hardware-badge teal"><?= t('donate.hw_kit_badge') ?></span>
+            </div>
+            <div class="donate-tier-title"><?= t('donate.hw_kit_title') ?></div>
+            <div class="donate-tier-desc"><?= t('donate.hw_kit_desc') ?></div>
+            <div class="hardware-meta"><?= t('donate.hw_kit_meta') ?></div>
+        </div>
+    </div>
+
+    <div class="donate-hardware-footer">
+        <div class="muted">
+            <div><?= t('donate.hw_pick_hint') ?></div>
+            <div><?= t('donate.hw_delivery_note') ?></div>
+        </div>
+        <a href="keyer.php#pcb-order" class="btn btn-secondary"><?= t('donate.hw_order_link') ?></a>
+    </div>
+</section>
 
 <!-- Appreciation Tiers -->
-<div class="mt-5" id="tiers-section">
-    <div class="card-eyebrow">CW SUPPORT TIERS</div>
-    <h2><?= t('donate.cards_title') ?></h2>
+<section class="mt-5" id="tiers-section">
+    <div class="donate-section-head">
+        <div class="card-eyebrow">CW SUPPORT TIERS</div>
+        <h2><?= t('donate.cards_title') ?></h2>
+    </div>
 
     <div class="donate-tiers-grid">
-        <div class="donate-tier-card" data-amount="150" data-tier="<?= htmlspecialchars(t('donate.tier1_title')) ?>">
+        <div class="donate-tier-card" role="button" tabindex="0" data-amount="150" data-tier="<?= htmlspecialchars(t('donate.tier1_title')) ?>">
             <div class="donate-tier-header">
                 <span class="donate-tier-amount">150 ₽</span>
-                <span style="font-size:20px;">☕</span>
+                <span class="donate-tier-icon">☕</span>
             </div>
             <div class="donate-tier-title"><?= t('donate.tier1_title') ?></div>
             <div class="donate-tier-desc"><?= t('donate.tier1_desc') ?></div>
         </div>
 
-        <div class="donate-tier-card" data-amount="350" data-tier="<?= htmlspecialchars(t('donate.tier2_title')) ?>">
+        <div class="donate-tier-card" role="button" tabindex="0" data-amount="350" data-tier="<?= htmlspecialchars(t('donate.tier2_title')) ?>">
             <div class="donate-tier-header">
                 <span class="donate-tier-amount">350 ₽</span>
-                <span style="font-size:20px;">⚡</span>
+                <span class="donate-tier-icon">⚡</span>
             </div>
             <div class="donate-tier-title"><?= t('donate.tier2_title') ?></div>
             <div class="donate-tier-desc"><?= t('donate.tier2_desc') ?></div>
         </div>
 
-        <div class="donate-tier-card" data-amount="750" data-tier="<?= htmlspecialchars(t('donate.tier3_title')) ?>">
+        <div class="donate-tier-card" role="button" tabindex="0" data-amount="750" data-tier="<?= htmlspecialchars(t('donate.tier3_title')) ?>">
             <div class="donate-tier-header">
                 <span class="donate-tier-amount">750 ₽</span>
-                <span style="font-size:20px;">📻</span>
+                <span class="donate-tier-icon">📻</span>
             </div>
             <div class="donate-tier-title"><?= t('donate.tier3_title') ?></div>
             <div class="donate-tier-desc"><?= t('donate.tier3_desc') ?></div>
         </div>
 
-        <div class="donate-tier-card active" data-amount="1500" data-tier="<?= htmlspecialchars(t('donate.tier4_title')) ?>">
+        <div class="donate-tier-card active" role="button" tabindex="0" data-amount="1500" data-tier="<?= htmlspecialchars(t('donate.tier4_title')) ?>">
             <div class="donate-tier-header">
                 <span class="donate-tier-amount">1 500 ₽</span>
-                <span style="font-size:20px;">📡</span>
+                <span class="donate-tier-icon">📡</span>
             </div>
             <div class="donate-tier-title"><?= t('donate.tier4_title') ?></div>
             <div class="donate-tier-desc"><?= t('donate.tier4_desc') ?></div>
         </div>
 
-        <div class="donate-tier-card" data-amount="3000" data-tier="<?= htmlspecialchars(t('donate.tier5_title')) ?>">
+        <div class="donate-tier-card" role="button" tabindex="0" data-amount="0" data-tier="<?= htmlspecialchars(t('donate.tier0_title')) ?>">
             <div class="donate-tier-header">
-                <span class="donate-tier-amount">3 000 ₽</span>
-                <span style="font-size:20px;">🛠️</span>
-            </div>
-            <div class="donate-tier-title"><?= t('donate.tier5_title') ?></div>
-            <div class="donate-tier-desc"><?= t('donate.tier5_desc') ?></div>
-        </div>
-
-        <div class="donate-tier-card" data-amount="0" data-tier="<?= htmlspecialchars(t('donate.tier0_title')) ?>">
-            <div class="donate-tier-header">
-                <span class="donate-tier-amount" style="color:var(--signal);">0 ₽</span>
-                <span style="font-size:20px;">💌</span>
+                <span class="donate-tier-amount signal">0 ₽</span>
+                <span class="donate-tier-icon">💌</span>
             </div>
             <div class="donate-tier-title"><?= t('donate.tier0_title') ?></div>
             <div class="donate-tier-desc"><?= t('donate.tier0_desc') ?></div>
         </div>
     </div>
 
-    <p class="muted" style="font-size:13px; font-style:italic; text-align:center; margin-top:8px;">
-        <?= t('donate.critique_humor') ?>
-    </p>
-</div>
+    <p class="donate-humor"><?= t('donate.critique_humor') ?></p>
+</section>
 
 <!-- SBP Payment Box -->
-<div class="sbp-card mt-5" id="sbp-block">
-    <div class="card-eyebrow" style="color:var(--accent);"><?= t('donate.sbp_eyebrow') ?></div>
-    <h2 class="mt-1 mb-2"><?= t('donate.sbp_title') ?></h2>
-    <p class="muted" style="max-width:550px; margin:0 auto 16px;">
-        <?= t('donate.sbp_desc') ?>
-    </p>
+<section class="sbp-card mt-5" id="sbp-block">
+    <div class="donate-section-head compact">
+        <div class="card-eyebrow"><?= t('donate.sbp_eyebrow') ?></div>
+        <h2><?= t('donate.sbp_title') ?></h2>
+        <p><?= t('donate.sbp_desc') ?></p>
+    </div>
 
     <?php if (mw_current_lang() === 'en'): ?>
-    <div class="card mb-4" style="background: rgba(232, 163, 61, 0.08); border: 1px solid rgba(232, 163, 61, 0.35); border-radius: 10px; padding: 14px 18px; text-align: left; max-width: 550px; margin: 0 auto 16px;">
-        <div style="font-weight: 700; color: #e8a33d; margin-bottom: 4px;">🌍 <?= t('donate.intl_notice_title') ?></div>
-        <div style="font-size: 13px; color: var(--text-muted); line-height: 1.5;"><?= t('donate.intl_notice_desc') ?></div>
+    <div class="donate-intl-notice">
+        <div class="donate-intl-title">🌍 <?= t('donate.intl_notice_title') ?></div>
+        <div><?= t('donate.intl_notice_desc') ?></div>
     </div>
     <?php endif; ?>
+
     <div class="sbp-qr-wrap">
         <img src="assets/img/ozon_sbp_qr.png" alt="<?= htmlspecialchars(t('donate.sbp_qr_alt')) ?>" class="sbp-qr-img" />
     </div>
 
-    <div style="margin:10px 0 16px; font-size:14.5px;">
-        <span class="muted"><?= t('donate.sbp_recipient') ?>:</span> <strong><?= t('donate.sbp_recipient_name') ?></strong>
+    <div class="sbp-meta">
+        <span><span class="muted"><?= t('donate.sbp_recipient') ?>:</span> <strong><?= t('donate.sbp_recipient_name') ?></strong></span>
         <span class="dot">·</span>
-        <span class="muted"><?= t('donate.sbp_bank') ?>:</span> <strong><?= t('donate.sbp_bank_name') ?></strong>
+        <span><span class="muted"><?= t('donate.sbp_bank') ?>:</span> <strong><?= t('donate.sbp_bank_name') ?></strong></span>
     </div>
 
-    <div class="btn-row" style="justify-content:center; gap:10px; margin-bottom:14px;">
-        <a href="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a0c427-d792-7435-8819-ce9c84f7b78e" target="_blank" rel="noopener" class="btn" style="background:var(--accent); color:#111; font-weight:700;">
+    <div class="sbp-actions">
+        <a href="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a0c427-d792-7435-8819-ce9c84f7b78e" target="_blank" rel="noopener" class="btn btn-primary">
             <?= t('donate.sbp_open_app') ?>
         </a>
-        <button type="button" id="copy-sbp-link-btn" class="btn" data-link="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a0c427-d792-7435-8819-ce9c84f7b78e">
+        <button type="button" id="copy-sbp-link-btn" class="btn btn-secondary" data-link="https://finance.ozon.ru/apps/sbp/ozonbankpay/01a0c427-d792-7435-8819-ce9c84f7b78e">
             <?= t('donate.sbp_copy_link') ?>
         </button>
     </div>
 
-    <p class="muted" style="font-size:12.5px; max-width:520px; margin:0 auto;">
-        ℹ️ <?= t('donate.sbp_note') ?>
-    </p>
-</div>
+    <p class="sbp-note">ℹ️ <?= t('donate.sbp_note') ?></p>
+</section>
 
 <!-- Report / Send Thanks Form -->
-<div class="card mt-5" id="donate-report-form-card">
-    <h3 class="mt-0 mb-2">💬 <?= t('donate.form_title') ?></h3>
-    <p class="muted" style="font-size:13px; margin-bottom:16px;">
-        <?= t('donate.form_desc') ?>
-    </p>
+<section class="card donate-form-card mt-5" id="donate-report-form-card">
+    <div class="donate-section-head compact">
+        <h3>💬 <?= t('donate.form_title') ?></h3>
+        <p><?= t('donate.form_desc') ?></p>
+    </div>
 
     <form id="donate-report-form">
-        <div class="grid grid-2">
-            <div>
-                <label for="donate-callsign" style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">
-                    <?= t('donate.form_callsign') ?>
-                </label>
-                <input type="text" id="donate-callsign" name="callsign" value="<?= htmlspecialchars($currentUser['name'] ?? '') ?>" placeholder="R9OGL / Иван" style="width:100%; box-sizing:border-box;" required />
+        <div class="donate-form-grid">
+            <div class="donate-form-field">
+                <label for="donate-callsign"><?= t('donate.form_callsign') ?></label>
+                <input type="text" id="donate-callsign" name="callsign" value="<?= htmlspecialchars($currentUser['name'] ?? '') ?>" placeholder="R9OGL / Иван" required />
             </div>
-            <div>
-                <label for="donate-amount" style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">
-                    <?= t('donate.form_amount') ?>
-                </label>
-                <input type="number" id="donate-amount" name="amount" value="1500" min="0" step="50" style="width:100%; box-sizing:border-box;" />
+            <div class="donate-form-field">
+                <label for="donate-amount"><?= t('donate.form_amount') ?></label>
+                <input type="number" id="donate-amount" name="amount" value="1500" min="0" step="50" />
             </div>
         </div>
 
-        <div style="margin-top:14px;">
-            <label for="donate-message" style="display:block; font-size:13px; font-weight:700; margin-bottom:6px;">
-                <?= t('donate.form_message') ?>
-            </label>
-            <textarea id="donate-message" name="message" rows="3" placeholder="Спасибо за отличный тренажёр! 73 & DX..." style="width:100%; box-sizing:border-box; resize:vertical;"></textarea>
+        <div class="donate-form-field mt-2">
+            <label for="donate-message"><?= t('donate.form_message') ?></label>
+            <textarea id="donate-message" name="message" rows="3" placeholder="Спасибо за отличный тренажёр! 73 & DX..."></textarea>
         </div>
 
-        <div style="margin-top:14px; display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" id="donate-anonymous" name="is_anonymous" style="width:18px; height:18px; cursor:pointer;" />
-            <label for="donate-anonymous" style="font-size:13.5px; cursor:pointer; user-select:none;">
-                <?= t('donate.form_anonymous') ?>
-            </label>
-        </div>
+        <label class="donate-anon-row" for="donate-anonymous">
+            <input type="checkbox" id="donate-anonymous" name="is_anonymous" />
+            <span><?= t('donate.form_anonymous') ?></span>
+        </label>
 
         <input type="hidden" id="donate-tier-title" name="tier_title" value="<?= htmlspecialchars(t('donate.tier4_title')) ?>" />
 
-        <div style="margin-top:18px;" class="flex-between flex-wrap gap-2">
-            <button type="submit" class="btn" style="background:var(--accent); color:#111; font-weight:700; font-size:15px; padding:10px 22px;">
-                <?= t('donate.form_submit') ?>
-            </button>
-            <span id="donate-form-status" style="font-size:14px; font-weight:600;"></span>
+        <div class="donate-form-actions">
+            <button type="submit" class="btn btn-primary"><?= t('donate.form_submit') ?></button>
+            <span id="donate-form-status" class="donate-form-status"></span>
         </div>
     </form>
-</div>
+</section>
 
 <!-- Wall of Fame -->
-<div class="mt-5" id="wall-section">
-    <div class="card-eyebrow">WALL OF APPRECIATION</div>
-    <h2><?= t('donate.wall_title') ?></h2>
-    <p class="muted" style="margin-bottom:14px;">
-        <?= t('donate.wall_intro') ?>
-    </p>
+<section class="mt-5" id="wall-section">
+    <div class="donate-section-head">
+        <div class="card-eyebrow">WALL OF APPRECIATION</div>
+        <h2><?= t('donate.wall_title') ?></h2>
+        <p><?= t('donate.wall_intro') ?></p>
+    </div>
 
     <div class="wall-grid" id="wall-grid">
         <p class="muted"><?= t('index.loading') ?></p>
     </div>
-</div>
+</section>
 
 <!-- Other Payment Methods -->
-<div class="card mt-4" style="border-style:dashed;">
-    <h4 class="mt-0 mb-1">🌍 <?= t('donate.other_methods_title') ?></h4>
-    <p class="muted" style="font-size:13px; margin:0; line-height:1.5;">
-        <?= t('donate.other_methods_desc') ?>
-    </p>
-</div>
+<section class="card donate-other-card mt-4">
+    <h4>🌍 <?= t('donate.other_methods_title') ?></h4>
+    <p class="muted"><?= t('donate.other_methods_desc') ?></p>
+</section>
 
 <?php include __DIR__ . '/includes/footer.php'; ?>

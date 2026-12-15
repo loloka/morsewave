@@ -6,6 +6,17 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.117.0 — Заказ плат MorseWave Pro, заказы в админке и редизайн donate.php (2026-12-15)
+
+- **Заказ платы / набора на `keyer.php` ([keyer.php](keyer.php), [assets/js/keyhardware.js](assets/js/keyhardware.js), [assets/css/keyhardware.css](assets/css/keyhardware.css), [api/hardware_order.php](api/hardware_order.php), [includes/hardware_orders.php](includes/hardware_orders.php), [database/schema.sql](database/schema.sql))**:
+  - В блоке печатной платы добавлены наличие (`6 плат`), цены (`1 000 ₽` голая плата / `3 000 ₽` плата + полный набор деталей) и кнопка перехода к заказу; улучшена читаемость тегов и добавлены реальные фотографии платы/партии/собранного ключа.
+  - Добавлена форма заказа: выбор комплектации, количество 1–6, позывной/имя (подставляется из аккаунта), контакт, город, комментарий, автоматический пересчёт суммы и honeypot-защита. Заявка сохраняется в таблицу `hardware_orders` через `api/hardware_order.php`.
+  - В админке добавлена вкладка **«📦 Заказы плат»** (`admin.php`, `assets/js/admin.js`, `api/admin_hardware_orders.php`): список заявок с контактами, комплектацией, суммой, заметками и сменой статуса (`Новый → В обработке → Отправлен → Завершён / Отменён`), удаление.
+- **Редизайн `donate.php` ([donate.php](donate.php), [assets/js/donate.js](assets/js/donate.js), [assets/css/style.css](assets/css/style.css), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - Новая композиция страницы: hero, витрина аппаратной поддержки с галереей из 3 фото, карточки «Голая плата — 1 000 ₽ (в наличии 6 шт.)» и «Плата + полный набор деталей — 3 000 ₽», обновлённые карточки поддержки, стилизованные блоки СБП, формы и Стены признания.
+  - Карточки плат и тарифов работают с клавиатуры (Enter/Space) и автоматически подставляют сумму и тариф в форму доната; добавлена ссылка на форму заказа `keyer.php#pcb-order`.
+- **Живая база**: таблица `hardware_orders` создаётся лениво при первом обращении (`ensure_hardware_orders_table`) и добавлена в `database/schema.sql`. При желании можно создать заранее SQL из `database/schema.sql` (блок `CREATE TABLE IF NOT EXISTS hardware_orders`).
+
 ## v2.116.17 — Понятнее описание XP-кривой во «Вторжении-2» (2026-12-15)
 
 - **Текст руководства оператора ([lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:

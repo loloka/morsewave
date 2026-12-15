@@ -15,7 +15,7 @@
 
     // 1. Интерактивные карточки сумм
     tierCards.forEach(card => {
-        card.addEventListener('click', () => {
+        const selectCard = () => {
             tierCards.forEach(c => c.classList.remove('active'));
             card.classList.add('active');
 
@@ -33,6 +33,13 @@
                     const msgArea = document.getElementById('donate-message');
                     if (msgArea) msgArea.focus();
                 }
+            }
+        };
+        card.addEventListener('click', selectCard);
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                selectCard();
             }
         });
     });

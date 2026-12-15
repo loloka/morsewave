@@ -368,10 +368,12 @@
             document.getElementById('tab-content-users').style.display = target === 'users' ? 'block' : 'none';
             document.getElementById('tab-content-analytics').style.display = target === 'analytics' ? 'block' : 'none';
             document.getElementById('tab-content-donations').style.display = target === 'donations' ? 'block' : 'none';
+            document.getElementById('tab-content-orders').style.display = target === 'orders' ? 'block' : 'none';
             document.getElementById('tab-content-chat').style.display = target === 'chat' ? 'block' : 'none';
 
             if (target === 'analytics') loadAnalytics();
             if (target === 'donations') loadDonations();
+            if (target === 'orders') loadHardwareOrders();
             if (target === 'chat') loadChatThreads();
         });
     });
@@ -778,6 +780,128 @@
 
         } catch {
             donationsListEl.innerHTML = '<p class="muted">Ошибка загрузки донатов.</p>';
+        }
+    }
+
+    // =========================================================
+    // Заказы плат и наборов MorseWave Pro
+    // =========================================================
+    const ordersListEl = document.getElementById('admin-orders-list');
+    const ORDER_STATUSES = ['new', 'processing', 'shipped', 'done', 'cancelled'];
+
+    async function loadHardwareOrders() {
+        if (!ordersListEl) return;
+        ordersListEl.innerHTML = '<p class="muted">' + escapeHtml(t('admin.loading')) + '</p>';
+
+        try {
+            const res = await fetch('api/admin_hardware_orders.php');
+            const data = await res.json();
+            if (!res.ok || !data || data.error) {
+                ordersListEl.innerHTML = '<p class="muted">' + escapeHtml((data && data.error) || t('admin.orders.load_error')) + '</p>';
+                return;
+            }
+            const list = data.orders || [];
+            if (!list.length) {
+                ordersListEl.innerHTML = '<p class="muted">' + escapeHtml(t('admin.orders.empty')) + '</p>';
+                return;
+            }
+
+            const statusBadge = (status) => {
+                const colors = {
+                    new: { color: 'var(--signal)', bg: 'rgba(79,216,196,0.12)', border: 'rgba(79,216,196,0.35)' },
+                    processing: { color: '#f59e0b', bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.35)' },
+                    shipped: { color: '#60a5fa', bg: 'rgba(96,165,250,0.12)', border: 'rgba(96,165,250,0.35)' },
+                    done: { color: '#2ecc71', bg: 'rgba(46,204,113,0.15)', border: 'rgba(46,204,113,0.4)' },
+                    cancelled: { color: '#e74c3c', bg: 'rgba(231,76,60,0.12)', border: 'rgba(231,76,60,0.35)' },
+                };
+                const c = colors[status] || colors.new;
+                return `<span class="wall-badge" style="color:${c.color}; background:${c.bg}; border-color:${c.border};">${escapeHtml(t('admin.orders.status_' + status))}</span>`;
+            };
+
+            ordersListEl.innerHTML = list.map(o => {
+                const kitLabel = o.kit === 'kit' ? t('admin.orders.kit_kit') : t('admin.orders.kit_board');
+                const status = ORDER_STATUSES.includes(o.status) ? o.status : 'new';
+                const hasUser = !!o.user_id;
+                const statusOptions = ORDER_STATUSES.map(s => `<option value="${s}"${s === status ? ' selected' : ''}>${escapeHtml(t('admin.orders.status_' + s))}</option>`).join('');
+                return `
+                    <div class="card mt-2" data-order-id="${o.id}">
+                        <div class="flex-between flex-wrap gap-2">
+                            <div style="min-width:0;">
+                                <div style="font-weight:700; font-size:15px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <span>#${o.id} · ${escapeHtml(o.callsign)}</span>
+                                    ${statusBadge(status)}
+                                </div>
+                                <div class="muted" style="font-size:12px; margin-top:3px;">
+                                    ${escapeHtml(kitLabel)} × <b>${o.quantity}</b> ·
+                                    <b class="mono" style="color:var(--accent);">${formatNum(o.total_amount)} ₽</b>
+                                    (<span class="mono">${formatNum(o.price_per_unit)} ₽</span>/${escapeHtml(t('admin.orders.qty_short') || 'шт')})
+                                    · ${escapeHtml((o.created_at || '').slice(0, 19))}
+                                    ${hasUser
+                                        ? ` · ${escapeHtml(t('admin.orders.account'))}: <b>${escapeHtml(o.user_name || '')}</b> (${escapeHtml(o.user_email || '')})`
+                                        : ` · <i>${escapeHtml(t('admin.orders.guest'))}</i>`}
+                                </div>
+                                <div style="font-size:13px; margin-top:6px;">
+                                    <span class="muted">${escapeHtml(t('admin.orders.contact'))}:</span>
+                                    <b>${escapeHtml(o.contact)}</b>
+                                    ${o.city ? `<span class="muted"> · ${escapeHtml(t('admin.orders.city'))}:</span> ${escapeHtml(o.city)}` : ''}
+                                </div>
+                                ${o.notes ? `<div style="font-size:13px; margin-top:6px; padding:6px 10px; background:var(--surface-2); border-radius:6px; border-left:3px solid var(--accent); white-space:pre-wrap;">${escapeHtml(o.notes)}</div>` : ''}
+                            </div>
+                            <div class="btn-row" style="align-self:center; align-items:center;">
+                                <select class="order-status-select" data-order-id="${o.id}" aria-label="${escapeHtml(t('admin.orders.status_new'))}">
+                                    ${statusOptions}
+                                </select>
+                                <button type="button" class="btn btn-sm order-delete-btn" style="border-color:rgba(231,76,60,0.5); color:#e74c3c;">🗑️ ${escapeHtml(t('admin.orders.delete_btn'))}</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            ordersListEl.querySelectorAll('.order-status-select').forEach(select => {
+                select.addEventListener('change', async () => {
+                    const id = Number(select.dataset.orderId || 0);
+                    const status = select.value;
+                    select.disabled = true;
+                    try {
+                        const res = await fetch('api/admin_hardware_orders.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'set_status', id, status })
+                        });
+                        if (res.ok) {
+                            loadHardwareOrders();
+                        } else {
+                            select.disabled = false;
+                            alert(t('admin.orders.status_error'));
+                        }
+                    } catch {
+                        select.disabled = false;
+                        alert(t('js.admin.network_error'));
+                    }
+                });
+            });
+
+            ordersListEl.querySelectorAll('.order-delete-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const card = btn.closest('[data-order-id]');
+                    const id = Number(card?.dataset.orderId || 0);
+                    if (!id || !confirm(t('admin.orders.delete_confirm'))) return;
+                    try {
+                        const res = await fetch('api/admin_hardware_orders.php', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ action: 'delete', id })
+                        });
+                        if (res.ok) loadHardwareOrders();
+                        else alert(t('admin.orders.delete_error'));
+                    } catch {
+                        alert(t('js.admin.network_error'));
+                    }
+                });
+            });
+        } catch {
+            ordersListEl.innerHTML = '<p class="muted">' + escapeHtml(t('admin.orders.load_error')) + '</p>';
         }
     }
 

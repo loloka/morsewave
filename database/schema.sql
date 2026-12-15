@@ -232,6 +232,28 @@ CREATE TABLE IF NOT EXISTS donations (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------
+-- Заказы аппаратных плат и DIY-наборов MorseWave Pro (keyer.php)
+-- ---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS hardware_orders (
+    id              INT PRIMARY KEY AUTO_INCREMENT,
+    user_id         INT DEFAULT NULL,
+    callsign        VARCHAR(64) NOT NULL,
+    contact         VARCHAR(160) NOT NULL,
+    kit             VARCHAR(16) NOT NULL,
+    quantity        INT NOT NULL DEFAULT 1,
+    price_per_unit  INT NOT NULL DEFAULT 0,
+    total_amount    INT NOT NULL DEFAULT 0,
+    city            VARCHAR(128) DEFAULT NULL,
+    notes           TEXT DEFAULT NULL,
+    status          ENUM('new', 'processing', 'shipped', 'done', 'cancelled') NOT NULL DEFAULT 'new',
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at      DATETIME DEFAULT NULL,
+    INDEX idx_status (status),
+    INDEX idx_user_id (user_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------
 -- Прямой чат поддержки спонсоров с администратором
 -- ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS support_messages (

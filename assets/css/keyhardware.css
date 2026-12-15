@@ -172,6 +172,12 @@
     background: rgba(239, 68, 68, 0.1);
 }
 
+.keyer-pill.amber {
+    color: var(--accent);
+    border-color: rgba(232, 163, 61, 0.4);
+    background: rgba(232, 163, 61, 0.1);
+}
+
 .keyer-workbench {
     display: grid;
     grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
@@ -1581,18 +1587,268 @@
 }
 
 .pcb-tags .badge {
-    padding: 3px 8px;
-    border: 1px solid var(--border);
+    padding: 3px 9px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.03);
-    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
     font-size: 11px;
+    opacity: 0.9;
+}
+
+.pcb-price-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.pcb-price-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 11px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 12.5px;
+}
+
+.pcb-price-chip.accent {
+    border-color: rgba(232, 163, 61, 0.4);
+    background: rgba(232, 163, 61, 0.1);
+    color: var(--accent);
 }
 
 .pcb-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+}
+
+/* ---------- Форма заказа платы / набора ---------- */
+.pcb-order-card {
+    scroll-margin-top: 84px;
+}
+
+.pcb-order-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+.pcb-gallery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.pcb-gallery-item {
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #06080a;
+}
+
+.pcb-gallery-main {
+    grid-column: 1 / -1;
+}
+
+.pcb-gallery-item img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: 240px;
+    object-fit: cover;
+    transition: transform 0.3s ease;
+}
+
+.pcb-gallery-main img {
+    max-height: 280px;
+    object-fit: contain;
+    background: #050709;
+}
+
+.pcb-gallery-item:hover img {
+    transform: scale(1.025);
+}
+
+.pcb-order-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+.pcb-option-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+}
+
+.pcb-option-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px 13px 12px 40px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.02);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.pcb-option-card input[type="radio"] {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--signal);
+    cursor: pointer;
+}
+
+.pcb-option-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.pcb-option-card:has(input:checked) {
+    border-color: rgba(79, 216, 196, 0.55);
+    background: rgba(79, 216, 196, 0.06);
+}
+
+.pcb-option-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.pcb-option-head strong {
+    font-size: 13.5px;
+    color: var(--text);
+}
+
+.pcb-option-price {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent);
+    white-space: nowrap;
+}
+
+.pcb-option-desc {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+.pcb-option-stock {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--signal);
+}
+
+.pcb-order-row {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 10px;
+}
+
+.pcb-order-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.pcb-order-field input,
+.pcb-order-field select,
+.pcb-order-field textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #0b0f12;
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.pcb-order-field textarea {
+    resize: vertical;
+    min-height: 76px;
+}
+
+.pcb-order-field input:focus,
+.pcb-order-field select:focus,
+.pcb-order-field textarea:focus {
+    border-color: var(--signal);
+}
+
+.pcb-hp {
+    position: absolute !important;
+    left: -9999px !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.pcb-order-total-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.pcb-order-total-row strong {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent);
+}
+
+.pcb-order-submit {
+    width: 100%;
+    justify-content: center;
+}
+
+.pcb-order-status {
+    min-height: 18px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.pcb-order-status.ok {
+    color: var(--signal);
+}
+
+.pcb-order-status.bad {
+    color: #f87171;
+}
+
+.pcb-order-note {
+    margin: 0;
+    font-size: 11.5px;
+    line-height: 1.45;
 }
 
 .pcb-preview-card {
@@ -1901,6 +2157,20 @@
 @media (max-width: 820px) {
     .pcb-showcase-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 760px) {
+    .pcb-order-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .pcb-order-row {
+        grid-template-columns: 1fr;
+    }
+
+    .pcb-gallery-main img {
+        max-height: 220px;
     }
 }
 
