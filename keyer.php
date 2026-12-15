@@ -7,7 +7,7 @@ $pageDescription = t('seo.desc_keyer');
 $activePage = 'keyer';
 $pageScript = 'keyhardware.js';
 $extraScripts = ['timinglab.js'];
-$fwVersion = 'v1.7.4';
+$fwVersion = 'v1.8.0';
 
 $currentUser = !empty($pdo) ? current_user($pdo) : null;
 $prefillCallsign = $currentUser['name'] ?? '';
@@ -62,14 +62,28 @@ include __DIR__ . '/includes/header.php';
             </div>
         </div>
 
-        <div class="oled-bezel" aria-live="polite">
+        <div class="oled-bezel" id="oled-bezel" aria-live="polite">
             <div class="oled-header-line">
-                <span class="oled-speed-meta"><span id="oled-wpm-text">20W</span> <span id="oled-pitch-text">700Hz</span></span>
+                <span class="oled-speed-meta"><span id="oled-wpm-text">20 WPM</span> <span id="oled-pitch-text">700 Hz</span></span>
                 <span class="oled-pipe" aria-hidden="true">|</span>
                 <span class="oled-morse-code" id="oled-morse-display">READY</span>
             </div>
             <div class="oled-rule" aria-hidden="true"></div>
             <div class="oled-text-grid" id="oled-text-grid"></div>
+            <div class="oled-tune-overlay" id="oled-tune-overlay" aria-hidden="true" hidden>
+                <span class="oled-tune-label" id="oled-tune-label"><?= t('keyer.oled_tune_speed') ?></span>
+                <div class="oled-tune-reading">
+                    <strong id="oled-tune-value">20</strong>
+                    <span id="oled-tune-unit">WPM</span>
+                </div>
+                <div class="oled-tune-track" aria-hidden="true">
+                    <div class="oled-tune-fill" id="oled-tune-fill"></div>
+                </div>
+                <div class="oled-tune-range">
+                    <span id="oled-tune-min">10</span>
+                    <span id="oled-tune-max">60</span>
+                </div>
+            </div>
             <div class="oled-footer-row">
                 <span class="oled-last-char-label"><?= t('keyer.oled_last_char') ?> <b class="oled-char-badge" id="oled-last-char">_</b></span>
                 <button type="button" id="btn-clear-oled" class="oled-clear-btn" title="<?= htmlspecialchars(t('keyer.oled_clear_tooltip')) ?>">✕</button>
@@ -163,7 +177,7 @@ include __DIR__ . '/includes/header.php';
 </section>
 
 <!-- =========================================================
-     ПРОШИВКА v1.7.4 + ПРОМО ВТОРЖЕНИЯ-2
+     ПРОШИВКА v1.8.0 + ПРОМО ВТОРЖЕНИЯ-2
      ========================================================= -->
 <section class="keyer-split-row">
     <div class="keyer-card firmware-card">

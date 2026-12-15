@@ -23,8 +23,17 @@
     const oledLastChar = document.getElementById('oled-last-char');
     const oledTextGrid = document.getElementById('oled-text-grid');
     const btnClearOled = document.getElementById('btn-clear-oled');
+    const oledBezel = document.getElementById('oled-bezel');
+    const oledTuneOverlay = document.getElementById('oled-tune-overlay');
+    const oledTuneLabel = document.getElementById('oled-tune-label');
+    const oledTuneValue = document.getElementById('oled-tune-value');
+    const oledTuneUnit = document.getElementById('oled-tune-unit');
+    const oledTuneFill = document.getElementById('oled-tune-fill');
+    const oledTuneMin = document.getElementById('oled-tune-min');
+    const oledTuneMax = document.getElementById('oled-tune-max');
+    let oledTuneTimer = null;
 
-    // Виртуальный OLED v1.7.4: 2 крупные строки по 10 символов
+    // Виртуальный OLED v1.8.0: ридер 2 × 10 + live SPEED / TONE overlay
     const OLED_COLS = 10;
     const OLED_ROWS = 2;
     const OLED_MAX_CHARS = OLED_COLS * OLED_ROWS;
@@ -124,10 +133,41 @@
     }
 
     // --- Обновление виртуального OLED 0.96" ---
-    function updateOledHeader(wpm, pitch) {
+    function hideOledTuneOverlay() {
+        clearTimeout(oledTuneTimer);
+        oledTuneTimer = null;
+        if (oledTuneOverlay) oledTuneOverlay.hidden = true;
+        if (oledBezel) oledBezel.classList.remove('is-tuning');
+    }
+
+    function showOledTuneOverlay(mode) {
+        if (!oledTuneOverlay) return;
+        const isSpeed = mode === 'speed';
+        const value = isSpeed ? currentWpm : currentToneFreq;
+        const min = isSpeed ? 10 : 400;
+        const max = isSpeed ? 60 : 1200;
+        const pct = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+
+        if (oledTuneLabel) {
+            oledTuneLabel.textContent = t(isSpeed ? 'keyer.oled_tune_speed' : 'keyer.oled_tune_tone')
+                || (isSpeed ? 'SPEED' : 'TONE');
+        }
+        if (oledTuneValue) oledTuneValue.textContent = value;
+        if (oledTuneUnit) oledTuneUnit.textContent = isSpeed ? 'WPM' : 'Hz';
+        if (oledTuneMin) oledTuneMin.textContent = min;
+        if (oledTuneMax) oledTuneMax.textContent = max;
+        if (oledTuneFill) oledTuneFill.style.width = `${pct}%`;
+
+        oledTuneOverlay.hidden = false;
+        if (oledBezel) oledBezel.classList.add('is-tuning');
+        clearTimeout(oledTuneTimer);
+        oledTuneTimer = setTimeout(hideOledTuneOverlay, 1800);
+    }
+
+    function updateOledHeader(wpm, pitch, showTune = true) {
         if (wpm && oledWpm) {
             currentWpm = parseInt(wpm, 10);
-            oledWpm.textContent = `${currentWpm}W`;
+            oledWpm.textContent = `${currentWpm} WPM`;
             if (gaugeWpmVal) gaugeWpmVal.textContent = currentWpm;
             if (gaugeWpmBar) {
                 const pct = Math.max(0, Math.min(100, ((currentWpm - 10) / (60 - 10)) * 100));
@@ -150,15 +190,17 @@
                 window.TimingLab.setWpm(currentWpm);
             }
             updateEchoStatsUI();
+            if (showTune) showOledTuneOverlay('speed');
         }
         if (pitch && oledPitch) {
             currentToneFreq = parseInt(pitch, 10);
-            oledPitch.textContent = `${currentToneFreq}Hz`;
+            oledPitch.textContent = `${currentToneFreq} Hz`;
             if (gaugePitchVal) gaugePitchVal.textContent = currentToneFreq;
             if (gaugePitchBar) {
                 const pct = Math.max(0, Math.min(100, ((currentToneFreq - 400) / (1200 - 400)) * 100));
                 gaugePitchBar.style.width = `${pct}%`;
             }
+            if (showTune) showOledTuneOverlay('tone');
         }
     }
 
@@ -205,7 +247,7 @@
         if (char !== ' ') setOledDecodedChar(char);
 
         currentDecodedText += char;
-        // Как в прошивке v1.7.4: при переполнении 20 символов строка сдвигается на 10
+        // Как в прошивке v1.8.0: при переполнении 20 символов строка сдвигается на 10
         while (currentDecodedText.length > OLED_MAX_CHARS) {
             currentDecodedText = currentDecodedText.substring(OLED_COLS);
         }
@@ -276,9 +318,9 @@
 
         // Стартовый баннер прошивки: "Speed : 20 WPM ..." / "Tone  : 700 Hz"
         const bootSpeedMatch = incomingBuffer.match(/Speed\s*:\s*(\d+)\s*WPM/i);
-        if (bootSpeedMatch) updateOledHeader(bootSpeedMatch[1], null);
+        if (bootSpeedMatch) updateOledHeader(bootSpeedMatch[1], null, false);
         const bootToneMatch = incomingBuffer.match(/Tone\s*:\s*(\d+)\s*Hz/i);
-        if (bootToneMatch) updateOledHeader(null, bootToneMatch[1]);
+        if (bootToneMatch) updateOledHeader(null, bootToneMatch[1], false);
 
         // 3. Выделение декодированных букв вида [A], [9], [=], [<SK>] и т.д.
         // Ищем скобки и обязательно СРЕЗАЕМ их из буфера, чтобы они НИКОГДА не парсились повторно!
@@ -291,7 +333,7 @@
             incomingBuffer = incomingBuffer.substring(closeIdx + 1);
 
             if (token === 'CLR') {
-                // Прошивка v1.7.4: 6+ точек подряд очищают OLED и шлют [CLR]
+                // Прошивка v1.8.0: 6+ точек подряд очищают OLED и шлют [CLR]
                 clearDecodedDisplay();
                 handleHardwareClear();
                 appendTerminal(' [CLR] ', 'sys');
@@ -355,6 +397,7 @@
                 badgeStatus.style.borderColor = '#4fd8c4';
             }
 
+            hideOledTuneOverlay();
             clearDecodedDisplay();
 
             appendTerminal(t('keyhardware.sys_port_open') || '\n[СИСТЕМА] Порт 115200 бод открыт! Ожидание сигналов с ключа...\n', 'sys');
@@ -413,6 +456,7 @@
             badgeStatus.style.color = 'var(--text-muted)';
             badgeStatus.style.borderColor = 'var(--border)';
         }
+        hideOledTuneOverlay();
         clearDecodedDisplay();
         appendTerminal(t('keyhardware.sys_port_disconnected') || '\n[СИСТЕМА] Устройство отключено.\n', 'sys');
     }

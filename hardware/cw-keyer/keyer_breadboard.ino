@@ -1,6 +1,12 @@
 /*
  * =====================================================================
- *  MorseWave Pro Keyer v1.7.4 (INT0/INT1 Zero-Drop & Ultra-Fast OLED)
+ *  MorseWave Pro Keyer v1.8.0 (INT0/INT1 Zero-Drop & OLED Live Tune)
+ *  v1.8.0:
+ *  - Понятная шапка OLED: 20WPM 700Hz | READY / текущий знак Морзе.
+ *  - Полноэкранные SPEED / TONE overlay с крупным значением, единицами и шкалой.
+ *  - Overlay обновляется инкрементально, возвращается к ридеру через 1.8 с.
+ *  - Полная отрисовка и возврат выполняются только в STATE_IDLE: тайминги,
+ *    звук, Curtis Mode B, INT0/INT1 и Serial-протокол не изменены.
  *  v1.7.4:
  *  - Аппаратные прерывания INT0 (D2) и INT1 (D3):
  *      * Мгновенный (~2 мкс) захват касания весла в STATE_IDLE и во время звучания тона
@@ -101,11 +107,25 @@ String decodedLine = "";
 String lastDisplayedText = "";
 int displayedMorseLen = 0;
 bool readyShown = false;
-const int MORSE_X           = 66;  // Координата X текущего знака Морзе в шапке (y=0)
-const int MAX_MORSE_DISPLAY = 10;  // До 10 символов Scale 1 в правой части шапки (66..125 px)
+const int MORSE_X           = 80;  // Правая зона шапки: ровно 8 символов Scale 1 (80..127 px)
+const int MAX_MORSE_DISPLAY = 8;   // Хватает даже для знака ошибки <HH> (8 точек)
 const int TEXT_COLS         = 10;  // 10 крупных символов Scale 2 в одной строке (x=4..123 px)
 const int TEXT_ROWS         = 2;   // 2 крупные строки текста (страницы y=2..3 и y=5..6)
 const int TEXT_MAX_CHARS    = TEXT_COLS * TEXT_ROWS; // 20 крупных символов на экране
+
+// Полноэкранная настройка ручками. Желаемый и фактически нарисованный режимы
+// разделены: во время передачи overlay ожидает STATE_IDLE и не блокирует тон.
+enum OledOverlayMode : uint8_t {
+  OLED_OVERLAY_NONE,
+  OLED_OVERLAY_SPEED,
+  OLED_OVERLAY_TONE
+};
+OledOverlayMode oledOverlayMode = OLED_OVERLAY_NONE;
+OledOverlayMode oledOverlayDrawn = OLED_OVERLAY_NONE;
+unsigned long oledOverlayLastActivity = 0;
+int oledOverlayShownValue = -1;
+bool oledOverlayUpdatePending = false;
+const unsigned long OLED_OVERLAY_HOLD_MS = 1800;
 
 // --- АППАРАТНЫЕ ПРЕРЫВАНИЯ INT0 (D2) И INT1 (D3) ---
 // Мгновенный (~2 мкс) захват касания в покое и во время звучания противоположного элемента.
@@ -369,7 +389,7 @@ void setup() {
 
   Serial.println();
   Serial.println(F("=================================================="));
-  Serial.println(F("  MorseWave Pro Keyer v1.7.4 (R9OGL Edition)      "));
+  Serial.println(F("  MorseWave Pro Keyer v1.8.0 (R9OGL Edition)      "));
   Serial.println(F("=================================================="));
   Serial.print(F("Speed : "));
   Serial.print(currentWpm);
@@ -398,6 +418,9 @@ void loop() {
   handleKeyer();
   readPots();
   handleDecodedPauses();
+  // OLED — ПОСЛЕ декодера. Если INT0/INT1 защёлкнет касание во время долгой
+  // отрисовки, следующий loop сначала добавит элемент, а лишь затем проверит паузу.
+  serviceOledOverlay();
 }
 
 // --- АВТОМАТ СОСТОЯНИЙ КЛАССИЧЕСКОГО КЕЙЕРА (CURTIS 8044 / K3NG ARCHITECTURE) ---
@@ -558,7 +581,7 @@ void readPots() {
         ditMs = 1200 / currentWpm;
         dahMs = ditMs * 3;
 
-        if (hasOled) updateScreenHeader();
+        requestOledOverlay(OLED_OVERLAY_SPEED);
 
         Serial.print(F("\n[SPEED] "));
         if (currentWpm < 10) Serial.print(F(" "));
@@ -595,7 +618,7 @@ void readPots() {
           tone(PIN_AUDIO, currentPitch);
         }
 
-        if (hasOled) updateScreenHeader();
+        requestOledOverlay(OLED_OVERLAY_TONE);
 
         Serial.print(F("\n[TONE]  "));
         if (currentPitch < 1000) Serial.print(F(" "));
@@ -689,20 +712,30 @@ void handleDecodedPauses() {
   }
 }
 
-// --- ОТРИСОВКА ИНТЕРФЕЙСА OLED (ТЕЛЕГРАФНЫЙ РИДЕР: 2 КРУПНЫЕ СТРОКИ x2 + МОРЗЕ В ШАПКЕ) ---
+// --- ОТРИСОВКА ИНТЕРФЕЙСА OLED (РИДЕР + LIVE TUNE OVERLAY) ---
+bool isOledOverlayActive() {
+  return oledOverlayMode != OLED_OVERLAY_NONE || oledOverlayDrawn != OLED_OVERLAY_NONE;
+}
+
+void requestOledOverlay(OledOverlayMode mode) {
+  if (!hasOled) return;
+  oledOverlayMode = mode;
+  oledOverlayUpdatePending = true;
+  oledOverlayLastActivity = millis();
+  // Здесь намеренно нет обращения к I2C: функция зовётся из readPots()
+  // и во время активного тона. Отрисовку выполнит serviceOledOverlay().
+}
+
 void drawScreenLayout() {
   if (!hasOled) return;
 
   oled.clear();
   oled.setScale(1);
 
-  // Вертикальный разделитель между WPM/Hz и текущим знаком Морзе в шапке (строка 0)
-  oled.setCursor(60, 0);
+  // 12 символов слева (0..71), разделитель (74), 8 символов Морзе (80..127).
+  oled.setCursor(74, 0);
   oled.print(F("|"));
-
-  // Горизонтальный разделитель под шапкой (строка 1)
-  oled.setCursor(0, 1);
-  oled.print(F("---------------------"));
+  oled.fastLineH(11, 0, 127);
 
   lastDisplayedText = "";
   displayedMorseLen = 0;
@@ -710,31 +743,31 @@ void drawScreenLayout() {
 }
 
 void updateScreenHeader() {
-  if (!hasOled) return;
+  if (!hasOled || isOledOverlayActive()) return;
 
-  // Левая часть шапки (10 символов, 0..59 px): "20W  700Hz" / "60W 1200Hz"
+  // Фиксированная ширина 12: "20WPM  700Hz" / "60WPM 1200Hz".
+  // WPM больше не визуально превращается в ватты, диапазон 10..60 не сдвигает Морзе.
   oled.setScale(1);
   oled.setCursor(0, 0);
-  if (currentWpm < 10) oled.print(F(" "));
   oled.print(currentWpm);
-  oled.print(F("W "));
+  oled.print(F("WPM "));
   if (currentPitch < 1000) oled.print(F(" "));
   oled.print(currentPitch);
   oled.print(F("Hz"));
 }
 
 void showScreenReady() {
-  if (!hasOled || readyShown) return;
+  if (!hasOled || isOledOverlayActive() || readyShown) return;
 
   oled.setScale(1);
   oled.setCursor(MORSE_X, 0);
-  oled.print(F("READY     ")); // 10 символов — полностью затирает прошлый знак Морзе
+  oled.print(F("READY   ")); // 8 символов — полностью затирает прошлый знак Морзе
   readyShown = true;
   displayedMorseLen = 0;
 }
 
 void appendScreenMorse(char symbol) {
-  if (!hasOled) return;
+  if (!hasOled || isOledOverlayActive()) return;
 
   int newLen = currentMorseChar.length();
   if (newLen > MAX_MORSE_DISPLAY) return;
@@ -742,14 +775,13 @@ void appendScreenMorse(char symbol) {
   oled.setScale(1);
 
   if (readyShown) {
-    // Первое касание после "READY": печатаем символ и стираем остаток слова (4 пробела)
     oled.setCursor(MORSE_X, 0);
     oled.print(symbol);
     oled.print(F("    "));
     readyShown = false;
     displayedMorseLen = 1;
   } else if (newLen == 1) {
-    // Начало новой буквы: печатаем 1-й символ и стираем только хвост предыдущей буквы
+    // Начало новой буквы: стираем только хвост предыдущего знака.
     oled.setCursor(MORSE_X, 0);
     oled.print(symbol);
     for (int i = 1; i < displayedMorseLen; i++) {
@@ -757,7 +789,7 @@ void appendScreenMorse(char symbol) {
     }
     displayedMorseLen = 1;
   } else {
-    // Продолжение текущей буквы: дорисовываем ровно 1 символ Scale 1 (~0.15 мс)
+    // Во время тона дорисовываем ровно один символ Scale 1 (~0.15 мс).
     oled.setCursor(MORSE_X + (newLen - 1) * 6, 0);
     oled.print(symbol);
     displayedMorseLen = newLen;
@@ -765,10 +797,9 @@ void appendScreenMorse(char symbol) {
 }
 
 void updateScreenText() {
-  if (!hasOled) return;
+  if (!hasOled || isOledOverlayActive()) return;
 
-  // 2 крупные строки Scale 2 по 10 символов (страницы y=2..3 и y=5..6)
-  // Посимвольный diff: при добавлении буквы перерисовывается ровно 1 клетка (~0.5 мс)
+  // Посимвольный diff: новая буква перерисовывает ровно одну клетку (~0.5 мс).
   String displayStr = decodedLine;
   if ((int)displayStr.length() > TEXT_MAX_CHARS) {
     displayStr = displayStr.substring(displayStr.length() - TEXT_MAX_CHARS);
@@ -786,4 +817,110 @@ void updateScreenText() {
     }
   }
   lastDisplayedText = displayStr;
+}
+
+void drawOverlayValue(OledOverlayMode mode) {
+  int value = (mode == OLED_OVERLAY_SPEED) ? currentWpm : currentPitch;
+  if (value == oledOverlayShownValue) {
+    oledOverlayUpdatePending = false;
+    return;
+  }
+
+  // Очищаем только старое число, не подпись и не весь дисплей — без мерцания.
+  if (oledOverlayShownValue >= 0) {
+    if (mode == OLED_OVERLAY_SPEED) oled.clear(24, 16, 69, 39);
+    else oled.clear(8, 16, 85, 39);
+  }
+
+  oled.setScale(3);
+  oled.setCursorXY(mode == OLED_OVERLAY_SPEED ? 28 : 10, 16);
+  oled.print(value);
+
+  // 16 сегментов по 6 px с шагом 8: активные рисуются после очистки полосы.
+  // Без общей рамки: в OLED_NO_BUFFER линия перезаписывает всю 8px-страницу.
+  int minValue = (mode == OLED_OVERLAY_SPEED) ? MIN_WPM : MIN_PITCH;
+  int maxValue = (mode == OLED_OVERLAY_SPEED) ? MAX_WPM : MAX_PITCH;
+  int filledSegments = map(value, minValue, maxValue, 0, 16);
+  filledSegments = constrain(filledSegments, 0, 16);
+  oled.clear(0, 48, 126, 51);
+  for (int i = 0; i < filledSegments; i++) {
+    oled.rect(i * 8, 48, i * 8 + 5, 51, OLED_FILL);
+  }
+
+  oledOverlayShownValue = value;
+  oledOverlayUpdatePending = false;
+}
+
+void drawOledOverlay(OledOverlayMode mode) {
+  // Вызывается ТОЛЬКО в STATE_IDLE. Полная очистка происходит один раз при
+  // появлении/смене overlay; поворот ручки дальше обновляет число и шкалу.
+  oled.clear();
+  oled.setScale(1);
+  oled.setCursorXY(mode == OLED_OVERLAY_SPEED ? 49 : 52, 0);
+  oled.print(mode == OLED_OVERLAY_SPEED ? F("SPEED") : F("TONE"));
+
+  oled.setScale(2);
+  oled.setCursorXY(mode == OLED_OVERLAY_SPEED ? 76 : 94, 24);
+  oled.print(mode == OLED_OVERLAY_SPEED ? F("WPM") : F("Hz"));
+
+  oled.setScale(1);
+  oled.setCursorXY(4, 56);
+  oled.print(mode == OLED_OVERLAY_SPEED ? MIN_WPM : MIN_PITCH);
+  oled.setCursorXY(mode == OLED_OVERLAY_SPEED ? 116 : 104, 56);
+  oled.print(mode == OLED_OVERLAY_SPEED ? MAX_WPM : MAX_PITCH);
+
+  oledOverlayShownValue = -1;
+  oledOverlayDrawn = mode;
+  drawOverlayValue(mode);
+}
+
+void restoreMainScreen() {
+  // Восстанавливаем актуальное состояние декодера, а не снимок до overlay.
+  oledOverlayDrawn = OLED_OVERLAY_NONE;
+  oledOverlayShownValue = -1;
+  drawScreenLayout();
+  updateScreenHeader();
+  updateScreenText();
+
+  if (currentMorseChar.length() > 0) {
+    oled.setScale(1);
+    oled.setCursor(MORSE_X, 0);
+    int len = min((int)currentMorseChar.length(), MAX_MORSE_DISPLAY);
+    for (int i = 0; i < len; i++) oled.print(currentMorseChar[i]);
+    displayedMorseLen = len;
+    readyShown = false;
+  } else if (!wordSpaceNeeded) {
+    showScreenReady();
+  }
+}
+
+void serviceOledOverlay() {
+  if (!hasOled) return;
+  unsigned long now = millis();
+
+  // Таймаут истёк во время передачи — только отмечаем возврат. Сам возврат
+  // и полная перерисовка ждут STATE_IDLE, поэтому длительность dit/dah не плывёт.
+  if (oledOverlayMode != OLED_OVERLAY_NONE &&
+      oledOverlayDrawn == oledOverlayMode &&
+      !oledOverlayUpdatePending &&
+      now - oledOverlayLastActivity >= OLED_OVERLAY_HOLD_MS) {
+    oledOverlayMode = OLED_OVERLAY_NONE;
+  }
+
+  if (state != STATE_IDLE) return;
+
+  if (oledOverlayMode != OLED_OVERLAY_NONE) {
+    if (oledOverlayDrawn != oledOverlayMode) {
+      drawOledOverlay(oledOverlayMode);
+      // Если ручку крутили во время длинной серии, после паузы overlay всё равно
+      // получит полные 1.8 с на чтение, а не исчезнет сразу из-за старого таймера.
+      oledOverlayLastActivity = now;
+    } else {
+      bool deferredUpdate = oledOverlayUpdatePending;
+      drawOverlayValue(oledOverlayMode);
+      if (deferredUpdate) oledOverlayLastActivity = now;
+    }
+  } else if (oledOverlayDrawn != OLED_OVERLAY_NONE) {
+    restoreMainScreen();
+  }
 }

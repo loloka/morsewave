@@ -26,63 +26,6 @@ include __DIR__ . '/includes/header.php';
     </div>
 </header>
 
-<!-- Hardware rewards: boards & kits -->
-<section class="donate-hardware-section" id="hardware">
-    <div class="donate-section-head">
-        <div class="card-eyebrow"><?= t('donate.hw_eyebrow') ?></div>
-        <h2><?= t('donate.hw_title') ?></h2>
-        <p><?= t('donate.hw_intro') ?></p>
-    </div>
-
-    <div class="donate-gallery">
-        <figure class="donate-gallery-item donate-gallery-main">
-            <img src="<?= asset_v('assets/img/morsewave_pro_pcb_bare.jpg') ?>" alt="<?= htmlspecialchars(t('donate.hw_gallery_alt_bare')) ?>" loading="lazy">
-        </figure>
-        <figure class="donate-gallery-item">
-            <img src="<?= asset_v('assets/img/morsewave_pro_pcb_batch.jpg') ?>" alt="<?= htmlspecialchars(t('donate.hw_gallery_alt_batch')) ?>" loading="lazy">
-        </figure>
-        <figure class="donate-gallery-item">
-            <img src="<?= asset_v('assets/img/morsewave_pro_keyer_assembled.jpg') ?>" alt="<?= htmlspecialchars(t('donate.hw_gallery_alt_assembled')) ?>" loading="lazy">
-        </figure>
-    </div>
-
-    <div class="donate-hardware-grid">
-        <div class="donate-tier-card hardware-tier-card"
-             role="button" tabindex="0"
-             data-amount="1000"
-             data-tier="<?= htmlspecialchars(t('donate.hw_board_title')) ?>">
-            <div class="donate-tier-header">
-                <span class="donate-tier-amount"><?= t('donate.hw_price_board') ?></span>
-                <span class="hardware-badge"><?= t('donate.hw_board_badge') ?></span>
-            </div>
-            <div class="donate-tier-title"><?= t('donate.hw_board_title') ?></div>
-            <div class="donate-tier-desc"><?= t('donate.hw_board_desc') ?></div>
-            <div class="hardware-meta"><?= t('donate.hw_board_meta') ?></div>
-        </div>
-
-        <div class="donate-tier-card hardware-tier-card"
-             role="button" tabindex="0"
-             data-amount="3000"
-             data-tier="<?= htmlspecialchars(t('donate.hw_kit_title')) ?>">
-            <div class="donate-tier-header">
-                <span class="donate-tier-amount"><?= t('donate.hw_price_kit') ?></span>
-                <span class="hardware-badge teal"><?= t('donate.hw_kit_badge') ?></span>
-            </div>
-            <div class="donate-tier-title"><?= t('donate.hw_kit_title') ?></div>
-            <div class="donate-tier-desc"><?= t('donate.hw_kit_desc') ?></div>
-            <div class="hardware-meta"><?= t('donate.hw_kit_meta') ?></div>
-        </div>
-    </div>
-
-    <div class="donate-hardware-footer">
-        <div class="muted">
-            <div><?= t('donate.hw_pick_hint') ?></div>
-            <div><?= t('donate.hw_delivery_note') ?></div>
-        </div>
-        <a href="keyer.php#pcb-order" class="btn btn-secondary"><?= t('donate.hw_order_link') ?></a>
-    </div>
-</section>
-
 <!-- Appreciation Tiers -->
 <section class="mt-5" id="tiers-section">
     <div class="donate-section-head">
@@ -138,6 +81,63 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <p class="donate-humor"><?= t('donate.critique_humor') ?></p>
+</section>
+
+<!-- Hardware rewards: boards & kits -->
+<section class="donate-hardware-section" id="hardware">
+    <div class="donate-section-head">
+        <div class="card-eyebrow"><?= t('donate.hw_eyebrow') ?></div>
+        <h2><?= t('donate.hw_title') ?></h2>
+        <p><?= t('donate.hw_intro') ?></p>
+    </div>
+
+    <div class="donate-gallery">
+        <figure class="donate-gallery-item donate-gallery-main">
+            <img src="<?= asset_v('assets/img/morsewave_pro_pcb_bare.jpg') ?>" alt="<?= htmlspecialchars(t('donate.hw_gallery_alt_bare')) ?>" loading="lazy">
+        </figure>
+        <figure class="donate-gallery-item">
+            <img src="<?= asset_v('assets/img/morsewave_pro_pcb_batch.jpg') ?>" alt="<?= htmlspecialchars(t('donate.hw_gallery_alt_batch')) ?>" loading="lazy">
+        </figure>
+        <figure class="donate-gallery-item">
+            <img src="<?= asset_v('assets/img/morsewave_pro_keyer_assembled.jpg') ?>" alt="<?= htmlspecialchars(t('donate.hw_gallery_alt_assembled')) ?>" loading="lazy">
+        </figure>
+    </div>
+
+    <div class="donate-hardware-grid">
+        <div class="donate-tier-card hardware-tier-card"
+             role="button" tabindex="0"
+             data-amount="1000"
+             data-tier="<?= htmlspecialchars(t('donate.hw_board_title')) ?>">
+            <div class="donate-tier-header">
+                <span class="donate-tier-amount"><?= t('donate.hw_price_board') ?></span>
+                <span class="hardware-badge"><?= t('donate.hw_board_badge') ?></span>
+            </div>
+            <div class="donate-tier-title"><?= t('donate.hw_board_title') ?></div>
+            <div class="donate-tier-desc"><?= t('donate.hw_board_desc') ?></div>
+            <div class="hardware-meta"><?= t('donate.hw_board_meta') ?></div>
+        </div>
+
+        <div class="donate-tier-card hardware-tier-card"
+             role="button" tabindex="0"
+             data-amount="3000"
+             data-tier="<?= htmlspecialchars(t('donate.hw_kit_title')) ?>">
+            <div class="donate-tier-header">
+                <span class="donate-tier-amount"><?= t('donate.hw_price_kit') ?></span>
+                <span class="hardware-badge teal"><?= t('donate.hw_kit_badge') ?></span>
+            </div>
+            <div class="donate-tier-title"><?= t('donate.hw_kit_title') ?></div>
+            <div class="donate-tier-desc"><?= t('donate.hw_kit_desc') ?></div>
+            <div class="hardware-meta"><?= t('donate.hw_kit_meta') ?></div>
+        </div>
+    </div>
+
+    <div class="donate-hardware-footer">
+        <div class="muted">
+            <div><?= t('donate.hw_pick_hint') ?></div>
+            <div><?= t('donate.hw_delivery_note') ?></div>
+        </div>
+        <a href="keyer.php#pcb-order" class="btn btn-secondary"><?= t('donate.hw_order_link') ?></a>
+    </div>
 </section>
 
 <!-- SBP Payment Box -->

@@ -851,7 +851,7 @@ HTML
     'keyhardware.eyebrow' => 'DIY · From Breadboard to Factory PCB',
     'keyhardware.title' => 'Building & Connecting the MorseWave Pro CW Keyer',
     'keyhardware.h1' => 'Real Telegraph Key: From Breadboard to Factory PCB v2.0 & Transceivers',
-    'keyhardware.updated' => 'Practical Build Guide v3.1 (Firmware v1.7.4 with ATmega328P & LGT8F328P support, field-tested on the first factory batch of MorseWave Pro v2.0 PCBs).',
+    'keyhardware.updated' => 'Practical Build Guide v3.1 (Firmware v1.8.0 with ATmega328P & LGT8F328P support, field-tested on the first factory batch of MorseWave Pro v2.0 PCBs).',
     'keyhardware.body' => <<<'HTML'
 <style>
 .hw-article h2 { color: #4fd8c4; margin-top: 32px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid rgba(79, 216, 196, 0.2); font-size: 21px; }
@@ -885,7 +885,7 @@ HTML
 </ul>
 
 <h2>2. MorseWave Pro Electronic Keyer on Arduino Nano (Iambic Mode B / Single-Lever Paddle)</h2>
-<p>Modern dual-lever iambic paddles and high-speed single-lever paddles require a dedicated electronic keyer. Our open-hardware <b>MorseWave Pro (firmware v1.7.4)</b> implements a strict <b>Curtis 8044 Mode B</b> state machine with active-element memory window &amp; Single-Paddle Latch, 8 ms bounce suppression, soft analog audio filtering, 0.96" OLED Fast I2C (400 kHz), and sub-millisecond USB WebSerial streaming directly into your browser (115200 baud).</p>
+<p>Modern dual-lever iambic paddles and high-speed single-lever paddles require a dedicated electronic keyer. Our open-hardware <b>MorseWave Pro (firmware v1.8.0)</b> implements a strict <b>Curtis 8044 Mode B</b> state machine with active-element memory window &amp; Single-Paddle Latch, 8 ms bounce suppression, soft analog audio filtering, 0.96" OLED Fast I2C (400 kHz), and sub-millisecond USB WebSerial streaming directly into your browser (115200 baud).</p>
 
 <h3>2.1. 15-Minute Solderless Breadboard Starter Build</h3>
 <ol>
@@ -900,7 +900,7 @@ HTML
             <li><b>Pins A0 &amp; A2</b> (optional) → wipers of <code>B10K</code> pots for live Speed (10–60 WPM) and Pitch (400–1200 Hz); <b>A4 (SDA) &amp; A5 (SCL)</b> → 0.96" SSD1306 I2C OLED.</li>
         </ul>
     </li>
-    <li><b>Flash &amp; Play:</b> copy the sketch from <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino (v1.7.4)</a> into the free <b>Arduino IDE</b>, select <i>Arduino Nano (ATmega328P)</i>, and click <b>Upload</b>. <i>(For Chinese Nano clones based on <code>LGT8F328P</code>: install <b>LGT8fx Boards</b> via Board Manager, select <b>LGT8F328</b> with <b>Clock Source: External 16MHz</b> — v1.7.4 automatically calibrates the <code>0..254</code> ADC scale!)</i> Close the IDE Serial Monitor and click <b>"Connect Keyer via USB"</b> in the <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Interactive Keyer Hub</a>.</li>
+    <li><b>Flash &amp; Play:</b> copy the sketch from <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino (v1.8.0)</a> into the free <b>Arduino IDE</b>, select <i>Arduino Nano (ATmega328P)</i>, and click <b>Upload</b>. <i>(For Chinese Nano clones based on <code>LGT8F328P</code>: install <b>LGT8fx Boards</b> via Board Manager, select <b>LGT8F328</b> with <b>Clock Source: External 16MHz</b> — v1.8.0 automatically calibrates the <code>0..254</code> ADC scale!)</i> Close the IDE Serial Monitor and click <b>"Connect Keyer via USB"</b> in the <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Interactive Keyer Hub</a>.</li>
 </ol>
 
 <h2>3. Full Assembly on the MorseWave Pro v2.0 Factory PCB</h2>
@@ -1006,7 +1006,7 @@ HTML
     <li>📐 <a href="keydocs.php?doc=schematic" style="color:#4fd8c4; font-weight:600;">MorseWave Pro v2.0 Full Electrical Schematic →</a></li>
     <li>🏭 <a href="keydocs.php?doc=pcb" style="color:#4fd8c4; font-weight:600;">Factory PCB v2.0 Showcase (3D Renders, Specs &amp; PDF Schematic) →</a></li>
     <li>🔌 <a href="keydocs.php?doc=wiring" style="color:#4fd8c4; font-weight:600;">15-Minute Solderless Breadboard Wiring Map →</a></li>
-    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600;">Firmware keyer_breadboard.ino v1.7.4 (1-Click Copy &amp; Download) →</a></li>
+    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600;">Firmware keyer_breadboard.ino v1.8.0 (1-Click Copy &amp; Download) →</a></li>
 </ul>
 
 <h2>6. Feedback &amp; Community</h2>
@@ -1514,17 +1514,17 @@ HTML
     'donate.sbp_copied' => 'Link copied!',
     'donate.sbp_note' => 'When making the transfer, please include your callsign or username in the message if possible (e.g. R9OGL)',
     'donate.cards_title' => 'Appreciation Tiers',
-    'donate.tier1_title' => 'Cup of coffee for R9OGL ☕',
-    'donate.tier1_desc' => 'Energizes our programmer, boosts Morse copy and coding cool new features, keeping watch day and night so the server never drops!',
-    'donate.tier2_title' => 'Handful of crystals and diodes ⚡',
-    'donate.tier2_desc' => 'For rock-solid VFO stability and filtering out ether noise.',
-    'donate.tier3_title' => 'PA Output Transistor 📻',
-    'donate.tier3_desc' => 'So MorseWave signals punch through heavy QRM on long DX paths.',
-    'donate.tier4_title' => 'Half a year of server hosting 📡',
-    'donate.tier4_desc' => 'Covers fast VPS hosting and domain for 6 months ahead. Keeps MorseWave online 24/7 with zero downtime.',
+    'donate.tier1_title' => 'Cup of coffee for R9OGL',
+    'donate.tier1_desc' => 'Energizes our programmer and inspires new features, modes and useful improvements in the trainer. May the server run smoothly and ideas come often!',
+    'donate.tier2_title' => 'A handful of ham-radio goodies',
+    'donate.tier2_desc' => 'A handful of resistors, capacitors, transistors and diodes — fuel for new experiments with hardware, firmware and breadboards.',
+    'donate.tier3_title' => 'Transistor and toroids for the output stage',
+    'donate.tier3_desc' => 'Power transistors, ferrite toroids and output-stage parts — so MorseWave signals sound louder, cleaner and punch through QRM on long DX paths.',
+    'donate.tier4_title' => 'Six months of server hosting',
+    'donate.tier4_desc' => 'Covers fast VPS hosting for MorseWave for 6 months ahead. The site runs without downtime while you train every day.',
     'donate.tier5_title' => 'MorseWave Pro Hardware Keyer R&D 🛠️',
     'donate.tier5_desc' => 'Direct contribution to physical keyer unit development for training & on-air QSO: ordering factory PCBs, parts and assembling prototypes. You plug in your own paddle (single-lever or dual-lever via standard 3.5mm jack), and the unit connects via USB (WebSerial / Type-C OTG) straight to our website on <b>Windows, Android, and Linux</b> — practice in your browser with hardware rhythm analysis! Once the first batch passes testing, we will send you a DIY kit for the electronic unit (PCB + parts + flashed Arduino) as a gift! <span style="display:block; margin-top:5px; font-size:11.5px; opacity:0.85;">📦 Shipping anywhere at recipient’s expense, or free local pickup in Novosibirsk.</span>',
-    'donate.tier0_title' => 'Warm CQ and good vibes 💌',
+    'donate.tier0_title' => 'Warm hello and good vibes',
     'donate.tier0_desc' => 'Free support with warm words (0 ₽). Available to everyone and immediately unlocks an achievement!',
     'donate.tier_custom_title' => 'Custom amount 🎁',
     'donate.tier_custom_desc' => 'Any comfortable contribution towards the project via QR or SBP link.',
@@ -1739,21 +1739,23 @@ HTML
     'keyer.page_title' => 'MorseWave Pro Hardware Keyer · R9OGL Edition',
     'keyer.badge_version' => '⚡ R9OGL HARDWARE EDITION · {ver}',
     'keyer.hero_title' => 'MorseWave Pro Electronic Keyer Hub',
-    'keyer.hero_desc' => 'Interactive hub for connecting your physical Morse key paddle to MorseWave via standard USB cable (WebSerial COM port, 115200 baud). Firmware v1.7.4 shows decoded text on the OLED in two large lines, clears with six or more consecutive dits, and streams live telemetry.',
+    'keyer.hero_desc' => 'Interactive hub for connecting your physical Morse key paddle to MorseWave via standard USB cable (WebSerial COM port, 115200 baud). Firmware v1.8.0 shows decoded text on two large OLED lines, opens full-screen SPEED/TONE tuning, and streams live telemetry.',
     'keyer.hero_connect_btn' => 'Connect below ↓',
     'keyer.fw_eyebrow' => 'KEYER FIRMWARE',
     'keyer.fw_title' => 'What’s new in firmware {ver}',
-    'keyer.fw_desc' => 'The keyer_breadboard.ino sketch is updated to v1.7.4 with a faster OLED reader, interrupt-driven edge latches and a cleaner Morse decoder.',
-    'keyer.fw_item1_title' => '2 × 10 OLED Reader',
-    'keyer.fw_item1_desc' => 'Two large Scale 2 lines of 10 characters, WPM/tone and current Morse in the header, READY after a word gap.',
-    'keyer.fw_item2_title' => '6+ Dits Clear',
-    'keyer.fw_item2_desc' => 'Six or more consecutive dits instantly clear the OLED text and send [CLR] to the browser.',
+    'keyer.fw_desc' => 'The keyer_breadboard.ino sketch is updated to v1.8.0 with explicit WPM/Hz units, live full-screen tuning, and safe OLED rendering without changing the keyer state machine.',
+    'keyer.fw_item1_title' => 'Readable OLED Reader',
+    'keyer.fw_item1_desc' => 'Explicit WPM and Hz units, clean dividers, current Morse/READY, and two large Scale 2 lines of 10 characters.',
+    'keyer.fw_item2_title' => 'SPEED / TONE Overlay',
+    'keyer.fw_item2_desc' => 'Turning a knob opens a large value with units and a range bar; after 1.8 seconds the display returns to the current text.',
     'keyer.fw_item3_title' => 'INT0/INT1 Zero-Drop',
     'keyer.fw_item3_desc' => 'Hardware edge interrupts never lose even a 1 ms tap while the display is refreshing.',
-    'keyer.fw_item4_title' => 'Cleaner Decoder',
-    'keyer.fw_item4_desc' => 'Fixed D + E → B merging at sport speeds, with prosigns BT/AR/SK and Cyrillic support.',
+    'keyer.fw_item4_title' => 'Protected Keying Timing',
+    'keyer.fw_item4_desc' => 'Full redraws happen only in STATE_IDLE; audio, Curtis Mode B, the decoder, and the Serial protocol remain unchanged.',
     'keyer.oled_live_eyebrow' => 'LIVE AIR · WEBSERIAL',
     'keyer.oled_title' => 'Virtual OLED 128×64',
+    'keyer.oled_tune_speed' => 'SPEED',
+    'keyer.oled_tune_tone' => 'TONE',
     'keyer.oled_last_char' => 'Last char:',
     'keyer.tx_label' => 'TX KEY',
     'keyer.browsers_supported' => 'Supported Browsers:',
@@ -1948,9 +1950,9 @@ HTML
     'keyer.spec_audio_title' => 'Analog Soft Audio Sidetone',
     'keyer.spec_audio_desc' => 'Built-in 2-stage RC smoothing filter on a BC547 transistor rounds off harsh square PWM harmonics into a warm, velvety pseudo-sine tone. Fatigue-free listening for hours on headphones with smooth pitch (400–1200 Hz) and dedicated volume control.',
     'keyer.spec_oled_title' => '0.96" Fast I2C OLED Display (400 kHz)',
-    'keyer.spec_oled_desc' => 'Overclocked 400 kHz I2C bus. In v1.7.4 the display works as a telegraph reader: WPM, tone and current Morse in the header, two large lines of 10 characters below, and 6+ consecutive dits clear the text and send [CLR] over Serial.',
+    'keyer.spec_oled_desc' => 'Overclocked 400 kHz I2C bus. Firmware v1.8.0 adds explicit WPM/Hz units, a 2 × 10 reader, and full-screen SPEED/TONE tuning with a range bar and a 1.8-second return. Six or more consecutive dits still clear the text and send [CLR] over Serial.',
     'keyer.spec_decoder_title' => 'Smart ITU Decoder & Run-On Protection',
-    'keyer.spec_decoder_desc' => 'Full ITU table, BT/AR/SK prosigns, Cyrillic and honest spaces using the 6.5T word gap. v1.7.4 fixes D + E → B merging at sport speeds and improves character separation.',
+    'keyer.spec_decoder_desc' => 'Full ITU table, BT/AR/SK prosigns, Cyrillic and honest spaces using the 6.5T word gap. The v1.7.4 fix is preserved: D + E no longer merges into B at sport speeds, and character separation stays precise.',
     'keyer.spec_latch_title' => 'Single-Paddle Edge Latch (INT0/INT1 Zero-Drop)',
     'keyer.spec_latch_desc' => 'Hardware touch edge latch via INT0/INT1 interrupts. Even a 1 ms tap during an OLED refresh is queued and played in full, so letters like C (-.-.), K (-.-) and D (-..) stay clean at any speed.',
     'keyer.spec_threshold_title' => 'Adaptive ITU-R 2.5T Threshold',
