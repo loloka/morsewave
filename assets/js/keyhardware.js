@@ -441,16 +441,19 @@
     }
 
     // --- Интерактивный эхо-тренажёр CW Pro ---
+    // Позывные подтягиваются из общей базы MorseWave через api/callsigns.php;
+    // этот список остаётся запасным, если сеть или API недоступны.
+    const ECHO_CALLSIGNS_FALLBACK = [
+        'R9OGL', 'R8OA', 'RA9O', 'UA9O', 'UA9OC', 'RK9O', 'RN9O', 'RU9CD', 'RA9F',
+        'UA3XYZ', 'R1ABC', 'R7ABC', 'R2XY', 'RA1XYZ', 'RN6AB', 'RV3EF', 'RW4GH',
+        'RX2IJ', 'RZ8KL', 'RC5MN', 'RD7OP', 'RO1QR', 'UA9XYZ', 'UB4ABC', 'UI8AB',
+        'RK4W', 'RZ6D', 'W1AW', 'K5ZZ', 'N4XYZ', 'AA7BC', 'G0ABC', 'M0XYZ',
+        'DL1ABC', 'DK5XYZ', 'DJ9ZB', 'JA1ABC', 'JH3XYZ', 'F5ABC', 'EA1XYZ',
+        'SP5ABC', 'SM0XYZ', 'VE3ABC', 'VK2ABC', 'ZL1ABC', 'HB9ABC', 'PY2ABC',
+        'LU1ABC', 'OK1ABC', 'OE3XYZ', 'I2ABC'
+    ];
     const echoCategories = {
-        callsigns: [
-            'R9OGL', 'R8OA', 'RA9O', 'UA9O', 'UA9OC', 'RK9O', 'RN9O', 'RU9CD', 'RA9F',
-            'UA3XYZ', 'R1ABC', 'R7ABC', 'R2XY', 'RA1XYZ', 'RN6AB', 'RV3EF', 'RW4GH',
-            'RX2IJ', 'RZ8KL', 'RC5MN', 'RD7OP', 'RO1QR', 'UA9XYZ', 'UB4ABC', 'UI8AB',
-            'RK4W', 'RZ6D', 'W1AW', 'K5ZZ', 'N4XYZ', 'AA7BC', 'G0ABC', 'M0XYZ',
-            'DL1ABC', 'DK5XYZ', 'DJ9ZB', 'JA1ABC', 'JH3XYZ', 'F5ABC', 'EA1XYZ',
-            'SP5ABC', 'SM0XYZ', 'VE3ABC', 'VK2ABC', 'ZL1ABC', 'HB9ABC', 'PY2ABC',
-            'LU1ABC', 'OK1ABC', 'OE3XYZ', 'I2ABC'
-        ],
+        callsigns: [...ECHO_CALLSIGNS_FALLBACK],
         qcodes: [
             'CQ CQ', '73 DE R9OGL', 'QRZ?', 'QTH', 'RST 599', 'GM OM', 'GE OM', 'GA OM',
             'PSE K', 'TNX 73', 'TU 73', 'FB OM', 'QSL PSE', 'QSO', 'QRP', 'QRO',
@@ -705,9 +708,38 @@
         });
     }
 
+    // Подтягиваем реальные позывные из общей базы MorseWave (world-выборка)
+    async function loadEchoCallsignsFromBase() {
+        try {
+            const res = await fetch('api/callsigns.php?count=100&preset=world', {
+                headers: { Accept: 'application/json' },
+                cache: 'no-store'
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            const calls = (Array.isArray(data) ? data : [])
+                .map(item => (typeof item === 'string') ? item : item?.callsign)
+                .map(call => String(call || '').trim().toUpperCase())
+                .filter(call => /^[A-Z0-9]{3,8}$/.test(call));
+            const unique = [...new Set(calls)];
+            if (unique.length < 5) return;
+            echoCategories.callsigns = unique;
+            if (activeCategory === 'callsigns') {
+                if (!isEchoRunning) {
+                    setEchoPhrase(0, false);
+                } else {
+                    currentEchoIndex = currentEchoIndex % unique.length;
+                }
+            }
+        } catch (e) {
+            console.warn('Echo callsigns base load failed, using fallback:', e);
+        }
+    }
+
     // Инициализация первой фразы (БЕЗ автозапуска звука при загрузке страницы!)
     setEchoPhrase(0, false);
     updateModeUI();
+    loadEchoCallsignsFromBase();
 
     // --- Переключение ракурса 3D-платы ---
     const pcbPreviewImg = document.getElementById('pcb-preview-img');

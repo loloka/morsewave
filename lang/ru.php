@@ -1763,7 +1763,7 @@ HTML
     'keyer.echo_mode_audio' => '🎧 Режим Эхо (на слух)',
     'keyer.echo_mode_visual' => '👁 Чтение с экрана',
     'keyer.echo_category_label' => 'Категория:',
-    'keyer.echo_cat_callsigns' => '📻 Позывные (R9OGL, R8OA...)',
+    'keyer.echo_cat_callsigns' => '📻 Позывные из базы MorseWave',
     'keyer.echo_cat_qcodes' => '💬 Q-коды и радиожаргон (73, CQ, 599)',
     'keyer.echo_cat_contest' => '🏆 Контест-номера (5NN 001)',
     'keyer.echo_cat_groups' => '🔤 Сокращения и группы (VVV =, PARIS)',

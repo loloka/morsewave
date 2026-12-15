@@ -1756,7 +1756,7 @@ HTML
     'keyer.echo_mode_audio' => '🎧 Echo Mode (By Ear)',
     'keyer.echo_mode_visual' => '👁 Screen Read',
     'keyer.echo_category_label' => 'Category:',
-    'keyer.echo_cat_callsigns' => '📻 Callsigns (R9OGL, W1AW, DL1...)',
+    'keyer.echo_cat_callsigns' => '📻 Callsigns from MorseWave database',
     'keyer.echo_cat_qcodes' => '💬 Q-Codes & Prosigns (73, CQ, 599)',
     'keyer.echo_cat_contest' => '🏆 Contest Exchanges (5NN 001)',
     'keyer.echo_cat_groups' => '🔤 Abbreviations & Groups (VVV =, PARIS)',

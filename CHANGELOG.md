@@ -6,6 +6,12 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.116.11 — Эхо-тренажёр ключа использует общую базу позывных (2026-12-15)
+
+- **Эхо-тренажёр на `keyer.php` ([assets/js/keyhardware.js](assets/js/keyhardware.js), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - Категория «Позывные» теперь подтягивает 100 реальных позывных из общей базы MorseWave через `api/callsigns.php?count=100&preset=world` вместо фиксированного списка из 52 записей.
+  - При недоступности API/сети автоматически используется прежний встроенный список (fallback), так что тренировка не ломается офлайн.
+
 ## v2.116.10 — Редизайн хаба ключа под прошивку v1.7.4 (2026-12-15)
 
 - **Переоформлен `keyer.php` ([keyer.php](keyer.php), [assets/css/keyhardware.css](assets/css/keyhardware.css), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
