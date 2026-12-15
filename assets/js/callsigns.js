@@ -384,8 +384,8 @@
 
         const isContest = (mode === 'contest');
         if (contestSetupWrap) contestSetupWrap.style.display = isContest ? 'block' : 'none';
-        if (csSprintToggleWrap) csSprintToggleWrap.style.display = isContest ? 'none' : 'block';
-        if (csCountWrapper) csCountWrapper.style.display = isContest ? 'none' : 'inline-flex';
+        if (csSprintToggleWrap) csSprintToggleWrap.style.display = isContest ? 'none' : '';
+        if (csCountWrapper) csCountWrapper.style.display = isContest ? 'none' : 'flex';
 
         const extraWrapper = document.querySelector('.groups-extra-wrapper');
         if (extraWrapper) {

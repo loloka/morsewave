@@ -144,12 +144,21 @@ include __DIR__ . '/includes/header.php';
         </div>
     </div>
 
-    <div class="flex-wrap gap-2 mt-2" style="align-items:center;" id="cs-count-wrapper">
-        <label class="chip"><?= t('cs.per_session') ?>
-            <select id="cs-count" style="background:transparent;border:none;color:var(--text);margin-left:6px;">
+    <!-- Параметры сессии: количество позывных и спринт -->
+    <div class="cs-session-options mt-2" id="cs-count-wrapper">
+        <label class="cs-session-count">
+            <span class="cs-session-option-label"><?= t('cs.per_session') ?></span>
+            <select id="cs-count" class="select-styled">
                 <option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="25">25</option><option value="30">30</option><option value="50" selected>50</option><option value="100">100</option><option value="999">∞</option>
             </select>
         </label>
+        <div class="cs-sprint-option" id="cs-sprint-toggle-wrap">
+            <label class="cs-sprint-toggle" title="<?= htmlspecialchars(t('cs.mode_sprint_desc')) ?>">
+                <input type="checkbox" id="cs-sprint-enabled">
+                <span class="cs-sprint-toggle-track" aria-hidden="true"></span>
+                <span class="cs-sprint-toggle-text"><?= mw_icon('zap', 13) ?> <?= t('cs.mode_sprint_toggle') ?></span>
+            </label>
+        </div>
     </div>
 
     <!-- Дополнительные параметры в Позывных (сворачиваемый спойлер) -->
@@ -269,15 +278,6 @@ include __DIR__ . '/includes/header.php';
                 </div>
             </div>
 
-            <!-- Спринт позывных (адаптивная скорость) — вторичная опция, спрятана в доп. параметры -->
-            <div id="cs-sprint-toggle-wrap" class="subcard mt-2" style="width:100%; padding:10px 14px;">
-                <label class="chip" style="gap:8px; font-weight:600; cursor:pointer;">
-                    <input type="checkbox" id="cs-sprint-enabled"> <?= mw_icon('zap', 14) ?> <?= t('cs.mode_sprint_toggle') ?>
-                </label>
-                <div class="muted mt-1" id="cs-sprint-desc" style="font-size:12px; line-height:1.4;">
-                    <?= t('cs.mode_sprint_desc') ?>
-                </div>
-            </div>
         </div>
     </div>
 

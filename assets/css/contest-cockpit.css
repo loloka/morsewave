@@ -841,6 +841,126 @@
     line-height: 1.4;
 }
 
+/* --- Позывные: компактный ряд параметров сессии --- */
+.cs-session-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+}
+
+.cs-session-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.cs-session-option-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted, #8b9198);
+    white-space: nowrap;
+}
+
+.cs-session-count select.select-styled {
+    height: 34px;
+    padding: 4px 10px;
+    background: var(--surface-2, #1e2226);
+    border: 1px solid var(--border, #262b30);
+    border-radius: var(--radius-sm, 8px);
+    color: var(--text, #eae6df);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: border-color .15s ease;
+}
+
+.cs-session-count select.select-styled:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+.cs-session-count select.select-styled:focus-visible {
+    border-color: var(--accent, #e8a33d);
+}
+
+.cs-sprint-option {
+    display: inline-flex;
+    align-items: center;
+}
+
+.cs-sprint-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted, #8b9198);
+    cursor: pointer;
+    user-select: none;
+    transition: color .15s ease;
+}
+
+.cs-sprint-toggle:hover {
+    color: var(--text, #eae6df);
+}
+
+.cs-sprint-toggle input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cs-sprint-toggle-track {
+    position: relative;
+    flex-shrink: 0;
+    width: 30px;
+    height: 18px;
+    border-radius: 999px;
+    background: var(--surface-2, #1e2226);
+    border: 1px solid var(--border, #262b30);
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.cs-sprint-toggle-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--text-muted, #8b9198);
+    transition: transform .15s ease, background .15s ease;
+}
+
+.cs-sprint-toggle input:checked + .cs-sprint-toggle-track {
+    background: rgba(79, 216, 196, 0.16);
+    border-color: var(--signal-dim, #245952);
+}
+
+.cs-sprint-toggle input:checked + .cs-sprint-toggle-track::after {
+    transform: translateX(12px);
+    background: var(--signal, #4fd8c4);
+}
+
+.cs-sprint-toggle input:focus-visible + .cs-sprint-toggle-track {
+    outline: 2px solid var(--signal, #4fd8c4);
+    outline-offset: 2px;
+}
+
+.cs-sprint-toggle-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.cs-sprint-toggle input:checked ~ .cs-sprint-toggle-text {
+    color: var(--text, #eae6df);
+}
+
 
 
 

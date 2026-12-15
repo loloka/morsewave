@@ -516,7 +516,7 @@ return [
     'cs.mode_title' => 'Mode:',
     'cs.mode_standard' => 'Callsign Training',
     'cs.mode_contest' => 'Contest Simulator (contest mode)',
-    'cs.mode_sprint_toggle' => 'Callsign Sprint (adaptive speed)',
+    'cs.mode_sprint_toggle' => 'Callsign Sprint',
     'cs.mode_sprint_desc' => 'Adaptive speed: correct copy speeds up by +1 WPM, mistake slows down by -1 WPM. Calculates sprint score and plots speed graph.',
     'cs.preset_ru' => '🇷🇺 Russia Only',
     'cs.preset_ru_asia' => '🇷🇺 🇰🇿 🇺🇿 Russia + Central Asia',
