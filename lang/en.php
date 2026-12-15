@@ -1656,7 +1656,7 @@ HTML
     'invaders.manual_combo_heading' => 'Combo Multiplier & Glitch Penalty',
     'invaders.manual_combo_text' => 'Each consecutive hit yields <code>15 + (min(combo, 20) × 5)</code> points (doubled on Crit). The combo bonus grows up to 20 consecutive hits, then stays at the cap. Sending a character absent from the airspace resets combo to 0x and triggers a CRT glitch.',
     'invaders.manual_xp_heading' => 'Score to XP Conversion',
-    'invaders.manual_xp_text' => 'At mission debriefing, final score converts to profile XP via <code>Score / 12</code> (rounded to integer), capped at <b>800 XP</b> per run. Anti-farming rules ensure fair progression in the global leaderboard.',
+    'invaders.manual_xp_text' => 'At mission debriefing, final score converts to profile XP: up to 800 XP via <code>Score / 12</code>, then <code>800 + (Score − 9600) / 48</code>, capped at <b>1500 XP</b> per run. Anti-farming rules ensure fair progression in the global leaderboard.',
     'invaders.manual_hardware_heading' => 'MorseWave Pro Hardware Advantage',
     'invaders.manual_hardware_text' => 'The physical USB keyer with open firmware latches dits and dahs on Arduino microsecond hardware timers (Single-Paddle / Iambic B), offering unbeatable speed and rhythm accuracy.',
     'invaders.manual_el_dit' => 'Dit (.)',

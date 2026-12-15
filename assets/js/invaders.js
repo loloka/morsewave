@@ -180,10 +180,25 @@
 
 
     // Баланс «Вторжения-2»: комбо перестаёт разгоняться после 20 подряд,
-    // а XP за один забег ограничен, чтобы длинный чистый забег не давал
-    // тысячи опыта за раз (см. CHANGELOG v2.116.14).
+    // а XP после 800 мягко снижает темп (1 XP за 48 очков вместо 12) с
+    // абсолютным потолком 1500 XP за забег — сильный игрок получает награду
+    // за длинный чистый забег, но без 4000+ XP за 10 волн.
     const INVADERS_COMBO_CAP = 20;
-    const INVADERS_MAX_XP_PER_RUN = 800;
+    const INVADERS_XP_SOFT_CAP = 800;
+    const INVADERS_XP_SOFT_SCORE = INVADERS_XP_SOFT_CAP * 12; // 9600 очков
+    const INVADERS_XP_AFTER_DIVISOR = 48;
+    const INVADERS_MAX_XP_PER_RUN = 1500;
+
+    function invadersScoreToXp(score) {
+        const s = Math.max(0, Number(score) || 0);
+        let xp;
+        if (s <= INVADERS_XP_SOFT_SCORE) {
+            xp = Math.round(s / 12);
+        } else {
+            xp = INVADERS_XP_SOFT_CAP + Math.round((s - INVADERS_XP_SOFT_SCORE) / INVADERS_XP_AFTER_DIVISOR);
+        }
+        return Math.min(INVADERS_MAX_XP_PER_RUN, Math.max(1, xp));
+    }
 
     /* =========================================================
      * 2. ШИНА ВВОДА КЛЮЧА И ДЕКОДЕР РИТМА (1:3:1 CRIT CHECK)
@@ -1205,10 +1220,7 @@
             },
             onGameOver: ({ score, wave, crits, kills, bestCombo, dur, err, acc }) => {
                 // Расчёт XP по строгому правилу CLAUDE.md (целое число Math.round, анти-фарм)
-                const earnedXp = Math.min(
-                    INVADERS_MAX_XP_PER_RUN,
-                    Math.max(1, Math.round(score / 12))
-                );
+                const earnedXp = invadersScoreToXp(score);
                 if (typeof Progress !== 'undefined') {
                     const currentWpm = parseInt(wpmSlider ? wpmSlider.value : 18, 10) || 18;
                     Progress.addXp(earnedXp);
