@@ -9,7 +9,7 @@ function hardware_kit_catalog(): array {
     return [
         'board' => [
             'price' => 1000,
-            'stock' => 4,
+            'stock' => 6,
         ],
         'kit' => [
             'price' => 3000,

@@ -1183,7 +1183,7 @@
     const orderForm = document.getElementById('pcb-order-form');
     if (orderForm) {
         const ORDER_PRICES = { board: 1000, kit: 3000 };
-        const ORDER_STOCK = { board: 4, kit: 0 };
+        const ORDER_STOCK = { board: 6, kit: 0 };
         const quantityEl = document.getElementById('order-quantity');
         const totalEl = document.getElementById('order-total');
         const callsignInput = document.getElementById('order-callsign');

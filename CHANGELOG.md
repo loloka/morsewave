@@ -6,6 +6,10 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.121.1 — Остаток голых плат: 6 шт. (2026-12-16)
+
+- **Наличие ([keyer.php](keyer.php), [donate.php](donate.php), [assets/js/keyhardware.js](assets/js/keyhardware.js), [includes/hardware_orders.php](includes/hardware_orders.php), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**: остаток голых плат возвращён к **6 шт.**; наборы деталей по-прежнему временно отсутствуют.
+
 ## v2.121.0 — Наличие плат: 4 голые платы, наборы деталей временно разобрали (2026-12-16)
 
 - **Заказ плат и наборов ([keyer.php](keyer.php), [donate.php](donate.php), [assets/js/keyhardware.js](assets/js/keyhardware.js), [assets/js/donate.js](assets/js/donate.js), [assets/css/keyhardware.css](assets/css/keyhardware.css), [includes/hardware_orders.php](includes/hardware_orders.php), [api/hardware_order.php](api/hardware_order.php), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
