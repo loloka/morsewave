@@ -6,6 +6,19 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.119.0 — Расширенная база «Слова дня», «Фразы дня» и сокращений (2026-12-16)
+
+- **«Слово дня» и «Фраза дня» ([daily.php](daily.php), [assets/js/daily-puzzle.js](assets/js/daily-puzzle.js), [assets/js/daily-words-en.js](assets/js/daily-words-en.js), [assets/js/daily-words-ru.js](assets/js/daily-words-ru.js), [assets/js/daily-phrases.js](assets/js/daily-phrases.js), [assets/js/daily-guesses-en.js](assets/js/daily-guesses-en.js), [assets/js/daily-guesses-ru.js](assets/js/daily-guesses-ru.js))**:
+  - EN-пул слов расширен до 1000, RU — до 890; фразы дня — по 250 на язык.
+  - Введена эпоха V2 с выпуска #11 (2026-12-17): для старых выпусков заморожены V1-массивы и прежние формулы выбора, поэтому архив и прошлые результаты не меняются.
+  - Добавлены отдельные словари допустимых догадок EN/RU (шире пула ответов); `ААААА` и неизвестные слова больше не принимаются, показывается подсказка через `t()`.
+- **«Реальные слова» ([groups.php](groups.php), [assets/js/groups.js](assets/js/groups.js), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - Можно задать свой позывной и имя для подстановки в радиообменные фразы; сохраняются в `localStorage`.
+  - Добавлен режим «Свой список» (по одному слову/фразе на строку) с проверкой поддерживаемых символов Морзе; тренировка на своём списке не начисляет XP.
+- **Сокращения ([assets/js/abbreviations.js](assets/js/abbreviations.js), [groups.php](groups.php), [assets/js/groups.js](assets/js/groups.js), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - Список расширен с 35 до 70 радиолюбительских сокращений и Q-кодов с переводами RU/EN.
+  - В «Сокращениях» добавлен подрежим «Угадай смысл»: 4 варианта значения на слух, с перемешиванием и защитой от одинаковых значений.
+
 ## v2.118.0 — MorseWave Pro v1.8.0: полноэкранная настройка OLED (2026-12-15)
 
 - **Прошивка ключа ([hardware/cw-keyer/keyer_breadboard.ino](hardware/cw-keyer/keyer_breadboard.ino), [hardware/cw-keyer/CHANGELOG.md](hardware/cw-keyer/CHANGELOG.md))**:

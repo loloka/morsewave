@@ -699,10 +699,29 @@ include __DIR__ . '/includes/header.php';
             <div class="chip active" data-wset="words"><?= t('groups.wset_words') ?></div>
             <div class="chip" data-wset="phrases"><?= t('groups.wset_phrases') ?></div>
             <div class="chip" data-wset="mixed"><?= t('groups.wset_mixed') ?></div>
+            <div class="chip" data-wset="custom"><?= t('groups.wset_custom') ?></div>
         </div>
         <div class="muted mt-1" style="font-size:12px;" id="words-set-hint">
             <?= t('groups.wset_hint_words') ?>
         </div>
+    </div>
+
+    <div class="mt-3">
+        <div class="grid grid-2" style="gap:10px;">
+            <label class="muted" style="font-size:12px;"><?= t('groups.words_custom_callsign') ?>
+                <input type="text" id="words-custom-callsign" class="answer-input mt-1" maxlength="12" autocomplete="off" placeholder="<?= htmlspecialchars(t('groups.words_custom_callsign_ph')) ?>">
+            </label>
+            <label class="muted" style="font-size:12px;"><?= t('groups.words_custom_name') ?>
+                <input type="text" id="words-custom-name" class="answer-input mt-1" maxlength="16" autocomplete="off" placeholder="<?= htmlspecialchars(t('groups.words_custom_name_ph')) ?>">
+            </label>
+        </div>
+    </div>
+
+    <div class="mt-3" id="words-custom-box" style="display:none;">
+        <label class="muted" style="font-size:12px; display:block;"><?= t('groups.words_custom_list') ?>
+            <textarea id="words-custom-list" class="answer-input mt-1" rows="4" style="width:100%; resize:vertical;" placeholder="<?= htmlspecialchars(t('groups.words_custom_list_ph')) ?>"></textarea>
+        </label>
+        <div class="muted mt-1" style="font-size:12px;" id="words-custom-status"><?= t('groups.words_custom_hint') ?></div>
     </div>
 
     <div class="flex-wrap gap-2 mt-3" style="align-items:center;">
@@ -772,6 +791,7 @@ include __DIR__ . '/includes/header.php';
             <div class="chip active" data-wset="words"><?= t('groups.wset_words') ?></div>
             <div class="chip" data-wset="phrases"><?= t('groups.wset_phrases') ?></div>
             <div class="chip" data-wset="mixed"><?= t('groups.wset_mixed') ?></div>
+            <div class="chip" data-wset="custom"><?= t('groups.wset_custom') ?></div>
         </div>
         <div class="muted mt-1" style="font-size:12px;" id="words-result-set-hint">
             <?= t('groups.wset_hint_words') ?>
@@ -817,6 +837,11 @@ include __DIR__ . '/includes/header.php';
             <div class="muted mono"><?= t('groups.abbrev_streak') ?> <b id="abbrev-streak">0</b> · <?= t('groups.abbrev_correct') ?> <b id="abbrev-correct">0</b> <?= t('groups.abbrev_of') ?> <b id="abbrev-total">0</b></div>
         </div>
 
+        <div class="chip-row mt-2" id="abbrev-mode-chips">
+            <div class="chip active" data-abbrev-mode="codes"><?= t('groups.abbrev_mode_codes') ?></div>
+            <div class="chip" data-abbrev-mode="meanings"><?= t('groups.abbrev_mode_meanings') ?></div>
+        </div>
+
         <!-- Системные сообщения (например, "Остановлено") — короткие и
              разовые, для них старого поведения (появилось/исчезло) хватает. -->
         <div class="feedback mt-2" id="abbrev-feedback"></div>
@@ -829,6 +854,7 @@ include __DIR__ . '/includes/header.php';
         <div class="mt-2" id="abbrev-history"></div>
 
         <div class="tile-grid mt-2" id="abbrev-grid"></div>
+        <div class="grid grid-2 mt-2" id="abbrev-meaning-grid" style="display:none;"></div>
 
         <button class="btn btn-sm mt-3" id="abbrev-reference-toggle"><?= t('groups.abbrev_reference_toggle') ?></button>
         <div id="abbrev-reference" class="mt-2" style="display:none;"></div>

@@ -3676,6 +3676,11 @@
     wireSignalVisibilityToggle(document.getElementById('abbrev-signal-toggle'), document.getElementById('abbrev-signal'));
     const abbrevFeedback = document.getElementById('abbrev-feedback');
     const abbrevHistory = document.getElementById('abbrev-history');
+    const abbrevModeChips = document.getElementById('abbrev-mode-chips');
+    const abbrevMeaningGrid = document.getElementById('abbrev-meaning-grid');
+    const ABBREV_MODES = ['codes', 'meanings'];
+    let abbrevQuizMode = localStorage.getItem('morse_abbrev_mode') || 'codes';
+    if (!ABBREV_MODES.includes(abbrevQuizMode)) abbrevQuizMode = 'codes';
     const ABBREV_HISTORY_MAX = 6; // больше — уже скорее простыня, чем подсказка
     const abbrevStreakEl = document.getElementById('abbrev-streak');
     const abbrevCorrectEl = document.getElementById('abbrev-correct');
@@ -3686,6 +3691,7 @@
     let abbrevGridBuilt = false;
     let abbrevTarget = null;
     let abbrevBusy = false;
+    let abbrevRoundLocked = false;
     let abbrevRunning = false;
     let abbrevStreak = 0;
     let abbrevCorrect = 0;
@@ -3708,6 +3714,50 @@
         });
     }
 
+    function setAbbrevQuizMode(mode) {
+        if (!ABBREV_MODES.includes(mode)) return;
+        abbrevQuizMode = mode;
+        try { localStorage.setItem('morse_abbrev_mode', mode); } catch (_) {}
+        if (abbrevModeChips) {
+            abbrevModeChips.querySelectorAll('.chip').forEach((chip) => {
+                chip.classList.toggle('active', chip.dataset.abbrevMode === mode);
+            });
+        }
+        if (!abbrevRunning) {
+            if (abbrevGrid) abbrevGrid.style.display = mode === 'codes' ? '' : 'none';
+            if (abbrevMeaningGrid) abbrevMeaningGrid.style.display = mode === 'meanings' ? '' : 'none';
+            if (abbrevMeaningGrid) abbrevMeaningGrid.innerHTML = '';
+        }
+    }
+
+    function renderAbbrevMeaningOptions(target, mySession) {
+        if (!abbrevMeaningGrid) return;
+        const seen = new Set([target.meaning]);
+        const options = [target];
+        const shuffled = ABBREVIATIONS.slice().sort(() => Math.random() - 0.5);
+        for (const item of shuffled) {
+            if (seen.has(item.meaning)) continue;
+            seen.add(item.meaning);
+            options.push(item);
+            if (options.length >= 4) break;
+        }
+        options.sort(() => Math.random() - 0.5);
+        abbrevMeaningGrid.innerHTML = '';
+        options.forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn';
+            btn.style.cssText = 'text-align:left; white-space:normal; padding:10px 12px; font-size:13px;';
+            btn.textContent = item.meaning;
+            btn.dataset.code = item.code;
+            btn.addEventListener('click', () => {
+                if (mySession !== abbrevSessionId) return;
+                handleAbbrevAnswer(item, btn);
+            });
+            abbrevMeaningGrid.appendChild(btn);
+        });
+    }
+
     let abbrevDbXpEarned = 0;
     let abbrevStartTime = 0;
     let abbrevHistoryArr = [];
@@ -3722,6 +3772,7 @@
         abbrevSessionId++;
         abbrevRunning = false;
         abbrevBusy = false;
+        abbrevRoundLocked = false;
         abbrevTarget = null;
         clearTimeout(abbrevNextTimer);
         
@@ -3743,6 +3794,7 @@
         if (abbrevAudio) { abbrevAudio.stop(); abbrevAudio = null; }
         abbrevSignalLine.clear();
         abbrevLamp.off();
+        if (abbrevMeaningGrid) abbrevMeaningGrid.innerHTML = '';
     }
     
     window.addEventListener('beforeunload', haltAbbrev);
@@ -3753,8 +3805,12 @@
         const mySession = abbrevSessionId;
         abbrevTarget = ABBREVIATIONS[Math.floor(Math.random() * ABBREVIATIONS.length)];
         abbrevBusy = true;
+        abbrevRoundLocked = false;
         abbrevFeedback.className = 'feedback';
         abbrevSignalLine.clear();
+        if (abbrevQuizMode === 'meanings') {
+            renderAbbrevMeaningOptions(abbrevTarget, mySession);
+        }
         try {
             abbrevAudio = new MorseAudio({ wpm: parseInt(abbrevWpmSlider.value, 10) });
             await abbrevAudio.play(abbrevTarget.code, {
@@ -3790,7 +3846,8 @@
     }
 
     function handleAbbrevAnswer(item, tile) {
-        if (abbrevBusy || !abbrevTarget || !abbrevRunning) return;
+        if (abbrevBusy || abbrevRoundLocked || !abbrevTarget || !abbrevRunning) return;
+        abbrevRoundLocked = true;
         const isCorrect = item.code === abbrevTarget.code;
         tile.classList.add(isCorrect ? 'correct' : 'wrong');
         setTimeout(() => tile.classList.remove('correct', 'wrong'), 600);
@@ -3807,7 +3864,8 @@
             abbrevHistoryArr.push({ e: abbrevTarget.code, t: item.code, xp: 5 });
         } else {
             abbrevStreak = 0;
-            pushAbbrevHistory(false, t('js.groups.abbrev_wrong', { '{code}': abbrevTarget.code, '{meaning}': abbrevTarget.meaning, '{got}': item.code }));
+            const gotText = abbrevQuizMode === 'meanings' ? item.meaning : item.code;
+            pushAbbrevHistory(false, t('js.groups.abbrev_wrong', { '{code}': abbrevTarget.code, '{meaning}': abbrevTarget.meaning, '{got}': gotText }));
             abbrevHistoryArr.push({ e: abbrevTarget.code, t: item.code, xp: 0 });
         }
 
@@ -3832,6 +3890,16 @@
         updateAbbrevCpmHint();
     });
     updateAbbrevCpmHint();
+    if (abbrevModeChips) {
+        abbrevModeChips.querySelectorAll('.chip').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                if (abbrevRunning) return;
+                setAbbrevQuizMode(chip.dataset.abbrevMode);
+            });
+        });
+    }
+    setAbbrevQuizMode(abbrevQuizMode);
+
     abbrevStartBtn.addEventListener('click', () => {
         if (abbrevRunning) return;
         haltAbbrev(); // добить хвосты предыдущего запуска, если они ещё живы
@@ -3846,6 +3914,8 @@
         abbrevTotalEl.textContent = '0';
         abbrevStartBtn.style.display = 'none';
         abbrevStopBtn.style.display = 'inline-flex';
+        if (abbrevGrid) abbrevGrid.style.display = abbrevQuizMode === 'codes' ? '' : 'none';
+        if (abbrevMeaningGrid) abbrevMeaningGrid.style.display = abbrevQuizMode === 'meanings' ? '' : 'none';
         // На телефоне кнопка "Начать тренировку" стоит ниже настроек — без
         // скролла счётчик серии/точности оставался за кадром, и первый
         // ответ было не с чем сверить на глаз. scroll-margin-top на
@@ -3859,6 +3929,7 @@
         abbrevFeedback.className = 'feedback show';
         abbrevStartBtn.style.display = 'inline-flex';
         abbrevStopBtn.style.display = 'none';
+        if (abbrevMeaningGrid) abbrevMeaningGrid.innerHTML = '';
     });
 
     referenceToggle.addEventListener('click', () => {
@@ -3911,7 +3982,101 @@
         words: t('groups.wset_hint_words'),
         phrases: t('js.groups.words_hint_phrases'),
         mixed: t('js.groups.words_hint_mixed'),
+        custom: t('groups.wset_hint_custom'),
     };
+    const WORDS_SETS = ['words', 'phrases', 'mixed', 'custom'];
+    const wordsCustomBox = document.getElementById('words-custom-box');
+    const wordsCustomCallsignInput = document.getElementById('words-custom-callsign');
+    const wordsCustomNameInput = document.getElementById('words-custom-name');
+    const wordsCustomListInput = document.getElementById('words-custom-list');
+    const wordsCustomStatus = document.getElementById('words-custom-status');
+    const CUSTOM_WORDS_CALLSIGN_KEY = 'morse_words_custom_callsign';
+    const CUSTOM_WORDS_NAME_KEY = 'morse_words_custom_name';
+    const CUSTOM_WORDS_LIST_KEY = 'morse_words_custom_list';
+    const RADIO_CALLSIGNS_RE = /\b(?:R9OGL|W6NYC|UA3ABC|DL5XYZ|W1AW|JA1QRP|EA5TT)\b/g;
+    const RADIO_NAMES_RE = /\b(?:ALEX|HANS|JOHN)\b/g;
+
+    try {
+        if (wordsCustomCallsignInput) wordsCustomCallsignInput.value = localStorage.getItem(CUSTOM_WORDS_CALLSIGN_KEY) || '';
+        if (wordsCustomNameInput) wordsCustomNameInput.value = localStorage.getItem(CUSTOM_WORDS_NAME_KEY) || '';
+        if (wordsCustomListInput) wordsCustomListInput.value = localStorage.getItem(CUSTOM_WORDS_LIST_KEY) || '';
+    } catch (_) {}
+
+    function saveCustomWordsFields() {
+        try {
+            if (wordsCustomCallsignInput) localStorage.setItem(CUSTOM_WORDS_CALLSIGN_KEY, wordsCustomCallsignInput.value || '');
+            if (wordsCustomNameInput) localStorage.setItem(CUSTOM_WORDS_NAME_KEY, wordsCustomNameInput.value || '');
+            if (wordsCustomListInput) localStorage.setItem(CUSTOM_WORDS_LIST_KEY, wordsCustomListInput.value || '');
+        } catch (_) {}
+    }
+
+    function isMorseSupportedChar(ch) {
+        if (ch === ' ') return true;
+        if (typeof MORSE_CODE !== 'undefined' && ch in MORSE_CODE) return true;
+        return typeof CYRILLIC_CODE !== 'undefined' && ch in CYRILLIC_CODE;
+    }
+
+    function isSupportedMorseText(text) {
+        const normalized = normalizeText(text);
+        if (!normalized) return false;
+        for (const ch of normalized) {
+            if (!isMorseSupportedChar(ch)) return false;
+        }
+        return true;
+    }
+
+    function parseCustomWords() {
+        const raw = wordsCustomListInput ? wordsCustomListInput.value : '';
+        const lines = raw.split(/\r?\n|;/).map((line) => normalizeText(line)).filter(Boolean);
+        const items = [];
+        const seen = new Set();
+        let invalid = 0;
+        lines.forEach((line) => {
+            if (!isSupportedMorseText(line)) {
+                invalid++;
+                return;
+            }
+            if (seen.has(line)) return;
+            seen.add(line);
+            items.push(line);
+        });
+        return { items, invalid };
+    }
+
+    function updateCustomWordsStatus() {
+        if (!wordsCustomStatus) return;
+        const { items, invalid } = parseCustomWords();
+        let text = items.length
+            ? t('groups.words_custom_count', { '{n}': items.length })
+            : t('groups.words_custom_hint');
+        if (invalid > 0) {
+            text += ' ' + t('groups.words_custom_invalid', { '{n}': invalid });
+        }
+        wordsCustomStatus.textContent = text;
+    }
+
+    function getCustomCallsign() {
+        const value = wordsCustomCallsignInput ? wordsCustomCallsignInput.value : '';
+        return normalizeText(value).replace(/\s+/g, '');
+    }
+
+    function getCustomName() {
+        return normalizeText(wordsCustomNameInput ? wordsCustomNameInput.value : '');
+    }
+
+    function personalizeRadioText(text, callsign, name) {
+        let result = String(text || '');
+        if (callsign) result = result.replace(RADIO_CALLSIGNS_RE, callsign);
+        if (name) result = result.replace(RADIO_NAMES_RE, name);
+        return result;
+    }
+
+    function getPersonalizedRadioPhrases() {
+        const callsign = getCustomCallsign();
+        const name = getCustomName();
+        if (!callsign && !name) return RADIO_PHRASES;
+        return RADIO_PHRASES.map((phrase) => personalizeRadioText(phrase, callsign, name));
+    }
 
     // Ставка XP за верно принятый символ. Ниже, чем в «Группах» (там 2.0
     // при полном наборе): осмысленный текст предсказуем — недослышанную
@@ -3931,7 +4096,7 @@
     }
 
     let wordsSet = localStorage.getItem('morse_words_set') || 'words';
-    if (!['words', 'phrases', 'mixed'].includes(wordsSet)) wordsSet = 'words';
+    if (!WORDS_SETS.includes(wordsSet)) wordsSet = 'words';
 
     let wordsSession = null;
     let wordsAudio = null;
@@ -3949,7 +4114,7 @@
     const wordsResultSetHint = document.getElementById('words-result-set-hint');
 
     function setWordsMode(newSet) {
-        if (!['words', 'phrases', 'mixed'].includes(newSet)) return;
+        if (!WORDS_SETS.includes(newSet)) return;
         wordsSet = newSet;
         try { localStorage.setItem('morse_words_set', wordsSet); } catch (e) {}
         document.querySelectorAll('#words-set-chips .chip, #words-result-set-chips .chip').forEach(c => {
@@ -3957,13 +4122,15 @@
         });
         if (wordsSetHint) wordsSetHint.textContent = WORDS_SET_HINTS[wordsSet] || '';
         if (wordsResultSetHint) wordsResultSetHint.textContent = WORDS_SET_HINTS[wordsSet] || '';
+        if (wordsCustomBox) wordsCustomBox.style.display = wordsSet === 'custom' ? 'block' : 'none';
+        updateCustomWordsStatus();
         updateWordsCpmHint();
     }
 
     const wordsFwCpm = document.getElementById('words-farnsworth-cpm');
 
     function updateWordsCpmHint() {
-        const type = wordsSet === 'phrases' || wordsSet === 'mixed' ? 'mixed' : 'letters';
+        const type = wordsSet === 'phrases' || wordsSet === 'mixed' || wordsSet === 'custom' ? 'mixed' : 'letters';
         const mainWpm = wordsWpmSlider ? wordsWpmSlider.value : 12;
         if (wordsWpmCpm && wordsWpmSlider && typeof cpmHintText === 'function') {
             wordsWpmCpm.textContent = cpmHintText(mainWpm, type);
@@ -3983,6 +4150,15 @@
         });
     });
 
+    [wordsCustomCallsignInput, wordsCustomNameInput, wordsCustomListInput].forEach((input) => {
+        if (!input) return;
+        input.addEventListener('input', () => {
+            saveCustomWordsFields();
+            updateCustomWordsStatus();
+        });
+    });
+    updateCustomWordsStatus();
+
     wordsWpmSlider.addEventListener('input', () => {
         wordsWpmValue.textContent = wordsWpmSlider.value;
         updateWordsCpmHint();
@@ -3998,8 +4174,10 @@
     updateWordsCpmHint();
 
     function wordsPool() {
-        if (wordsSet === 'phrases') return RADIO_PHRASES;
-        if (wordsSet === 'mixed') return COMMON_WORDS.concat(RADIO_PHRASES);
+        if (wordsSet === 'custom') return parseCustomWords().items;
+        const phrases = getPersonalizedRadioPhrases();
+        if (wordsSet === 'phrases') return phrases;
+        if (wordsSet === 'mixed') return COMMON_WORDS.concat(phrases);
         return COMMON_WORDS;
     }
 
@@ -4076,6 +4254,11 @@
     function startWordsSession() {
         abortWordsSession();
         const pool = wordsPool();
+        if (!pool.length) {
+            updateCustomWordsStatus();
+            if (wordsCustomStatus) wordsCustomStatus.textContent = t('groups.words_custom_empty');
+            return;
+        }
         const count = parseInt(document.getElementById('words-count').value, 10);
         const wpm = parseInt(wordsWpmSlider.value, 10);
         const farnsworth = wordsFwEnabled.checked ? parseInt(wordsFwSlider.value, 10) : null;
@@ -4127,8 +4310,11 @@
 
         // XP — сразу за каждое слово, чтобы не терялось при досрочном
         // выходе, но только если слово принято не хуже порога.
+        // Свой список — тренировочный: XP и счётчик слов не начисляются,
+        // иначе пользовательский банк можно было бы фармить бесконечно.
+        const isCustomWords = wordsSet === 'custom';
         const rate = isPhrase(expected) ? PHRASES_XP_RATE : WORDS_XP_RATE;
-        const xpGain = accuracy >= WORDS_MIN_ACCURACY ? Math.round(correct * rate) : 0;
+        const xpGain = (!isCustomWords && accuracy >= WORDS_MIN_ACCURACY) ? Math.round(correct * rate) : 0;
         wordsSession.xpEarned += xpGain;
         if (xpGain > 0) {
             wordsSession.dbXpEarned += xpGain;
@@ -4141,7 +4327,7 @@
             xp: xpGain
         });
         
-        Progress.incrementStat('wordsCompleted', 1);
+        if (!isCustomWords) Progress.incrementStat('wordsCompleted', 1);
 
         if (correct === scorable && typed.length === expected.length) {
             wordsSession.fullyCorrect++;

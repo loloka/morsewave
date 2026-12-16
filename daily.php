@@ -183,7 +183,7 @@ require __DIR__ . '/includes/header.php';
 <div class="daily-toast" id="daily-toast" role="status" aria-live="polite"></div>
 
 <?php
-$extraScripts = ['daily-words-en.js', 'daily-words-ru.js', 'daily-phrases.js'];
+$extraScripts = ['daily-words-en.js', 'daily-words-ru.js', 'daily-guesses-en.js', 'daily-guesses-ru.js', 'daily-phrases.js'];
 $pageScript = 'daily-puzzle.js';
 require __DIR__ . '/includes/footer.php';
 ?>

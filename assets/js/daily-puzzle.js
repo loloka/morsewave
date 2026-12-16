@@ -5,6 +5,11 @@
     const EPOCH_STR = '2026-12-07';
     const EPOCH_UTC = Date.UTC(2026, 11, 7);
     const DAY_MS = 86400000;
+    // Эпоха V2 (расширенные пулы) начинается с выпуска #11 (2026-12-17).
+    // Для более старых выпусков используются неизменные V1-массивы и те же
+    // формулы выбора, поэтому архив и прошлые результаты не меняются.
+    const WORD_V2_START_PUZZLE = 11;
+    const PHRASE_V2_START_PUZZLE = 11;
 
     function parseUtcDate(input) {
         if (input instanceof Date) return input;
@@ -48,21 +53,43 @@
 
     window.DailyPuzzleDate = { EPOCH_STR, getTodayInfo, getDateForPuzzle, getPuzzleNum };
 
-    // 2. Выбор слова и фразы (coprime stride)
+    // 2. Выбор слова и фразы (coprime stride) с сохранением V1 для архива
     function getWord(lang, puzzleNum) {
         const isRu = lang === 'ru';
-        const list = isRu ? (window.DAILY_WORDS_RU || []) : (window.DAILY_WORDS_EN || []);
+        const n = Math.max(1, Number(puzzleNum) || 1);
+        const legacyLimit = isRu ? 250 : 280;
+        let list;
+        if (n >= WORD_V2_START_PUZZLE) {
+            list = isRu ? (window.DAILY_WORDS_RU_V2 || []) : (window.DAILY_WORDS_EN_V2 || []);
+        }
+        if (!Array.isArray(list) || !list.length) {
+            const legacy = isRu ? (window.DAILY_WORDS_RU_V1 || []) : (window.DAILY_WORDS_EN_V1 || []);
+            const fallback = isRu ? (window.DAILY_WORDS_RU || []) : (window.DAILY_WORDS_EN || []);
+            list = (Array.isArray(legacy) && legacy.length ? legacy : fallback).slice(0, legacyLimit);
+        }
         if (!list.length) return '';
         const stride = isRu ? 131 : 137;
-        const idx = ((Math.max(1, puzzleNum) - 1) * stride) % list.length;
+        const idx = ((n - 1) * stride) % list.length;
         return String(list[idx]).toUpperCase();
     }
 
     function getPhrase(lang, puzzleNum) {
-        const phrasesByLang = window.DAILY_PHRASES || {};
-        const list = phrasesByLang[lang] || phrasesByLang.en || [];
+        const n = Math.max(1, Number(puzzleNum) || 1);
+        let list = [];
+        const v2 = window.DAILY_PHRASES_V2 || {};
+        const v1 = window.DAILY_PHRASES_V1 || {};
+        if (n >= PHRASE_V2_START_PUZZLE) {
+            list = v2[lang] || v2.en || [];
+        }
+        if (!Array.isArray(list) || !list.length) {
+            list = v1[lang] || v1.en || [];
+        }
+        if ((!Array.isArray(list) || !list.length) && window.DAILY_PHRASES) {
+            const fallback = window.DAILY_PHRASES[lang] || window.DAILY_PHRASES.en || [];
+            list = fallback.slice(0, 100);
+        }
         if (!list.length) return null;
-        const idx = ((Math.max(1, puzzleNum) - 1) * 17) % list.length;
+        const idx = ((n - 1) * 17) % list.length;
         return list[idx];
     }
 
@@ -410,6 +437,24 @@
         updateDitSubmitBtn();
     }
 
+    let guessDictCache = null;
+    let guessDictCacheLang = null;
+
+    function getGuessDictionary(lang) {
+        if (guessDictCache && guessDictCacheLang === lang) return guessDictCache;
+        const isRu = lang === 'ru';
+        const answerPools = [
+            ...(isRu ? (window.DAILY_WORDS_RU_V1 || []) : (window.DAILY_WORDS_EN_V1 || [])),
+            ...(isRu ? (window.DAILY_WORDS_RU_V2 || []) : (window.DAILY_WORDS_EN_V2 || [])),
+            ...(isRu ? (window.DAILY_WORDS_RU || []) : (window.DAILY_WORDS_EN || [])),
+        ];
+        const extra = isRu ? (window.DAILY_GUESSES_RU || []) : (window.DAILY_GUESSES_EN || []);
+        const all = answerPools.concat(Array.isArray(extra) ? extra : []);
+        guessDictCache = new Set(all.map((word) => String(word || '').toUpperCase().trim()).filter(Boolean));
+        guessDictCacheLang = lang;
+        return guessDictCache;
+    }
+
     function ditSubmitGuess() {
         if (ditState.solved || ditState.gaveUp) return;
         const guess = ditState.currentInput.toUpperCase();
@@ -419,6 +464,11 @@
         }
         if (!(VALID_WORD_RE[state.lang] || VALID_WORD_RE.en).test(guess)) {
             setDitFeedback(t('daily.dit_bad_chars'), true);
+            return;
+        }
+        const guessDict = getGuessDictionary(state.lang);
+        if (guessDict.size && !guessDict.has(guess)) {
+            setDitFeedback(t('daily.dit_unknown_word'), true);
             return;
         }
         ditState.guesses.push(guess);
