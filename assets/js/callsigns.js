@@ -1115,12 +1115,12 @@
         }
         let details = [];
         if (typeof Progress !== 'undefined' && typeof Progress.getCallsignWeakLetterDetails === 'function') {
-            // Для показа в результате достаточно даже одного наблюдения: иначе
-            // редкая буква с ошибкой не попадёт в отчёт, хотя адаптивный подбор
-            // всё равно ждёт CALLSIGN_MIN_OBS попыток.
-            details = Progress.getCallsignWeakLetterDetails(5, 1, 0.06);
+            // В отчёте показываем только буквы с ошибками: медленные ответы
+            // продолжают копиться в статистике и влиять на адаптивный подбор,
+            // но в результат не выводятся.
+            details = Progress.getCallsignWeakLetterDetails(5, 1, 0).filter((d) => (Number(d.err) || 0) >= 0.01);
         } else if (typeof Progress !== 'undefined' && typeof Progress.getCallsignWeakLetters === 'function') {
-            details = Progress.getCallsignWeakLetters(5).map(ch => ({ ch, err: 0, slow: 0 }));
+            details = Progress.getCallsignWeakLetters(5).map(ch => ({ ch, err: 0.2, slow: 0 }));
         }
 
         // Добавляем к накопленной статистике буквы, на которых пользователь
@@ -1129,47 +1129,38 @@
         // всё равно нужно.
         const detailMap = new Map(details.map((d) => [d.ch, { ...d }]));
         const sessionErrors = new Map();
-        const sessionSlows = new Map();
         if (typeof session !== 'undefined' && session && Array.isArray(session.history)) {
             for (const entry of session.history) {
                 const exp = String(entry && entry.e || '').toUpperCase();
                 const typ = String(entry && entry.t || '').toUpperCase();
-                const wasSlow = !!(entry && entry.slow);
                 for (let i = 0; i < exp.length; i++) {
                     const ch = exp[i];
                     if (!/^[A-Z0-9]$/.test(ch)) continue;
                     if ((typ[i] || '') !== ch) {
                         sessionErrors.set(ch, (sessionErrors.get(ch) || 0) + 1);
                     }
-                    if (wasSlow) {
-                        sessionSlows.set(ch, (sessionSlows.get(ch) || 0) + 1);
-                    }
                 }
             }
         }
-        const mergeSessionLetters = (map, field) => {
-            map.forEach((count, ch) => {
-                if (detailMap.has(ch)) {
-                    detailMap.get(ch)[field] = count;
-                } else {
-                    let stat = { err: 0, slow: 0, n: 0 };
-                    if (typeof Progress !== 'undefined' && typeof Progress.callsignLetterStat === 'function') {
-                        stat = Progress.callsignLetterStat(ch) || stat;
-                    }
-                    detailMap.set(ch, {
-                        ch, n: stat.n || 0, err: stat.err || 0, slow: stat.slow || 0,
-                        weakness: 0, [field]: count
-                    });
+        sessionErrors.forEach((count, ch) => {
+            if (detailMap.has(ch)) {
+                detailMap.get(ch).sessionErr = count;
+            } else {
+                let stat = { err: 0, slow: 0, n: 0 };
+                if (typeof Progress !== 'undefined' && typeof Progress.callsignLetterStat === 'function') {
+                    stat = Progress.callsignLetterStat(ch) || stat;
                 }
-            });
-        };
-        mergeSessionLetters(sessionErrors, 'sessionErr');
-        mergeSessionLetters(sessionSlows, 'sessionSlow');
+                detailMap.set(ch, {
+                    ch, n: stat.n || 0, err: stat.err || 0, slow: stat.slow || 0,
+                    weakness: 0, sessionErr: count
+                });
+            }
+        });
         details = Array.from(detailMap.values()).sort((a, b) => {
-            const sa = (a.sessionErr ? 2 : 0) + (a.sessionSlow ? 1 : 0);
-            const sb = (b.sessionErr ? 2 : 0) + (b.sessionSlow ? 1 : 0);
+            const sa = a.sessionErr ? 1 : 0;
+            const sb = b.sessionErr ? 1 : 0;
             if (sb !== sa) return sb - sa;
-            return (b.weakness - a.weakness) || a.ch.localeCompare(b.ch);
+            return ((Number(b.err) || 0) - (Number(a.err) || 0)) || a.ch.localeCompare(b.ch);
         }).slice(0, 5);
 
         if (!details.length) {
@@ -1181,15 +1172,9 @@
             const tags = [];
             if (d.sessionErr) {
                 tags.push(t('cs.weak_session_err_short', { '{n}': d.sessionErr }));
-            }
-            if (d.sessionSlow) {
-                tags.push(t('cs.weak_session_slow_short', { '{n}': d.sessionSlow }));
-            }
-            if (!d.sessionErr && !d.sessionSlow) {
+            } else {
                 const errPct = Math.round((Number(d.err) || 0) * 100);
-                const slowPct = Math.round((Number(d.slow) || 0) * 100);
-                if (errPct >= 5) tags.push(t('cs.weak_err_short', { '{pct}': errPct }));
-                if (slowPct >= 5) tags.push(t('cs.weak_slow_short', { '{pct}': slowPct }));
+                if (errPct >= 1) tags.push(t('cs.weak_err_short', { '{pct}': errPct }));
             }
             return tags.length ? `${d.ch} (${tags.join(', ')})` : d.ch;
         });
@@ -2547,7 +2532,7 @@
         }
 
         session.replayedCurrent = false;
-        session.history.push({ e: expected, t: typed, xp: isCorrect ? session.xpPerCallsign : 0, slow: isSlowResponse, responseMs });
+        session.history.push({ e: expected, t: typed, xp: isCorrect ? session.xpPerCallsign : 0 });
 
         session.index++;
         answerInput.value = '';
