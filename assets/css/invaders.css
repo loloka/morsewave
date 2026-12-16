@@ -247,9 +247,9 @@
     border-radius: 12px;
     overflow: hidden;
     box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.95), 0 0 20px rgba(0, 255, 102, 0.12);
-    aspect-ratio: 16 / 10;
-    min-height: 440px;
-    max-height: 600px;
+    /* Высота от вьюпорта: на низком ноутбуке экран не вылезает за кадр.
+       Внутренний масштаб целей считает canvas (uiScale в invaders.js). */
+    height: clamp(340px, 56vh, 600px);
     transition: transform 0.05s ease-out;
 }
 
@@ -308,11 +308,11 @@
     pointer-events: none;
     background: linear-gradient(
         rgba(18, 16, 16, 0) 50%, 
-        rgba(0, 0, 0, 0.38) 50%
+        rgba(0, 0, 0, 0.22) 50%
     );
     background-size: 100% 4px;
     z-index: 10;
-    opacity: 0.85;
+    opacity: 0.55;
 }
 
 /* Эффект виньетирования кинескопа */
@@ -320,7 +320,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.85), inset 0 0 120px rgba(7, 11, 9, 0.7);
+    box-shadow: inset 0 0 38px rgba(0, 0, 0, 0.55), inset 0 0 90px rgba(7, 11, 9, 0.45);
     z-index: 11;
 }
 
@@ -680,9 +680,7 @@
     }
 
     .invaders-screen-bezel {
-        aspect-ratio: auto;
-        min-height: 400px;
-        height: clamp(390px, 58vh, 520px);
+        height: clamp(320px, 52vh, 470px);
     }
 
     .hud-tile .hud-value {

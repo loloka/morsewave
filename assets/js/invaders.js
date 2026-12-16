@@ -392,11 +392,7 @@
         /* --- WebSerial интеграция с MorseWave Pro (115200 бод) --- */
         async connectSerial(onStatusChange) {
             if (!('serial' in navigator)) {
-                throw new Error(
-                    (window.MW_LANG === 'en')
-                        ? 'WebSerial is not supported in this browser. Please use Chrome, Edge, or Opera.'
-                        : 'WebSerial не поддерживается данным браузером. Используйте Chrome, Яндекс.Браузер или Edge.'
-                );
+                throw new Error(t('invaders.serial_unsupported'));
             }
 
             try {
@@ -511,6 +507,7 @@
         constructor(canvas, { audio, onScoreChange, onWaveChange, onGameOver, onDamage }) {
             this.canvas = canvas;
             this.ctx = canvas.getContext('2d');
+            this.uiScale = 1;
             this.audio = audio;
             this.onScoreChange = onScoreChange;
             this.onWaveChange = onWaveChange;
@@ -551,6 +548,101 @@
             this.ctx.scale(dpr, dpr);
             this.width = rect.width;
             this.height = rect.height;
+            // Единый масштаб целей/глифов: на маленьком ноутбуке и мобильном
+            // буквы не должны сжиматься до нечитаемых 13-14 px.
+            const w = this.width || 900;
+            const h = this.height || 560;
+            this.uiScale = Math.max(0.9, Math.min(1.25, Math.min(w / 900, h / 560)));
+
+            // Если экран повернули/ресайзнули в бою — не даём целям уехать за край.
+            const edge = this._edgeMargin();
+            for (const t of this.targets) {
+                if (!t.alive || t.type === 'boss') continue;
+                t.x = Math.max(edge, Math.min(this.width - edge, t.x));
+                if (typeof t.initialX === 'number') {
+                    t.initialX = Math.max(edge, Math.min(this.width - edge, t.initialX));
+                }
+            }
+        }
+
+        _edgeMargin() {
+            const s = this.uiScale || 1;
+            return Math.max(24 * s + 10, 34);
+        }
+
+        _roundRectPath(x, y, w, h, r) {
+            const ctx = this.ctx;
+            const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.lineTo(x + w - radius, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+            ctx.lineTo(x + w, y + h - radius);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+            ctx.lineTo(x + radius, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+            ctx.lineTo(x, y + radius);
+            ctx.quadraticCurveTo(x, y, x + radius, y);
+            ctx.closePath();
+        }
+
+        /**
+         * Единый рендер символа-глифа во всех целях.
+         * 0 и O рисуются векторно (узкий ноль с косой чертой vs широкое O),
+         * чтобы различаться независимо от системного monospace-шрифта.
+         */
+        _drawGlyph(char, x, y, size, opts = {}) {
+            const ctx = this.ctx;
+            const {
+                color = '#f2fff6',
+                plate = true,
+                plateColor = 'rgba(3, 10, 6, 0.86)',
+                plateAccent = null,
+                alpha = 1
+            } = opts;
+
+            ctx.save();
+            ctx.globalAlpha *= alpha;
+            ctx.shadowBlur = 0;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            if (plate) {
+                ctx.fillStyle = plateColor;
+                ctx.beginPath();
+                ctx.arc(x, y, size * 0.72, 0, Math.PI * 2);
+                ctx.fill();
+                if (plateAccent) {
+                    ctx.strokeStyle = plateAccent;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+
+            if (char === 'O' || char === '0') {
+                const isZero = char === '0';
+                const ry = size * 0.36;
+                const rx = isZero ? size * 0.22 : size * 0.33;
+                const weight = Math.max(2, size * 0.13);
+                ctx.strokeStyle = color;
+                ctx.lineWidth = weight;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                if (isZero) {
+                    const dx = rx + size * 0.11;
+                    ctx.beginPath();
+                    ctx.moveTo(x - dx, y + ry * 0.92);
+                    ctx.lineTo(x + dx, y - ry * 0.92);
+                    ctx.stroke();
+                }
+            } else {
+                ctx.fillStyle = color;
+                ctx.font = `700 ${size}px "JetBrains Mono", ui-monospace, Consolas, monospace`;
+                ctx.fillText(char, x, y + size * 0.02);
+            }
+            ctx.restore();
         }
 
         start() {
@@ -601,6 +693,8 @@
 
             const isBossWave = (waveNum % 3 === 0);
 
+            const s = this.uiScale || 1;
+
             if (isBossWave) {
                 // Босс: Тяжёлый разведывательный корабль с реальным позывным
                 const callsign = invadersBossCallsigns[Math.floor(Math.random() * invadersBossCallsigns.length)] || 'R9OGL';
@@ -610,7 +704,7 @@
                     chain: callsign.split(''),
                     currentIndex: 0,
                     x: this.width / 2,
-                    y: -40,
+                    y: -40 * s,
                     speed: 12 + waveNum * 2,
                     alive: true,
                     size: 34
@@ -622,17 +716,39 @@
                 if (waveNum >= 4) pool = POOL_FULL.concat(POOL_NUMS);
 
                 const count = 4 + Math.min(10, waveNum * 2);
+                const margin = this._edgeMargin();
+                const usableW = Math.max(0, this.width - margin * 2);
+                const minSpacing = 74 * s;
+                const laneCount = Math.max(1, Math.floor(usableW / minSpacing) + 1);
+                const laneStep = laneCount > 1 ? usableW / (laneCount - 1) : 0;
+                // Дорожки перетасовываются, чтобы соседние по очереди цели
+                // не оказывались в одной колонке и не перекрывали буквы.
+                const laneOrder = [];
+                for (let l = 0; l < laneCount; l++) laneOrder.push(l);
+                for (let l = laneOrder.length - 1; l > 0; l--) {
+                    const j = Math.floor(Math.random() * (l + 1));
+                    const tmp = laneOrder[l];
+                    laneOrder[l] = laneOrder[j];
+                    laneOrder[j] = tmp;
+                }
+
                 for (let i = 0; i < count; i++) {
                     const char = pool[Math.floor(Math.random() * pool.length)];
                     const isJammer = (waveNum >= 3 && i % 3 === 0);
+                    const lane = laneOrder[i % laneCount];
+                    const baseX = laneCount > 1 ? margin + lane * laneStep : this.width / 2;
+                    const jitter = laneCount > 1
+                        ? (Math.random() - 0.5) * Math.min(laneStep * 0.16, 12 * s)
+                        : 0;
+                    const x = Math.max(margin, Math.min(this.width - margin, baseX + jitter));
 
                     this.targets.push({
                         id: 'tgt_' + i + '_' + Date.now(),
                         type: isJammer ? 'jammer' : 'drone',
                         char,
-                        x: 50 + Math.random() * (this.width - 100),
-                        y: -30 - (i * 65),
-                        initialX: 50 + Math.random() * (this.width - 100),
+                        x,
+                        y: -30 * s - (i * 78 * s),
+                        initialX: x,
                         freq: 1.5 + Math.random() * 2,
                         speed: 18 + waveNum * 3.5,
                         alive: true,
@@ -683,7 +799,7 @@
                 this.combo = 0;
                 this.glitchTimer = 0.22;
                 this.audio.playErrorGlitch();
-                this._showFloatingText(baseOrigin.x, baseOrigin.y - 40, 'MISS!', '#ef4444');
+                this._showFloatingText(baseOrigin.x, baseOrigin.y - 40, t('invaders.float_miss'), '#ef4444');
                 this.onScoreChange?.({
                     score: this.score,
                     combo: this.combo,
@@ -729,8 +845,10 @@
                 this._triggerShockwave(target.x, target.y, isCritical);
             }
 
-            const label = isCritical ? `CRIT +${points}` : `+${points}`;
-            this._showFloatingText(target.x, target.y - 15, label, isCritical ? '#38bdf8' : '#00ff66');
+            const label = isCritical
+                ? t('invaders.float_crit', { '{points}': points })
+                : `+${points}`;
+            this._showFloatingText(target.x, target.y - 22 * (this.uiScale || 1), label, isCritical ? '#38bdf8' : '#00ff66');
 
             // Вспышка на экране
             if (isCritical) {
@@ -757,7 +875,7 @@
             if (this.targets.length > 0 && this.targets.every(t => !t.alive)) {
                 this.waveTransitioning = true;
                 this.audio.playWaveClear();
-                this._showFloatingText(this.width / 2, this.height / 2 - 30, 'SECTOR CLEARED!', '#38bdf8');
+                this._showFloatingText(this.width / 2, this.height / 2 - 30, t('invaders.float_sector_cleared'), '#38bdf8');
                 setTimeout(() => {
                     if (this.baseHp <= 0) {
                         this.waveTransitioning = false;
@@ -832,7 +950,10 @@
 
                 t.y += t.speed * dt;
                 if (t.type === 'jammer') {
-                    t.x = t.initialX + Math.sin(t.y * 0.05 * t.freq) * 35;
+                    const swayAmp = 20 * (this.uiScale || 1);
+                    const edge = this._edgeMargin();
+                    t.x = Math.max(edge, Math.min(this.width - edge,
+                        t.initialX + Math.sin(t.y * 0.05 * t.freq) * swayAmp));
                 }
 
                 // Достижение базы (прорыв обороны)
@@ -916,7 +1037,8 @@
             const h = this.height;
 
             // 1. Фосфорное послесвечение (CRT Persistence)
-            ctx.fillStyle = 'rgba(7, 11, 9, 0.22)';
+            // 0.34 вместо 0.22: шлейф движущихся букв не размазывает глифы.
+            ctx.fillStyle = 'rgba(7, 11, 9, 0.34)';
             ctx.fillRect(0, 0, w, h);
 
             // 2. Радарная координатная сетка ПВО
@@ -962,77 +1084,133 @@
             }
 
             // 3. Вражеские цели (Векторные дроны, мины, боссы)
+            const s = this.uiScale || 1;
             for (const t of this.targets) {
                 if (!t.alive) continue;
 
                 if (t.type === 'boss') {
-                    // Босс — тяжелый корабль-носитель позывного
+                    // Босс — тяжелый корабль-носитель позывного.
+                    // Цепочка по ячейкам: пройденные / текущий / оставшиеся.
+                    const chain = t.chain;
+                    const baseGlyph = 24 * s;
+                    const maxRowW = Math.max(140 * s, this.width - 28);
+                    let cellW = baseGlyph * 1.18;
+                    if (cellW * chain.length > maxRowW) {
+                        cellW = maxRowW / chain.length;
+                    }
+                    const glyphSize = Math.max(11, Math.min(baseGlyph, cellW * 0.88));
+                    const rowW = cellW * chain.length;
+                    const panelPadX = glyphSize * 0.5;
+                    const panelW = rowW + panelPadX * 2;
+                    const panelH = glyphSize * 1.62;
+                    const panelX = Math.max(8, Math.min(this.width - panelW - 8, t.x - panelW / 2));
+                    const panelY = t.y - panelH - 20 * s;
+                    const hullHalf = Math.max(panelW * 0.46, 30 * s);
+
+                    // Корпус
+                    ctx.save();
                     ctx.strokeStyle = '#38bdf8';
                     ctx.shadowColor = '#38bdf8';
                     ctx.shadowBlur = 10;
                     ctx.lineWidth = 2;
-
-                    // Корпус босса
                     ctx.beginPath();
-                    ctx.moveTo(t.x - 30, t.y - 12);
-                    ctx.lineTo(t.x + 30, t.y - 12);
-                    ctx.lineTo(t.x, t.y + 16);
+                    ctx.moveTo(t.x - hullHalf, t.y - 12 * s);
+                    ctx.lineTo(t.x + hullHalf, t.y - 12 * s);
+                    ctx.lineTo(t.x, t.y + 16 * s);
                     ctx.closePath();
                     ctx.stroke();
+                    ctx.restore();
 
-                    // Цепочка букв босса
-                    ctx.font = 'bold 13px "JetBrains Mono", monospace';
+                    // Панель позывного + стойка к корпусу
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(3, 10, 6, 0.92)';
+                    this._roundRectPath(panelX, panelY, panelW, panelH, 7 * s);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+                    ctx.lineWidth = 1.4;
+                    this._roundRectPath(panelX, panelY, panelW, panelH, 7 * s);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(t.x, panelY + panelH);
+                    ctx.lineTo(t.x, t.y - 12 * s);
+                    ctx.stroke();
+                    ctx.restore();
+
                     ctx.textAlign = 'center';
-                    const doneStr = t.chain.slice(0, t.currentIndex).join('');
-                    const remainStr = t.chain.slice(t.currentIndex).join('');
-
-                    ctx.fillStyle = '#00ff66';
-                    ctx.fillText(doneStr, t.x - 12, t.y - 20);
-                    ctx.fillStyle = '#38bdf8';
-                    ctx.fillText(remainStr, t.x + 12, t.y - 20);
-                    ctx.shadowBlur = 0;
+                    ctx.textBaseline = 'middle';
+                    for (let i = 0; i < chain.length; i++) {
+                        const cx = panelX + panelPadX + cellW * (i + 0.5);
+                        const cy = panelY + panelH / 2;
+                        const ch = chain[i];
+                        if (i < t.currentIndex) {
+                            this._drawGlyph(ch, cx, cy, glyphSize * 0.86, {
+                                color: 'rgba(0, 255, 102, 0.55)',
+                                plate: false
+                            });
+                        } else if (i === t.currentIndex) {
+                            ctx.save();
+                            ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+                            ctx.strokeStyle = '#7dd3fc';
+                            ctx.lineWidth = 1.6;
+                            this._roundRectPath(cx - cellW * 0.43, panelY + panelH * 0.11, cellW * 0.86, panelH * 0.78, 4 * s);
+                            ctx.fill();
+                            ctx.stroke();
+                            ctx.restore();
+                            this._drawGlyph(ch, cx, cy, glyphSize, { color: '#ffffff', plate: false });
+                        } else {
+                            this._drawGlyph(ch, cx, cy, glyphSize, { color: '#bfe9ff', plate: false });
+                        }
+                    }
                 } else if (t.type === 'jammer') {
                     // Радиопомеха / ЭМИ-мина (пульсирующая синусоида)
+                    const waveW = 21 * s;
+                    const glyphSize = 24 * s;
+                    const now = performance.now();
+                    ctx.save();
                     ctx.strokeStyle = '#ffb000';
                     ctx.shadowColor = '#ffb000';
                     ctx.shadowBlur = 8;
-                    ctx.lineWidth = 1.5;
+                    ctx.lineWidth = 1.8;
 
                     ctx.beginPath();
-                    for (let xOff = -15; xOff <= 15; xOff += 3) {
-                        const yOff = Math.sin((performance.now() * 0.01) + xOff * 0.4) * 6;
-                        if (xOff === -15) ctx.moveTo(t.x + xOff, t.y + yOff);
+                    for (let xOff = -waveW; xOff <= waveW; xOff += 3 * s) {
+                        const yOff = Math.sin((now * 0.01) + xOff * 0.4) * 6 * s;
+                        if (xOff === -waveW) ctx.moveTo(t.x + xOff, t.y + yOff);
                         else ctx.lineTo(t.x + xOff, t.y + yOff);
                     }
                     ctx.stroke();
+                    ctx.restore();
 
-                    ctx.fillStyle = '#ffb000';
-                    ctx.font = 'bold 15px "JetBrains Mono", monospace';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(t.char, t.x, t.y - 14);
-                    ctx.shadowBlur = 0;
+                    this._drawGlyph(t.char, t.x, t.y - glyphSize * 1.06, glyphSize, {
+                        color: '#fff6dc',
+                        plate: true,
+                        plateAccent: 'rgba(255, 176, 0, 0.55)'
+                    });
                 } else {
                     // Обычный дрон-разведчик (векторный ромб)
+                    const r = 26 * s;
+                    const glyphSize = 24 * s;
+                    ctx.save();
                     ctx.strokeStyle = '#00ff66';
                     ctx.shadowColor = '#00ff66';
                     ctx.shadowBlur = 8;
-                    ctx.lineWidth = 1.5;
+                    ctx.lineWidth = 1.8;
 
                     ctx.beginPath();
-                    ctx.moveTo(t.x, t.y - 14);
-                    ctx.lineTo(t.x + 14, t.y);
-                    ctx.lineTo(t.x, t.y + 14);
-                    ctx.lineTo(t.x - 14, t.y);
+                    ctx.moveTo(t.x, t.y - r);
+                    ctx.lineTo(t.x + r, t.y);
+                    ctx.lineTo(t.x, t.y + r);
+                    ctx.lineTo(t.x - r, t.y);
                     ctx.closePath();
                     ctx.stroke();
+                    ctx.restore();
 
-                    // Символ внутри
-                    ctx.fillStyle = '#d0ffe0';
-                    ctx.font = 'bold 14px "JetBrains Mono", monospace';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(t.char, t.x, t.y);
-                    ctx.shadowBlur = 0;
+                    // Символ внутри ромба на тёмной подложке
+                    this._drawGlyph(t.char, t.x, t.y, glyphSize, {
+                        color: '#f2fff6',
+                        plate: true,
+                        plateAccent: 'rgba(0, 255, 102, 0.45)'
+                    });
                 }
             }
 
@@ -1071,9 +1249,10 @@
 
             // 7. Всплывающие надписи очков
             ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.font = `700 ${Math.round(13 * s)}px "JetBrains Mono", monospace`;
             for (const ft of this.floatingTexts) {
                 ctx.fillStyle = ft.color;
-                ctx.font = 'bold 13px "JetBrains Mono", monospace';
                 ctx.globalAlpha = Math.max(0, ft.alpha);
                 ctx.fillText(ft.text, ft.x, ft.y);
             }
@@ -1221,28 +1400,28 @@
 
                 if (isBoss) {
                     showTacticalBanner(
-                        '⚠️ ТРЕВОГА // ТЯЖЁЛЫЙ КОРАБЛЬ-ПЕРЕХВАТЧИК',
-                        'ВНИМАНИЕ: СВЯЗКА ПОЗЫВНОГО В ЭФИРЕ! ОТБЕЙТЕ ЗНАКИ СЛИТНО'
+                        t('invaders.banner_boss_title'),
+                        t('invaders.banner_boss_sub')
                     );
                 } else if (wave === 1) {
                     showTacticalBanner(
-                        'WAVE 1 // СЕКТОР АКТИВИРОВАН',
-                        'ОТБИВАЙТЕ ЗНАКИ НА КЛЮЧЕ ИЛИ ПРОБЕЛЕ'
+                        t('invaders.banner_wave1_title'),
+                        t('invaders.banner_wave1_sub')
                     );
                 } else if (wave === 2) {
                     showTacticalBanner(
-                        'WAVE 2 // ПОЛНЫЙ АЛФАВИТ',
-                        'СКОРОСТЬ ПАДЕНИЯ ЦЕЛЕЙ УВЕЛИЧЕНА'
+                        t('invaders.banner_wave2_title'),
+                        t('invaders.banner_wave2_sub')
                     );
                 } else if (wave === 3) {
                     showTacticalBanner(
-                        'WAVE 3 // ВНИМАНИЕ: ЭМИ-ПОМЕХИ',
-                        'ОТБИВАЙТЕ РАДИОЛОКАЦИОННЫЕ ЦЕЛИ'
+                        t('invaders.banner_wave3_title'),
+                        t('invaders.banner_wave3_sub')
                     );
                 } else {
                     showTacticalBanner(
-                        `WAVE ${wave} // ПРЕДЕЛ СКОРОСТИ ЭФИРА`,
-                        'ДЛЯ МАКСИМАЛЬНОЙ СКОРОСТИ ПОДКЛЮЧИТЕ КЛЮЧ MORSEWAVE PRO'
+                        t('invaders.banner_speed_title', { '{wave}': wave }),
+                        t('invaders.banner_speed_sub')
                     );
                 }
             },
@@ -1285,7 +1464,9 @@
             },
             onBufferChange: (buf) => {
                 if (bufferDisplay) {
-                    bufferDisplay.textContent = buf ? `KEY: ${buf}` : 'READY';
+                    bufferDisplay.textContent = buf
+                        ? t('invaders.buffer_key', { '{buffer}': buf })
+                        : t('invaders.buffer_ready');
                 }
             },
             onLetter: (char, code, isCritical) => {
@@ -1341,20 +1522,20 @@
             btnSerial.addEventListener('click', async () => {
                 if (inputBus.port) {
                     inputBus.disconnectSerial((active) => {
-                        btnSerial.textContent = (window.MW_LANG === 'en') ? '⚡ Connect MorseWave Pro' : '⚡ Подключить MorseWave Pro';
+                        btnSerial.textContent = t('invaders.connect_key');
                         btnSerial.classList.remove('connected');
                         if (proBadge) proBadge.classList.add('hidden');
                     });
                 } else {
                     try {
                         await inputBus.connectSerial((active) => {
-                            btnSerial.textContent = (window.MW_LANG === 'en') ? '● CONNECTED (115200)' : '● НА СВЯЗИ (115200)';
+                            btnSerial.textContent = t('invaders.connected_key');
                             btnSerial.classList.add('connected');
                             if (proBadge) proBadge.classList.remove('hidden');
 
                             showTacticalBanner(
-                                '⚡ MORSEWAVE PRO НА СВЯЗИ (115200)',
-                                'АППАРАТНЫЙ IAMBIC B ЛАТЧ АКТИВИРОВАН // СКОРОСТЬ СИНХРОНИЗИРОВАНА'
+                                t('invaders.banner_serial_title'),
+                                t('invaders.banner_serial_sub')
                             );
                         });
                     } catch (err) {
