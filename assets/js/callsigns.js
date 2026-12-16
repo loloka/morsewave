@@ -1108,22 +1108,36 @@
     function updateCsWeakLettersNote(blocked) {
         const note = document.getElementById('cs-weak-letters-note');
         if (!note) return;
-        if (blocked || !csAdaptiveEnabled) {
+        if (blocked) {
             note.style.display = 'none';
             note.textContent = '';
             return;
         }
-        const weak = (typeof Progress !== 'undefined' && typeof Progress.getCallsignWeakLetters === 'function')
-            ? Progress.getCallsignWeakLetters(5)
-            : [];
-        if (!weak.length) {
+        let details = [];
+        if (typeof Progress !== 'undefined' && typeof Progress.getCallsignWeakLetterDetails === 'function') {
+            // Для показа в результате достаточно даже одного наблюдения: иначе
+            // редкая буква с ошибкой не попадёт в отчёт, хотя адаптивный подбор
+            // всё равно ждёт CALLSIGN_MIN_OBS попыток.
+            details = Progress.getCallsignWeakLetterDetails(5, 1, 0.06);
+        } else if (typeof Progress !== 'undefined' && typeof Progress.getCallsignWeakLetters === 'function') {
+            details = Progress.getCallsignWeakLetters(5).map(ch => ({ ch, err: 0, slow: 0 }));
+        }
+        if (!details.length) {
             note.style.display = 'none';
             note.textContent = '';
             return;
         }
+        const parts = details.map((d) => {
+            const tags = [];
+            const errPct = Math.round((Number(d.err) || 0) * 100);
+            const slowPct = Math.round((Number(d.slow) || 0) * 100);
+            if (errPct >= 5) tags.push(t('cs.weak_err_short', { '{pct}': errPct }));
+            if (slowPct >= 5) tags.push(t('cs.weak_slow_short', { '{pct}': slowPct }));
+            return tags.length ? `${d.ch} (${tags.join(', ')})` : d.ch;
+        });
         note.textContent = (typeof t === 'function')
-            ? t('cs.weak_letters_result', { '{letters}': weak.join(', ') })
-            : `Weak letters: ${weak.join(', ')}`;
+            ? t('cs.weak_letters_result', { '{letters}': parts.join(', ') })
+            : `Weak letters: ${parts.join(', ')}`;
         note.style.display = 'block';
     }
 
@@ -2429,7 +2443,9 @@
         session.awaitingAnswer = false;
         if (!session.isRufz && typeof Progress !== 'undefined' && typeof Progress.recordCallsignResult === 'function') {
             Progress.recordCallsignResult(expected, typed, {
-                isSlow: isCallsignResponseSlow(responseMs),
+                // В buffer-режиме задержка ввода запланирована намеренно —
+                // не считаем её «медленным распознаванием».
+                isSlow: !session.isBufferMode && isCallsignResponseSlow(responseMs),
                 responseMs
             });
         }

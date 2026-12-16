@@ -1041,20 +1041,30 @@ const Progress = (() => {
         return 1 + callsignLetterWeakness(ch) * 1.5;
     }
 
-    /** Список самых слабых букв (A-Z) для передачи в API и показа в результате. */
-    function getCallsignWeakLetters(limit = 6, minWeakness = CALLSIGN_WEAK_DISPLAY_MIN) {
+    /**
+     * Детальная статистика слабых букв (A-Z): количество наблюдений,
+     * EMA ошибок/медленных ответов и итоговая слабость.
+     * minObs по умолчанию 1 — для показа в результате сессии; для подбора
+     * пула адаптивный код передаёт CALLSIGN_MIN_OBS (3).
+     */
+    function getCallsignWeakLetterDetails(limit = 5, minObs = 1, minWeakness = CALLSIGN_WEAK_DISPLAY_MIN) {
         const state = load();
         const rawStats = (state.callsignLetterStats && typeof state.callsignLetterStats === 'object') ? state.callsignLetterStats : {};
         const list = [];
         for (const key of Object.keys(rawStats)) {
             if (!/^[A-Z]$/.test(key)) continue;
             const stat = normalizeCallsignLetterStat(rawStats[key]);
-            if (stat.n < CALLSIGN_MIN_OBS) continue;
+            if (stat.n < Math.max(1, Number(minObs) || 1)) continue;
             const weakness = callsignWeaknessFromStat(stat);
-            if (weakness >= minWeakness) list.push({ ch: key, weakness });
+            if (weakness >= minWeakness) list.push({ ch: key, n: stat.n, err: stat.err, slow: stat.slow, weakness });
         }
         list.sort((a, b) => (b.weakness - a.weakness) || a.ch.localeCompare(b.ch));
-        return list.slice(0, Math.max(1, limit)).map(x => x.ch);
+        return list.slice(0, Math.max(1, Number(limit) || 5));
+    }
+
+    /** Список самых слабых букв (A-Z) для передачи в API и показа в результате. */
+    function getCallsignWeakLetters(limit = 6, minWeakness = CALLSIGN_WEAK_DISPLAY_MIN, minObs = CALLSIGN_MIN_OBS) {
+        return getCallsignWeakLetterDetails(limit, minObs, minWeakness).map(x => x.ch);
     }
 
     function getCallsignResponseTimes(limit = 31) {
@@ -2119,7 +2129,7 @@ const Progress = (() => {
         groupsLetterScore, recordGroupsAttempt,
         kochLetterScore, recordKochAttempt,
         callsignLetterStat, callsignLetterWeakness, callsignLetterWeight,
-        getCallsignWeakLetters, getCallsignResponseTimes, recordCallsignResult,
+        getCallsignWeakLetters, getCallsignWeakLetterDetails, getCallsignResponseTimes, recordCallsignResult,
         recordPairConfusion, clearPairConfusion, getPairTrainer, savePairStage, getRecommendedPair, getMostConfusedPair, formatMistakes, CLASSIC_PAIRS,
         addTrainingTime, getTodayTrainingSeconds, getWeekTrainingSeconds, getDailyGoalMinutes, setDailyGoalMinutes, formatDuration, renderTrainingSummary,
         levelFromXp, xpForNextLevel, fetchAchievementDefs, checkAchievements,

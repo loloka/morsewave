@@ -6,6 +6,13 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.123.1 — Показ слабых букв в результате «Позывных» (2026-12-16)
+
+- **Результат тренировки позывных ([assets/js/callsigns.js](assets/js/callsigns.js), [assets/js/progress.js](assets/js/progress.js), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - строка «Слабые буквы» теперь показывается всегда, когда есть статистика, даже если адаптивный подбор выключен;
+  - для отчёта достаточно одного наблюдения по букве (адаптивный подбор по-прежнему ждёт минимум 3 попытки), рядом с буквой выводятся проценты ошибок и медленных ответов;
+  - в buffer-режиме задержка ввода больше не считается медленным распознаванием.
+
 ## v2.123.0 — Позывные: адаптивный подбор по слабым буквам (2026-12-16)
 
 - **Отдельная статистика букв для «Позывных» ([assets/js/progress.js](assets/js/progress.js))**: новый скоуп `callsignLetterStats` (EMA ошибок и медленных ответов по буквам, порог 3 наблюдения до признания буквы слабой), отдельные confusion-пары `callsignConfusion` и история времени реакции `callsignResponseTimes` — не смешиваются с `kochLetterScores`, `groupsLetterScores` и общим `pairConfusion`. Ошибки считаются по позициям `expected`/`typed` с учётом разной длины; правильные ответы мягко снижают вес ошибки. Добавлены `recordCallsignResult`, `callsignLetterWeight`, `callsignLetterWeakness`, `getCallsignWeakLetters`, `getCallsignResponseTimes` и merge/бэкап.

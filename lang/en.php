@@ -581,6 +581,8 @@ return [
     'cs.adaptive_toggle' => 'Adaptive selection by weak letters',
     'cs.adaptive_hint' => 'More often picks callsigns with letters you hear poorly or recognize slower than usual. Does not affect XP and is not used in Sprint, Contest, or the Daily challenge.',
     'cs.weak_letters_result' => 'Weak letters: {letters}',
+    'cs.weak_err_short' => '{pct}% errors',
+    'cs.weak_slow_short' => '{pct}% slow',
     'cs.start_session' => '▶ Start session',
     'cs.callsign_label' => 'Callsign',
     'cs.replay' => '🔁 Replay',
