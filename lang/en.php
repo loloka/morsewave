@@ -584,6 +584,7 @@ return [
     'cs.weak_err_short' => '{pct}% errors',
     'cs.weak_slow_short' => '{pct}% slow',
     'cs.weak_session_err_short' => 'errors this session: {n}',
+    'cs.weak_session_slow_short' => 'slow this session: {n}',
     'cs.start_session' => '▶ Start session',
     'cs.callsign_label' => 'Callsign',
     'cs.replay' => '🔁 Replay',

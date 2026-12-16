@@ -587,6 +587,7 @@ return [
     'cs.weak_err_short' => '{pct}% ошибок',
     'cs.weak_slow_short' => '{pct}% медленно',
     'cs.weak_session_err_short' => 'ошибок за сессию: {n}',
+    'cs.weak_session_slow_short' => 'медленно за сессию: {n}',
     'cs.start_session' => '▶ Начать сессию',
     'cs.callsign_label' => 'Позывной',
     'cs.replay' => '🔁 Повторить',

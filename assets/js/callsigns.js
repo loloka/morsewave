@@ -1129,36 +1129,45 @@
         // всё равно нужно.
         const detailMap = new Map(details.map((d) => [d.ch, { ...d }]));
         const sessionErrors = new Map();
+        const sessionSlows = new Map();
         if (typeof session !== 'undefined' && session && Array.isArray(session.history)) {
             for (const entry of session.history) {
                 const exp = String(entry && entry.e || '').toUpperCase();
                 const typ = String(entry && entry.t || '').toUpperCase();
+                const wasSlow = !!(entry && entry.slow);
                 for (let i = 0; i < exp.length; i++) {
                     const ch = exp[i];
                     if (!/^[A-Z0-9]$/.test(ch)) continue;
                     if ((typ[i] || '') !== ch) {
                         sessionErrors.set(ch, (sessionErrors.get(ch) || 0) + 1);
                     }
+                    if (wasSlow) {
+                        sessionSlows.set(ch, (sessionSlows.get(ch) || 0) + 1);
+                    }
                 }
             }
         }
-        sessionErrors.forEach((count, ch) => {
-            if (detailMap.has(ch)) {
-                detailMap.get(ch).sessionErr = count;
-            } else {
-                let stat = { err: 0, slow: 0, n: 0 };
-                if (typeof Progress !== 'undefined' && typeof Progress.callsignLetterStat === 'function') {
-                    stat = Progress.callsignLetterStat(ch) || stat;
+        const mergeSessionLetters = (map, field) => {
+            map.forEach((count, ch) => {
+                if (detailMap.has(ch)) {
+                    detailMap.get(ch)[field] = count;
+                } else {
+                    let stat = { err: 0, slow: 0, n: 0 };
+                    if (typeof Progress !== 'undefined' && typeof Progress.callsignLetterStat === 'function') {
+                        stat = Progress.callsignLetterStat(ch) || stat;
+                    }
+                    detailMap.set(ch, {
+                        ch, n: stat.n || 0, err: stat.err || 0, slow: stat.slow || 0,
+                        weakness: 0, [field]: count
+                    });
                 }
-                detailMap.set(ch, {
-                    ch, n: stat.n || 0, err: stat.err || 0, slow: stat.slow || 0,
-                    weakness: 0, sessionErr: count
-                });
-            }
-        });
+            });
+        };
+        mergeSessionLetters(sessionErrors, 'sessionErr');
+        mergeSessionLetters(sessionSlows, 'sessionSlow');
         details = Array.from(detailMap.values()).sort((a, b) => {
-            const sa = a.sessionErr ? 1 : 0;
-            const sb = b.sessionErr ? 1 : 0;
+            const sa = (a.sessionErr ? 2 : 0) + (a.sessionSlow ? 1 : 0);
+            const sb = (b.sessionErr ? 2 : 0) + (b.sessionSlow ? 1 : 0);
             if (sb !== sa) return sb - sa;
             return (b.weakness - a.weakness) || a.ch.localeCompare(b.ch);
         }).slice(0, 5);
@@ -1172,7 +1181,11 @@
             const tags = [];
             if (d.sessionErr) {
                 tags.push(t('cs.weak_session_err_short', { '{n}': d.sessionErr }));
-            } else {
+            }
+            if (d.sessionSlow) {
+                tags.push(t('cs.weak_session_slow_short', { '{n}': d.sessionSlow }));
+            }
+            if (!d.sessionErr && !d.sessionSlow) {
                 const errPct = Math.round((Number(d.err) || 0) * 100);
                 const slowPct = Math.round((Number(d.slow) || 0) * 100);
                 if (errPct >= 5) tags.push(t('cs.weak_err_short', { '{pct}': errPct }));
@@ -2486,11 +2499,12 @@
             responseMs = Math.max(0, inputAt - session.audioEndAt);
         }
         session.awaitingAnswer = false;
+        // В buffer-режиме задержка ввода запланирована намеренно —
+        // не считаем её «медленным распознаванием».
+        const isSlowResponse = !session.isBufferMode && !session.isRufz && isCallsignResponseSlow(responseMs);
         if (!session.isRufz && typeof Progress !== 'undefined' && typeof Progress.recordCallsignResult === 'function') {
             Progress.recordCallsignResult(expected, typed, {
-                // В buffer-режиме задержка ввода запланирована намеренно —
-                // не считаем её «медленным распознаванием».
-                isSlow: !session.isBufferMode && isCallsignResponseSlow(responseMs),
+                isSlow: isSlowResponse,
                 responseMs
             });
         }
@@ -2533,7 +2547,7 @@
         }
 
         session.replayedCurrent = false;
-        session.history.push({ e: expected, t: typed, xp: isCorrect ? session.xpPerCallsign : 0 });
+        session.history.push({ e: expected, t: typed, xp: isCorrect ? session.xpPerCallsign : 0, slow: isSlowResponse, responseMs });
 
         session.index++;
         answerInput.value = '';
