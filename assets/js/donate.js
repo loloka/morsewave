@@ -15,6 +15,7 @@
 
     // 1. Интерактивные карточки сумм
     tierCards.forEach(card => {
+        if (!card.dataset.amount) return;
         const selectCard = () => {
             tierCards.forEach(c => c.classList.remove('active'));
             card.classList.add('active');

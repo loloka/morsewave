@@ -9,11 +9,11 @@ function hardware_kit_catalog(): array {
     return [
         'board' => [
             'price' => 1000,
-            'stock' => 6,
+            'stock' => 4,
         ],
         'kit' => [
             'price' => 3000,
-            'stock' => 2,
+            'stock' => 0,
         ],
     ];
 }
@@ -68,7 +68,10 @@ function create_hardware_order(
     ensure_hardware_orders_table($pdo);
     $price = hardware_kit_price($kit);
     $catalog = hardware_kit_catalog();
-    $maxStock = (int) ($catalog[$kit]['stock'] ?? 6);
+    $maxStock = (int) ($catalog[$kit]['stock'] ?? 0);
+    if ($maxStock <= 0) {
+        throw new RuntimeException(t('keyer.order_err_out_of_stock'));
+    }
     $qty = max(1, min($maxStock, $quantity));
     $total = $price * $qty;
 

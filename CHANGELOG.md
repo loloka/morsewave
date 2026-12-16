@@ -6,6 +6,13 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.121.0 — Наличие плат: 4 голые платы, наборы деталей временно разобрали (2026-12-16)
+
+- **Заказ плат и наборов ([keyer.php](keyer.php), [donate.php](donate.php), [assets/js/keyhardware.js](assets/js/keyhardware.js), [assets/js/donate.js](assets/js/donate.js), [assets/css/keyhardware.css](assets/css/keyhardware.css), [includes/hardware_orders.php](includes/hardware_orders.php), [api/hardware_order.php](api/hardware_order.php), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - Остаток голых плат обновлён до **4 шт.**
+  - Комплект «плата + набор деталей» временно снят с заказа: на сайте указано, что наборы разобрали, новая партия деталей ожидается через 2–3 недели; опция в форме отключена, API возвращает понятную ошибку `order_err_out_of_stock`.
+  - На `donate.php` карточка набора помечена «Временно нет в наличии» и больше не подставляет сумму 3000 ₽ в форму поддержки.
+
 ## v2.120.0 — Технический SEO-аудит: язык и canonical, Referrer-Policy, sitemap (2026-12-16)
 
 - **Детерминированный язык и canonical ([includes/i18n.php](includes/i18n.php), [includes/header.php](includes/header.php))**:

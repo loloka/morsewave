@@ -117,9 +117,8 @@ include __DIR__ . '/includes/header.php';
             <div class="hardware-meta"><?= t('donate.hw_board_meta') ?></div>
         </div>
 
-        <div class="donate-tier-card hardware-tier-card"
-             role="button" tabindex="0"
-             data-amount="3000"
+        <div class="donate-tier-card hardware-tier-card is-soldout"
+             style="opacity:0.65; cursor:default;"
              data-tier="<?= htmlspecialchars(t('donate.hw_kit_title')) ?>">
             <div class="donate-tier-header">
                 <span class="donate-tier-amount"><?= t('donate.hw_price_kit') ?></span>

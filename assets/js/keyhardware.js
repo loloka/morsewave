@@ -1183,7 +1183,7 @@
     const orderForm = document.getElementById('pcb-order-form');
     if (orderForm) {
         const ORDER_PRICES = { board: 1000, kit: 3000 };
-        const ORDER_STOCK = { board: 6, kit: 2 };
+        const ORDER_STOCK = { board: 4, kit: 0 };
         const quantityEl = document.getElementById('order-quantity');
         const totalEl = document.getElementById('order-total');
         const callsignInput = document.getElementById('order-callsign');
@@ -1198,12 +1198,12 @@
 
         const getSelectedKit = () => {
             const checked = orderForm.querySelector('input[name="pcb-kit"]:checked');
-            return checked && ORDER_PRICES[checked.value] ? checked.value : 'board';
+            return checked && ORDER_PRICES[checked.value] && (ORDER_STOCK[checked.value] || 0) > 0 ? checked.value : 'board';
         };
 
         const updateOrderQuantityOptions = () => {
             const kit = getSelectedKit();
-            const maxStock = ORDER_STOCK[kit] || 1;
+            const maxStock = Number(ORDER_STOCK[kit] || 0);
             if (!quantityEl) return;
             Array.from(quantityEl.options).forEach(opt => {
                 const n = parseInt(opt.value, 10) || 1;
@@ -1217,9 +1217,9 @@
 
         const updateOrderTotal = () => {
             const kit = getSelectedKit();
-            const maxStock = ORDER_STOCK[kit] || 1;
+            const maxStock = Number(ORDER_STOCK[kit] || 0);
             updateOrderQuantityOptions();
-            const qty = Math.max(1, Math.min(maxStock, parseInt(quantityEl?.value || '1', 10) || 1));
+            const qty = maxStock > 0 ? Math.max(1, Math.min(maxStock, parseInt(quantityEl?.value || '1', 10) || 1)) : 0;
             if (totalEl) {
                 totalEl.textContent = `${(ORDER_PRICES[kit] * qty).toLocaleString('ru-RU')} ₽`;
             }
@@ -1234,8 +1234,8 @@
         orderForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             const kit = getSelectedKit();
-            const maxStock = ORDER_STOCK[kit] || 1;
-            const quantity = Math.max(1, Math.min(maxStock, parseInt(quantityEl?.value || '1', 10) || 1));
+            const maxStock = Number(ORDER_STOCK[kit] || 0);
+            const quantity = maxStock > 0 ? Math.max(1, Math.min(maxStock, parseInt(quantityEl?.value || '1', 10) || 1)) : 0;
             const callsign = (callsignInput?.value || '').trim();
             const contact = (contactInput?.value || '').trim();
             const city = (cityInput?.value || '').trim();

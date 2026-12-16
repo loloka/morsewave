@@ -597,8 +597,8 @@ include __DIR__ . '/includes/header.php';
                         <span class="pcb-option-desc"><?= t('keyer.order_option_board_desc') ?></span>
                         <span class="pcb-option-stock"><?= t('keyer.order_stock_short') ?></span>
                     </label>
-                    <label class="pcb-option-card">
-                        <input type="radio" name="pcb-kit" value="kit">
+                    <label class="pcb-option-card is-soldout" aria-disabled="true">
+                        <input type="radio" name="pcb-kit" value="kit" disabled>
                         <span class="pcb-option-head">
                             <strong><?= t('keyer.order_option_kit_title') ?></strong>
                             <span class="pcb-option-price"><?= t('keyer.order_price_kit') ?></span>

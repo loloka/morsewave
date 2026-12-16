@@ -1798,6 +1798,23 @@
     background: rgba(79, 216, 196, 0.06);
 }
 
+.pcb-option-card.is-soldout {
+    opacity: 0.62;
+    cursor: not-allowed;
+}
+
+.pcb-option-card.is-soldout:hover {
+    border-color: var(--border);
+}
+
+.pcb-option-card.is-soldout input[type="radio"] {
+    cursor: not-allowed;
+}
+
+.pcb-option-card.is-soldout .pcb-option-stock {
+    color: var(--danger, #f87171);
+}
+
 .pcb-option-head {
     display: flex;
     align-items: baseline;

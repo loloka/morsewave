@@ -36,8 +36,14 @@ if (!isset($catalog[$kit])) {
     exit;
 }
 
+$maxStock = (int) ($catalog[$kit]['stock'] ?? 0);
+if ($maxStock <= 0) {
+    http_response_code(422);
+    echo json_encode(['error' => t('keyer.order_err_out_of_stock')], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 $quantity = (int) ($input['quantity'] ?? 1);
-$maxStock = (int) ($catalog[$kit]['stock'] ?? 6);
 if ($quantity < 1 || $quantity > $maxStock) {
     http_response_code(422);
     echo json_encode(['error' => t('keyer.order_err_qty')]);
