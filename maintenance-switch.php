@@ -52,6 +52,7 @@ $note = $active ? trim(@file_get_contents($flagFile) ?: '') : '';
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Техобслуживание — рубильник</title>
 <style>
     body{background:#0e1420;color:#e8ecf4;font-family:system-ui,-apple-system,sans-serif;max-width:480px;margin:60px auto;padding:0 20px}

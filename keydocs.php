@@ -41,6 +41,7 @@ if (isset($_GET['download'])) {
         header('Content-Disposition: attachment; filename="' . $item['filename'] . '"');
         header('Content-Length: ' . filesize($item['path']));
         header('Cache-Control: public, max-age=3600');
+        header('X-Robots-Tag: noindex, nofollow');
         readfile($item['path']);
         exit;
     }
@@ -61,6 +62,7 @@ if (isset($_GET['img'])) {
     if (isset($images[$imgKey]) && file_exists($images[$imgKey])) {
         header('Content-Type: image/png');
         header('Cache-Control: public, max-age=86400');
+        header('X-Robots-Tag: noindex, nofollow');
         readfile($images[$imgKey]);
         exit;
     }
@@ -75,17 +77,20 @@ if (!in_array($docKey, $validDocs, true)) {
     $docKey = 'guide';
 }
 
-$pageTitles = [
-    'guide' => 'Руководство по сборке ключа · MorseWave Pro',
-    'wiring' => 'Карта соединений на макетке (Breadboard) · MorseWave Pro',
-    'schematic' => 'Принципиальная схема ключа · MorseWave Pro',
-    'sketch' => 'Прошивка скетча keyer_breadboard.ino · MorseWave Pro',
-    'pcb' => 'Заводская плата MorseWave Pro v2.0 (KiCad) · MorseWave Pro',
+$pageTitleKeys = [
+    'guide' => 'seo.title_keydocs_guide',
+    'wiring' => 'seo.title_keydocs_wiring',
+    'schematic' => 'seo.title_keydocs_schematic',
+    'sketch' => 'seo.title_keydocs_sketch',
+    'pcb' => 'seo.title_keydocs_pcb',
 ];
 
-$pageTitle = $pageTitles[$docKey] ?? 'Документация боевого ключа';
+$pageTitle = t($pageTitleKeys[$docKey] ?? 'seo.title_keydocs_guide');
 $pageDescription = t('seo.desc_keydocs');
 $activePage = 'keyer';
+// Документация ключа — русскоязычный контент; EN-версия меняет только
+// интерфейс, поэтому канонизируем её на RU-URL и не объявляем hreflang=en.
+$pageCanonicalRu = true;
 
 include __DIR__ . '/includes/header.php';
 ?>
@@ -371,7 +376,7 @@ include __DIR__ . '/includes/header.php';
 
     <!-- Навигационные вкладки документов -->
     <div class="doc-hub-tabs">
-        <a href="keydocs.php?doc=guide" class="doc-tab-btn <?= $docKey === 'guide' ? 'active' : '' ?>">
+        <a href="keydocs.php" class="doc-tab-btn <?= $docKey === 'guide' ? 'active' : '' ?>">
             <span>📘</span> Пошаговый гайд (BOM)
         </a>
         <a href="keydocs.php?doc=wiring" class="doc-tab-btn <?= $docKey === 'wiring' ? 'active' : '' ?>">
@@ -407,7 +412,7 @@ include __DIR__ . '/includes/header.php';
                     <button type="button" class="btn btn-secondary" onclick="mwCopyFullSketch()" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;">
                         <span>📋</span> Скопировать весь скетч
                     </button>
-                    <a href="keydocs.php?download=sketch" class="btn btn-primary" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; text-decoration: none; font-weight: 700;">
+                    <a href="keydocs.php?download=sketch" rel="nofollow" class="btn btn-primary" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; text-decoration: none; font-weight: 700;">
                         <span>📥</span> Скачать .ino файл
                     </a>
                 </div>
@@ -443,7 +448,7 @@ include __DIR__ . '/includes/header.php';
                     <span class="sketch-line-counter">KiCad 8.0 · 100% THT (выводной монтаж) · Встроенный аналоговый фильтр и опторазвязка</span>
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <a href="keydocs.php?download=schematic_pdf" class="btn btn-primary" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; text-decoration: none; font-weight: 700;">
+                    <a href="keydocs.php?download=schematic_pdf" rel="nofollow" class="btn btn-primary" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; text-decoration: none; font-weight: 700;">
                         <span>📄</span> Скачать схему платы (PDF)
                     </a>
                 </div>
@@ -456,14 +461,14 @@ include __DIR__ . '/includes/header.php';
             <div class="alert alert-info" style="background: rgba(79, 216, 196, 0.06); border: 1px solid rgba(79, 216, 196, 0.3); border-radius: 10px; padding: 14px 18px; margin: 16px 0;">
                 <div style="font-weight: 700; color: #4fd8c4; margin-bottom: 4px;">✅ Проверено в железе · 100% классический выводной монтаж (THT)</div>
                 <div style="font-size: 14px; color: var(--text-muted); line-height: 1.6;">
-                    На плате нет ни одного мелкого SMD-компонента — используются стандартные резисторы 0.25 Вт (плюс один балластный 33 Ом 1 Вт), выводные конденсаторы, оптопары <code>PC817B</code> и разъёмы с шагом 2.54 мм. Плату легко спаять за один вечер обычным паяльником по нашей <a href="keydocs.php?doc=guide" class="doc-link">пошаговой инструкции сборки</a>.
+                    На плате нет ни одного мелкого SMD-компонента — используются стандартные резисторы 0.25 Вт (плюс один балластный 33 Ом 1 Вт), выводные конденсаторы, оптопары <code>PC817B</code> и разъёмы с шагом 2.54 мм. Плату легко спаять за один вечер обычным паяльником по нашей <a href="keydocs.php" class="doc-link">пошаговой инструкции сборки</a>.
                 </div>
             </div>
 
             <h3 class="doc-h3">3D-визуализация готовой платы MorseWave Pro:</h3>
             <div class="pcb-gallery-grid">
                 <div class="pcb-gallery-card">
-                    <a href="keydocs.php?img=isometric" target="_blank" title="Открыть в полном размере">
+                    <a href="keydocs.php?img=isometric" target="_blank" rel="noopener nofollow" title="Открыть в полном размере">
                         <img src="keydocs.php?img=isometric" alt="MorseWave Pro 3D Isometric View" loading="lazy">
                     </a>
                     <div class="pcb-gallery-info">
@@ -473,7 +478,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="pcb-gallery-card">
-                    <a href="keydocs.php?img=top" target="_blank" title="Открыть в полном размере">
+                    <a href="keydocs.php?img=top" target="_blank" rel="noopener nofollow" title="Открыть в полном размере">
                         <img src="keydocs.php?img=top" alt="MorseWave Pro 3D Top View" loading="lazy">
                     </a>
                     <div class="pcb-gallery-info">
@@ -483,7 +488,7 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <div class="pcb-gallery-card">
-                    <a href="keydocs.php?img=rear" target="_blank" title="Открыть в полном размере">
+                    <a href="keydocs.php?img=rear" target="_blank" rel="noopener nofollow" title="Открыть в полном размере">
                         <img src="keydocs.php?img=rear" alt="MorseWave Pro 3D Rear View" loading="lazy">
                     </a>
                     <div class="pcb-gallery-info">
@@ -546,10 +551,10 @@ include __DIR__ . '/includes/header.php';
             </ul>
 
             <div style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
-                <a href="keydocs.php?doc=guide" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700;">
+                <a href="keydocs.php" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700;">
                     <span>📘</span> Открыть пошаговую инструкцию пайки и список деталей
                 </a>
-                <a href="keydocs.php?download=schematic_pdf" class="btn btn-ghost" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; border: 1px solid rgba(79, 216, 196, 0.35);">
+                <a href="keydocs.php?download=schematic_pdf" rel="nofollow" class="btn btn-ghost" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; border: 1px solid rgba(79, 216, 196, 0.35);">
                     <span>📄</span> Скачать схему платы (PDF)
                 </a>
                 <span style="font-size: 13px; color: #4fd8c4; display: inline-flex; align-items: center; gap: 6px; background: rgba(79, 216, 196, 0.08); padding: 8px 14px; border-radius: 6px; border: 1px solid rgba(79, 216, 196, 0.25);">
@@ -576,7 +581,7 @@ include __DIR__ . '/includes/header.php';
                     <div style="font-size: 13px; color: var(--text-muted);">Исходный файл: <code><?= basename($targetPath) ?></code></div>
                 </div>
                 <div>
-                    <a href="keydocs.php?download=<?= $docKey ?>" class="btn btn-primary" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; text-decoration: none; font-weight: 700;">
+                    <a href="keydocs.php?download=<?= $docKey ?>" rel="nofollow" class="btn btn-primary" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; text-decoration: none; font-weight: 700;">
                         <span>📥</span> Скачать этот документ (.md)
                     </a>
                 </div>

@@ -6,6 +6,22 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.120.0 — Технический SEO-аудит: язык и canonical, Referrer-Policy, sitemap (2026-12-16)
+
+- **Детерминированный язык и canonical ([includes/i18n.php](includes/i18n.php), [includes/header.php](includes/header.php))**:
+  - Убрано серверное автоопределение языка по `Accept-Language` для новых посетителей: без `?lang=` и cookie страница всегда открывается на RU, чтобы один URL не отдавал RU/EN разным краулерам, а canonical и hreflang совпадали. Переключение языка — `?lang=en` (cookie) или кнопкой в шапке.
+  - `?lang=ru` после установки cookie отдаёт 301 на тот же URL без `lang`, убирая дубли `?lang=ru` из индекса; `keydocs.php?doc=guide` 301 на `keydocs.php`.
+  - Canonical, `og:url` и `og:locale` следуют фактическому языку страницы; добавлен `og:locale:alternate`; в JSON-LD главной добавлена `Organization` (MorseWave, основатель R9OGL) и связка с `WebSite`/`WebApplication`.
+  - `keydocs.php` — русскоязычная документация с EN-интерфейсом: канонизируется на RU-URL без `hreflang=en`; у `?download=` и `?img=` отдаётся `X-Robots-Tag: noindex, nofollow`, ссылки скачивания/картинок помечены `rel="nofollow"`.
+  - На HTML-страницах отдаётся `Referrer-Policy: strict-origin-when-cross-origin` (HTTP-заголовок + meta); из viewport убран `maximum-scale=1`.
+- **Редиректы и дубли URL ([includes/header.php](includes/header.php))**:
+  - 301 с `http://`, `www` и старого домена на `https://morsewave.ru`; 301 `/index.php` → `/`; 301 path-info (`/learn.php/`, `/learn.php/foo`) → канонический путь.
+- **robots.txt, sitemap.xml, заголовки ([robots.txt](robots.txt), [sitemap.xml](sitemap.xml), [keydocs.php](keydocs.php), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**:
+  - Sitemap расширен до RU/EN версий публичных страниц и RU-версий `keydocs.php` с 4 подстраницами `?doc=...`; у `terms.php`/`privacy.php` добавлены hreflang-альтернативы. `lastmod` намеренно не добавлен — достоверных дат обновления контента нет.
+  - В `robots.txt` закрыты `/offline-keyer/` и `/morse-keyer-offline.zip`; у `maintenance-switch.php` добавлен `noindex`.
+  - Заголовки страниц `keydocs.php` переведены через `t()` (RU/EN).
+- **Сервер (вне репозитория)**: продублировать `Referrer-Policy` и 301 `http→https` в nginx/FastPanel, чтобы они покрывали и статику; PHP уже отдаёт их для HTML-страниц.
+
 ## v2.119.0 — Расширенная база «Слова дня», «Фразы дня» и сокращений (2026-12-16)
 
 - **«Слово дня» и «Фраза дня» ([daily.php](daily.php), [assets/js/daily-puzzle.js](assets/js/daily-puzzle.js), [assets/js/daily-words-en.js](assets/js/daily-words-en.js), [assets/js/daily-words-ru.js](assets/js/daily-words-ru.js), [assets/js/daily-phrases.js](assets/js/daily-phrases.js), [assets/js/daily-guesses-en.js](assets/js/daily-guesses-en.js), [assets/js/daily-guesses-ru.js](assets/js/daily-guesses-ru.js))**:

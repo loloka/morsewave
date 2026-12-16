@@ -8,5 +8,7 @@ Disallow: /includes/
 Disallow: /storage/
 Disallow: /lang/
 Disallow: /maintenance-switch.php
+Disallow: /offline-keyer/
+Disallow: /morse-keyer-offline.zip
 
 Sitemap: https://morsewave.ru/sitemap.xml
