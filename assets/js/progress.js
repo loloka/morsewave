@@ -129,6 +129,18 @@ const Progress = (() => {
         // одну статистику режимы с разной механикой не стоит (та же логика,
         // что развела invasionLetterScores и groupsLetterScores).
         kochLetterScores: {},
+        // Статистика букв ТОЛЬКО для режима "Позывные" (callsigns.js):
+        // { A: { n: попыток, err: EMA ошибок 0..1, slow: EMA медленных ответов 0..1 } }.
+        // Отдельный скоуп от kochLetterScores/groupsLetterScores/pairConfusion,
+        // чтобы слабые буквы из других режимов не перекашивали пул позывных.
+        // Используется только для адаптивного подбора позывных, не для XP.
+        callsignLetterStats: {},
+        // Отдельные confusion-пары режима "Позывные" (E-I и т.п.), не смешиваются
+        // с общим pairConfusion из "Групп"/"Коха".
+        callsignConfusion: {},
+        // Последние времена реакции (мс) на правильные позывные — медиана нужна,
+        // чтобы замечать заметно более медленные ответы относительно обычного темпа.
+        callsignResponseTimes: [],
         kochLevel: 2, // сколько символов Koch-порядка уже открыто (можно двигать бегунком)
         // Сколько символов Коха РЕАЛЬНО заработано пройденной сессией (≥90%).
         // Отдельно от kochLevel: бегунок «Перейти к уровню» меняет только
@@ -495,6 +507,51 @@ const Progress = (() => {
             new Set([...Object.keys(localScores), ...Object.keys(serverScores)]).forEach((k) => {
                 merged.kochLetterScores[k] = Math.max(Number(localScores[k]) || 0, Number(serverScores[k]) || 0);
             });
+        }
+
+        // callsignLetterStats — отдельная статистика букв для "Позывных".
+        // merge "только вверх" (max по полям), т.к. это не рекорд, а лишь
+        // мягкий ориентир для адаптивного подбора; XP/ачивки не читают поле.
+        {
+            const localCsStats = (local.callsignLetterStats && typeof local.callsignLetterStats === 'object') ? local.callsignLetterStats : {};
+            const serverCsStats = (server.callsignLetterStats && typeof server.callsignLetterStats === 'object') ? server.callsignLetterStats : {};
+            merged.callsignLetterStats = {};
+            new Set([...Object.keys(localCsStats), ...Object.keys(serverCsStats)]).forEach((k) => {
+                const ls = localCsStats[k] || {};
+                const ss = serverCsStats[k] || {};
+                merged.callsignLetterStats[k] = {
+                    n: Math.max(Number(ls.n) || 0, Number(ss.n) || 0),
+                    err: Math.max(Number(ls.err) || 0, Number(ss.err) || 0),
+                    slow: Math.max(Number(ls.slow) || 0, Number(ss.slow) || 0),
+                };
+            });
+        }
+
+        // callsignConfusion — отдельные confusion-пары "Позывных"
+        {
+            const localCsConf = (local.callsignConfusion && typeof local.callsignConfusion === 'object') ? local.callsignConfusion : {};
+            const serverCsConf = (server.callsignConfusion && typeof server.callsignConfusion === 'object') ? server.callsignConfusion : {};
+            merged.callsignConfusion = {};
+            new Set([...Object.keys(localCsConf), ...Object.keys(serverCsConf)]).forEach((k) => {
+                merged.callsignConfusion[k] = Math.max(Number(localCsConf[k]) || 0, Number(serverCsConf[k]) || 0);
+            });
+        }
+
+        // callsignResponseTimes — последние времена реакции, объединяем без дублей
+        {
+            const localTimes = Array.isArray(local.callsignResponseTimes) ? local.callsignResponseTimes : [];
+            const serverTimes = Array.isArray(server.callsignResponseTimes) ? server.callsignResponseTimes : [];
+            const seen = new Set();
+            const combined = [];
+            for (const v of [...localTimes, ...serverTimes]) {
+                const num = Number(v);
+                if (!Number.isFinite(num) || num <= 0) continue;
+                const key = Math.round(num);
+                if (seen.has(key)) continue;
+                seen.add(key);
+                combined.push(key);
+            }
+            merged.callsignResponseTimes = combined.slice(-31);
         }
 
         // pairConfusion — статистика ошибок на парах (max по каждому ключу)
@@ -935,6 +992,136 @@ const Progress = (() => {
         const prev = (typeof state.kochLetterScores[ch] === 'number') ? state.kochLetterScores[ch] : GROUPS_NEUTRAL_SCORE;
         const target = correct ? 1 : 0;
         state.kochLetterScores[ch] = prev * 0.8 + target * 0.2;
+        save(state);
+        pushFullProgress();
+        return state;
+    }
+
+    // --- Статистика режима "Позывные" (отдельный скоуп) ---
+    // Буква не считается "слабой", пока не накоплено достаточно наблюдений:
+    // иначе одна случайная ошибка на новой букве сразу перекашивала бы пул.
+    const CALLSIGN_MIN_OBS = 3;
+    const CALLSIGN_ERR_ALPHA = 0.2;
+    const CALLSIGN_SLOW_ALPHA = 0.15;
+    const CALLSIGN_WEAK_DISPLAY_MIN = 0.08;
+
+    function normalizeCallsignLetterStat(raw) {
+        return {
+            n: Math.max(0, Math.floor(Number(raw && raw.n) || 0)),
+            err: Math.max(0, Math.min(1, Number(raw && raw.err) || 0)),
+            slow: Math.max(0, Math.min(1, Number(raw && raw.slow) || 0)),
+        };
+    }
+
+    function callsignWeaknessFromStat(stat) {
+        if (!stat || stat.n < CALLSIGN_MIN_OBS) return 0;
+        return Math.max(0, Math.min(1, stat.err * 0.8 + stat.slow * 0.45));
+    }
+
+    /** Только чтение: статистика конкретной буквы в "Позывных". */
+    function callsignLetterStat(ch) {
+        const key = String(ch || '').toUpperCase();
+        const state = load();
+        const raw = (state.callsignLetterStats && typeof state.callsignLetterStats === 'object')
+            ? state.callsignLetterStats[key]
+            : null;
+        return normalizeCallsignLetterStat(raw);
+    }
+
+    /**
+     * "Слабость" буквы 0..1 для адаптивного подбора позывных.
+     * До CALLSIGN_MIN_OBS попыток — строго 0 (нейтральный вес).
+     */
+    function callsignLetterWeakness(ch) {
+        return callsignWeaknessFromStat(callsignLetterStat(ch));
+    }
+
+    /** Вес буквы для взвешенного выбора позывного: 1.0 (норма) .. 2.5 (слабая). */
+    function callsignLetterWeight(ch) {
+        return 1 + callsignLetterWeakness(ch) * 1.5;
+    }
+
+    /** Список самых слабых букв (A-Z) для передачи в API и показа в результате. */
+    function getCallsignWeakLetters(limit = 6, minWeakness = CALLSIGN_WEAK_DISPLAY_MIN) {
+        const state = load();
+        const rawStats = (state.callsignLetterStats && typeof state.callsignLetterStats === 'object') ? state.callsignLetterStats : {};
+        const list = [];
+        for (const key of Object.keys(rawStats)) {
+            if (!/^[A-Z]$/.test(key)) continue;
+            const stat = normalizeCallsignLetterStat(rawStats[key]);
+            if (stat.n < CALLSIGN_MIN_OBS) continue;
+            const weakness = callsignWeaknessFromStat(stat);
+            if (weakness >= minWeakness) list.push({ ch: key, weakness });
+        }
+        list.sort((a, b) => (b.weakness - a.weakness) || a.ch.localeCompare(b.ch));
+        return list.slice(0, Math.max(1, limit)).map(x => x.ch);
+    }
+
+    function getCallsignResponseTimes(limit = 31) {
+        const state = load();
+        const arr = Array.isArray(state.callsignResponseTimes) ? state.callsignResponseTimes : [];
+        return arr
+            .map(Number)
+            .filter(v => Number.isFinite(v) && v > 0)
+            .slice(-Math.max(1, limit));
+    }
+
+    /**
+     * Записывает результат одного позывного в отдельную статистику "Позывных".
+     * Сравнивает expected/typed по позициям с учётом разной длины:
+     * каждая неверная буква expected повышает EMA ошибок (недавние ошибки
+     * важнее старых, правильные ответы мягко снижают вес). Медленный ответ
+     * (isSlow) мягко повышает slow-EMA всех букв позывного — позывной вводится
+     * целиком, поэтому время не привязывается жёстко к одной букве.
+     * Confusion-пары пишутся в отдельный callsignConfusion.
+     */
+    function recordCallsignResult(expected, typed, opts = {}) {
+        const exp = String(expected || '').toUpperCase();
+        const typ = String(typed || '').toUpperCase();
+        const isSlow = !!opts.isSlow;
+        const responseMs = Number(opts.responseMs);
+        const state = load();
+        if (!state.callsignLetterStats || typeof state.callsignLetterStats !== 'object') {
+            state.callsignLetterStats = {};
+        }
+        if (!state.callsignConfusion || typeof state.callsignConfusion !== 'object') {
+            state.callsignConfusion = {};
+        }
+        if (!Array.isArray(state.callsignResponseTimes)) {
+            state.callsignResponseTimes = [];
+        }
+        const stats = state.callsignLetterStats;
+        const confusion = state.callsignConfusion;
+
+        for (let i = 0; i < exp.length; i++) {
+            const e = exp[i];
+            if (!/^[A-Z0-9]$/.test(e)) continue;
+            const t = typ[i] || '';
+            const isCorrect = (e === t);
+            const prev = normalizeCallsignLetterStat(stats[e]);
+            prev.n = Math.min(9999, prev.n + 1);
+            prev.err = Math.max(0, Math.min(1,
+                prev.err * (1 - CALLSIGN_ERR_ALPHA) + (isCorrect ? 0 : 1) * CALLSIGN_ERR_ALPHA
+            ));
+            prev.slow = Math.max(0, Math.min(1,
+                prev.slow * (1 - CALLSIGN_SLOW_ALPHA) + (isSlow ? 1 : 0) * CALLSIGN_SLOW_ALPHA
+            ));
+            stats[e] = prev;
+
+            if (!isCorrect && t && /^[A-Z0-9]$/.test(t)) {
+                const key = [e, t].sort().join('-');
+                confusion[key] = (Number(confusion[key]) || 0) + 1;
+            }
+        }
+
+        const overallCorrect = (exp === typ);
+        if (overallCorrect && Number.isFinite(responseMs) && responseMs >= 250 && responseMs <= 30000) {
+            state.callsignResponseTimes.push(Math.round(responseMs));
+            if (state.callsignResponseTimes.length > 31) {
+                state.callsignResponseTimes = state.callsignResponseTimes.slice(-31);
+            }
+        }
+
         save(state);
         pushFullProgress();
         return state;
@@ -1931,6 +2118,8 @@ const Progress = (() => {
         invasionLetterScore, recordInvasionAttempt,
         groupsLetterScore, recordGroupsAttempt,
         kochLetterScore, recordKochAttempt,
+        callsignLetterStat, callsignLetterWeakness, callsignLetterWeight,
+        getCallsignWeakLetters, getCallsignResponseTimes, recordCallsignResult,
         recordPairConfusion, clearPairConfusion, getPairTrainer, savePairStage, getRecommendedPair, getMostConfusedPair, formatMistakes, CLASSIC_PAIRS,
         addTrainingTime, getTodayTrainingSeconds, getWeekTrainingSeconds, getDailyGoalMinutes, setDailyGoalMinutes, formatDuration, renderTrainingSummary,
         levelFromXp, xpForNextLevel, fetchAchievementDefs, checkAchievements,

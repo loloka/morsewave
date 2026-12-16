@@ -6,6 +6,13 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.123.0 — Позывные: адаптивный подбор по слабым буквам (2026-12-16)
+
+- **Отдельная статистика букв для «Позывных» ([assets/js/progress.js](assets/js/progress.js))**: новый скоуп `callsignLetterStats` (EMA ошибок и медленных ответов по буквам, порог 3 наблюдения до признания буквы слабой), отдельные confusion-пары `callsignConfusion` и история времени реакции `callsignResponseTimes` — не смешиваются с `kochLetterScores`, `groupsLetterScores` и общим `pairConfusion`. Ошибки считаются по позициям `expected`/`typed` с учётом разной длины; правильные ответы мягко снижают вес ошибки. Добавлены `recordCallsignResult`, `callsignLetterWeight`, `callsignLetterWeakness`, `getCallsignWeakLetters`, `getCallsignResponseTimes` и merge/бэкап.
+- **Учёт медленных ответов ([assets/js/callsigns.js](assets/js/callsigns.js))**: замер времени от конца звучания позывного до первого ввода/ответа; ответ заметно медленнее личной медианы (или > 3.5 с без статистики) мягко повышает вес всех букв позывного.
+- **Адаптивный подбор ([api/callsigns.php](api/callsigns.php), [assets/js/callsigns.js](assets/js/callsigns.js))**: API принимает необязательные `weak_letters` и `last_callsign`, берёт расширенный пул кандидатов и смешивает ~65% случайных и ~35% взвешенных по слабым буквам позывных с ограничением веса и защитой от повтора подряд; фильтры региона/пресета, `short_only` и fallback сохранены. Для кэша и `FALLBACK_CALLSIGNS` взвешенный выбор считается на клиенте.
+- **UI и интеграция ([callsigns.php](callsigns.php), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**: переключатель «Адаптивный подбор по слабым буквам» (включён по умолчанию, сохраняется в `localStorage`) и строка «Слабые буквы: …» в результате сессии. Адаптивность работает только в обычной тренировке позывных, не затрагивает contest, rufz/спринт и дневной вызов; формула XP не изменена.
+
 ## v2.122.0 — Вторжение-2: читаемые цели, 0 vs O и босс-позывной (2026-12-16)
 
 - **Визуал радара ([assets/js/invaders.js](assets/js/invaders.js), [assets/css/invaders.css](assets/css/invaders.css))**:

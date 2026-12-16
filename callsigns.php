@@ -159,6 +159,13 @@ include __DIR__ . '/includes/header.php';
                 <span class="cs-sprint-toggle-text"><?= mw_icon('zap', 13) ?> <?= t('cs.mode_sprint_toggle') ?></span>
             </label>
         </div>
+        <div class="cs-sprint-option" id="cs-adaptive-toggle-wrap">
+            <label class="cs-sprint-toggle" title="<?= htmlspecialchars(t('cs.adaptive_hint')) ?>">
+                <input type="checkbox" id="cs-adaptive-enabled" checked>
+                <span class="cs-sprint-toggle-track" aria-hidden="true"></span>
+                <span class="cs-sprint-toggle-text"><?= mw_icon('sliders', 13) ?> <?= t('cs.adaptive_toggle') ?></span>
+            </label>
+        </div>
     </div>
 
     <!-- Дополнительные параметры в Позывных (сворачиваемый спойлер) -->
@@ -507,6 +514,7 @@ include __DIR__ . '/includes/header.php';
         <div class="stat"><span class="value" id="result-correct">0</span><span class="label"><?= t('cs.result_correct') ?></span></div>
         <div class="stat"><span class="value" id="result-xp">0</span><span class="label"><?= t('cs.result_xp') ?></span></div>
     </div>
+    <div id="cs-weak-letters-note" class="mt-2" style="display:none; font-size:13px; font-weight:600; color:var(--accent);"></div>
 
     <!-- Результаты Спринта позывных и график скорости -->
     <div id="cs-rufz-result-block" class="card mt-2" style="display:none; background:var(--surface-2); padding:16px;">

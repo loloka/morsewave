@@ -25,6 +25,18 @@
     const answerInput = document.getElementById('cs-answer');
     const feedbackEl = document.getElementById('cs-feedback');
     const setupError = document.getElementById('setup-error');
+    const csAdaptiveCheckbox = document.getElementById('cs-adaptive-enabled');
+    const csAdaptiveToggleWrap = document.getElementById('cs-adaptive-toggle-wrap');
+    let csAdaptiveEnabled = true;
+    if (csAdaptiveCheckbox) {
+        const savedAdaptive = safeStorage.getItem('morse_cs_adaptive_enabled');
+        csAdaptiveEnabled = (savedAdaptive === null) ? true : (savedAdaptive === 'true');
+        csAdaptiveCheckbox.checked = csAdaptiveEnabled;
+        csAdaptiveCheckbox.addEventListener('change', () => {
+            csAdaptiveEnabled = !!csAdaptiveCheckbox.checked;
+            safeStorage.setItem('morse_cs_adaptive_enabled', csAdaptiveEnabled ? 'true' : 'false');
+        });
+    }
     const signalLine = new SignalLine(document.getElementById('cs-signal'));
     wireSignalVisibilityToggle(document.getElementById('cs-signal-toggle'), document.getElementById('cs-signal'));
     const lamp = new MorseLamp(document.getElementById('cs-lamp'));
@@ -373,6 +385,7 @@
                 csCountEl.value = '50';
                 safeStorage.setItem('morse_cs_count', '50');
             }
+            if (csAdaptiveToggleWrap) csAdaptiveToggleWrap.style.display = isSprint ? 'none' : '';
         });
     }
 
@@ -385,6 +398,7 @@
         if (contestSetupWrap) contestSetupWrap.style.display = isContest ? 'block' : 'none';
         if (csSprintToggleWrap) csSprintToggleWrap.style.display = isContest ? 'none' : '';
         if (csCountWrapper) csCountWrapper.style.display = isContest ? 'none' : 'flex';
+        if (csAdaptiveToggleWrap) csAdaptiveToggleWrap.style.display = (isContest || isSprint) ? 'none' : '';
 
         const extraWrapper = document.querySelector('.groups-extra-wrapper');
         if (extraWrapper) {
@@ -621,17 +635,120 @@
         { callsign: 'I2ABC', country: 'Италия' }
     ];
 
-    function getLocalCachedCallsigns(count) {
+    const CS_ADAPTIVE_SHARE = 0.35;
+    const CS_CALLSIGN_MAX_WEIGHT = 8;
+    let lastPlayedCallsign = (safeStorage.getItem('morse_cs_last_callsign') || '').toUpperCase();
+
+    function csLetterWeight(ch) {
+        if (typeof Progress !== 'undefined' && typeof Progress.callsignLetterWeight === 'function') {
+            return Progress.callsignLetterWeight(ch);
+        }
+        return 1;
+    }
+
+    function csCallsignWeight(callsign) {
+        let sum = 0;
+        const str = String(callsign || '').toUpperCase();
+        for (let i = 0; i < str.length; i++) {
+            sum += csLetterWeight(str[i]);
+        }
+        // Мягкое ограничение максимального веса — не зацикливаемся на одних и тех же.
+        return Math.min(sum, CS_CALLSIGN_MAX_WEIGHT);
+    }
+
+    function csShuffle(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function csAvoidFirstRepeat(items, lastCallsign) {
+        const list = Array.isArray(items) ? items.slice() : [];
+        const prev = String(lastCallsign || '').toUpperCase();
+        if (prev && list.length > 1 && String(list[0]?.callsign || '').toUpperCase() === prev) {
+            for (let i = 1; i < list.length; i++) {
+                if (String(list[i]?.callsign || '').toUpperCase() !== prev) {
+                    const tmp = list[0];
+                    list[0] = list[i];
+                    list[i] = tmp;
+                    break;
+                }
+            }
+        }
+        return list;
+    }
+
+    function selectCallsignsFromPool(pool, count, opts = {}) {
+        const want = Math.max(1, parseInt(count, 10) || 10);
+        const unique = new Map();
+        (Array.isArray(pool) ? pool : []).forEach(item => {
+            if (!item || !item.callsign) return;
+            const key = String(item.callsign).toUpperCase();
+            if (!unique.has(key)) unique.set(key, item);
+        });
+        const list = Array.from(unique.values());
+        if (!list.length) return [];
+
+        const adaptive = !!opts.adaptive;
+        if (!adaptive) {
+            return csShuffle(list).slice(0, want);
+        }
+
+        const remaining = list.slice();
+        const out = [];
+        const take = Math.min(want, remaining.length);
+        let prev = String(opts.lastCallsign || '').toUpperCase();
+
+        while (out.length < take && remaining.length) {
+            let allowed = remaining;
+            if (remaining.length > 1) {
+                const filtered = remaining.filter(it => String(it.callsign || '').toUpperCase() !== prev);
+                if (filtered.length) allowed = filtered;
+            }
+            let idx = 0;
+            if (Math.random() < CS_ADAPTIVE_SHARE) {
+                // Для адаптивной доли предпочитаем позывные с проблемными буквами,
+                // а внутри них — взвешенно по сумме весов букв (с ограничением).
+                const weakCandidates = allowed.filter(it => {
+                    const call = String(it.callsign || '').toUpperCase();
+                    for (let ci = 0; ci < call.length; ci++) {
+                        if (csLetterWeight(call[ci]) > 1.0001) return true;
+                    }
+                    return false;
+                });
+                const weightedFrom = weakCandidates.length ? weakCandidates : allowed;
+                const weights = weightedFrom.map(it => csCallsignWeight(it.callsign));
+                const total = weights.reduce((a, b) => a + b, 0);
+                let r = Math.random() * total;
+                const pickedWeighted = weightedFrom[weightedFrom.length - 1];
+                idx = allowed.indexOf(pickedWeighted);
+                for (let i = 0; i < weightedFrom.length; i++) {
+                    if (r < weights[i]) { idx = allowed.indexOf(weightedFrom[i]); break; }
+                    r -= weights[i];
+                }
+            } else {
+                idx = Math.floor(Math.random() * allowed.length);
+            }
+            const picked = allowed[idx];
+            out.push(picked);
+            prev = String(picked.callsign || '').toUpperCase();
+            const remIdx = remaining.indexOf(picked);
+            if (remIdx !== -1) remaining.splice(remIdx, 1);
+        }
+        return out;
+    }
+
+    function getLocalCachedCallsigns(count, opts = {}) {
         try {
             const raw = safeStorage.getItem('morse_cached_callsigns');
             const list = raw ? JSON.parse(raw) : [];
             if (Array.isArray(list) && list.length >= 5) {
-                const shuffled = [...list].sort(() => Math.random() - 0.5);
-                return shuffled.slice(0, count);
+                return selectCallsignsFromPool(list, count, opts);
             }
         } catch {}
-        const shuffled = [...FALLBACK_CALLSIGNS].sort(() => Math.random() - 0.5);
-        return shuffled.slice(0, count);
+        return selectCallsignsFromPool(FALLBACK_CALLSIGNS, count, opts);
     }
 
     function saveCallsignsToCache(items) {
@@ -651,7 +768,7 @@
         } catch {}
     }
 
-    async function fetchCallsigns(count) {
+    async function fetchCallsigns(count, opts = {}) {
         try {
             const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
             const timer = controller ? setTimeout(() => controller.abort(), 2500) : null;
@@ -667,6 +784,11 @@
             if (csShortOnlyCheckbox && csShortOnlyCheckbox.checked) {
                 q.set('short_only', '1');
             }
+            if (opts.adaptive) {
+                const weakLetters = Array.isArray(opts.weakLetters) ? opts.weakLetters.filter(ch => /^[A-Z]$/.test(ch)) : [];
+                if (weakLetters.length) q.set('weak_letters', weakLetters.join(','));
+                if (opts.lastCallsign) q.set('last_callsign', opts.lastCallsign);
+            }
 
             const res = await fetch(`api/callsigns.php?${q.toString()}`, controller ? { signal: controller.signal } : {});
             if (timer) clearTimeout(timer);
@@ -674,16 +796,37 @@
             const data = await res.json();
             if (Array.isArray(data) && data.length) {
                 saveCallsignsToCache(data);
+                if (opts.adaptive) return csAvoidFirstRepeat(data, opts.lastCallsign);
                 return data;
             }
             throw new Error('empty');
         } catch (e) {
             console.warn('Network fetch callsigns failed, using offline cache/fallback:', e);
-            const cached = getLocalCachedCallsigns(count);
+            const cached = getLocalCachedCallsigns(count, opts);
             if (cached && cached.length) return cached;
-            const fallback = [...FALLBACK_CALLSIGNS].sort(() => Math.random() - 0.5);
-            return fallback.slice(0, count);
+            return selectCallsignsFromPool(FALLBACK_CALLSIGNS, count, opts);
         }
+    }
+
+    function csMedian(values) {
+        if (!Array.isArray(values) || !values.length) return 0;
+        const sorted = values.slice().sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    }
+
+    function isCallsignResponseSlow(responseMs) {
+        if (!Number.isFinite(responseMs) || responseMs <= 0 || responseMs > 30000) return false;
+        let samples = [];
+        if (typeof Progress !== 'undefined' && typeof Progress.getCallsignResponseTimes === 'function') {
+            samples = Progress.getCallsignResponseTimes(31) || [];
+        }
+        if (samples.length >= 3) {
+            const med = csMedian(samples);
+            const threshold = Math.max(1200, med * 1.6, med + 700);
+            return responseMs > threshold;
+        }
+        return responseMs > 3500;
     }
 
     const EXAM_ATTENTION_TEXT = 'ЖЖЖ=';
@@ -797,6 +940,12 @@
             }
         }
 
+        if (session) {
+            session.awaitingAnswer = true;
+            session.audioEndAt = null;
+            session.firstInputAt = null;
+        }
+
         try {
             currentAudio = new MorseAudio({
                 wpm: session.wpm,
@@ -816,6 +965,9 @@
                     lamp.flash(durationMs);
                 },
             });
+            if (session && session.awaitingAnswer) {
+                session.audioEndAt = Date.now();
+            }
         } catch (e) {
             console.error('Ошибка воспроизведения позывного:', e);
         } finally {
@@ -953,6 +1105,28 @@
         }
     }
 
+    function updateCsWeakLettersNote(blocked) {
+        const note = document.getElementById('cs-weak-letters-note');
+        if (!note) return;
+        if (blocked || !csAdaptiveEnabled) {
+            note.style.display = 'none';
+            note.textContent = '';
+            return;
+        }
+        const weak = (typeof Progress !== 'undefined' && typeof Progress.getCallsignWeakLetters === 'function')
+            ? Progress.getCallsignWeakLetters(5)
+            : [];
+        if (!weak.length) {
+            note.style.display = 'none';
+            note.textContent = '';
+            return;
+        }
+        note.textContent = (typeof t === 'function')
+            ? t('cs.weak_letters_result', { '{letters}': weak.join(', ') })
+            : `Weak letters: ${weak.join(', ')}`;
+        note.style.display = 'block';
+    }
+
     function finishPaperSession() {
         if (!session || session.finished) return;
         session.finished = true;
@@ -1007,6 +1181,7 @@
         document.getElementById('result-accuracy').textContent = fullyCompleted ? '100%' : '—';
         document.getElementById('result-correct').textContent = `${session.playedCount || 0}/${totalCount}`;
         document.getElementById('result-xp').textContent = earnedXp;
+        updateCsWeakLettersNote(false);
 
         if (!fullyCompleted) {
             const stopNote = document.createElement('div');
@@ -2070,8 +2245,13 @@
             isRufz: false,
             wrongCallsigns: [],
             replayedCurrent: false,
-            rufz: null
+            rufz: null,
+            awaitingAnswer: false,
+            audioEndAt: null,
+            firstInputAt: null
         };
+        const weakNoteRetry = document.getElementById('cs-weak-letters-note');
+        if (weakNoteRetry) { weakNoteRetry.style.display = 'none'; weakNoteRetry.textContent = ''; }
 
         setupPanel.style.display = 'none';
         resultPanel.style.display = 'none';
@@ -2124,7 +2304,20 @@
         const isSprint = (selectedMode === 'rufz') || (selectedMode === 'standard' && !!csSprintEnabledEl?.checked);
         const isRufz = isSprint;
         const isContest = (selectedMode === 'contest');
+        const isDaily = new URLSearchParams(window.location.search).get('daily') === '1';
         const count = isContest ? 30 : parseInt(document.getElementById('cs-count')?.value || '50', 10);
+
+        // Адаптивный подбор — только для обычной тренировки позывных:
+        // contest / rufz-спринт / дневной вызов остаются полностью случайными.
+        const adaptiveRequested = csAdaptiveEnabled && !isContest && !isRufz && !isDaily;
+        const weakLettersForSelection = (adaptiveRequested && typeof Progress !== 'undefined' && typeof Progress.getCallsignWeakLetters === 'function')
+            ? Progress.getCallsignWeakLetters(6)
+            : [];
+        const fetchOpts = {
+            adaptive: adaptiveRequested,
+            weakLetters: weakLettersForSelection,
+            lastCallsign: lastPlayedCallsign
+        };
 
         const audioSettings = (typeof AudioSettings !== 'undefined') ? AudioSettings.load() : null;
         const readySignalEnabled = !!(readySignalEl ? readySignalEl.checked : (audioSettings && audioSettings.readySignal));
@@ -2132,14 +2325,12 @@
 
         let items;
         try {
-            items = await fetchCallsigns(count);
+            items = await fetchCallsigns(count, fetchOpts);
             if (!items || !items.length) {
-                const fallback = [...FALLBACK_CALLSIGNS].sort(() => Math.random() - 0.5);
-                items = fallback.slice(0, count);
+                items = selectCallsignsFromPool(FALLBACK_CALLSIGNS, count, fetchOpts);
             }
         } catch {
-            const fallback = [...FALLBACK_CALLSIGNS].sort(() => Math.random() - 0.5);
-            items = fallback.slice(0, count);
+            items = selectCallsignsFromPool(FALLBACK_CALLSIGNS, count, fetchOpts);
         } finally {
             if (startBtn) {
                 startBtn.disabled = false;
@@ -2156,7 +2347,6 @@
             return;
         }
 
-        let isDaily = new URLSearchParams(window.location.search).get('daily') === '1';
         let speedMult = isDaily ? speedXpFactor(wpm) : 1;
         let xpPerCallsign = Math.round(20 * speedMult);
 
@@ -2173,8 +2363,13 @@
             isRufz,
             wrongCallsigns: [],
             replayedCurrent: false,
-            rufz: isRufz ? { score: 0, peakWpm: wpm, wpmHistory: [wpm] } : null
+            rufz: isRufz ? { score: 0, peakWpm: wpm, wpmHistory: [wpm] } : null,
+            awaitingAnswer: false,
+            audioEndAt: null,
+            firstInputAt: null
         };
+        const weakNoteStart = document.getElementById('cs-weak-letters-note');
+        if (weakNoteStart) { weakNoteStart.style.display = 'none'; weakNoteStart.textContent = ''; }
         setupPanel.style.display = 'none';
         resultPanel.style.display = 'none';
         sessionPanel.style.display = 'block';
@@ -2225,6 +2420,21 @@
         const isCorrect = typed === expected;
 
         if (!session.wrongCallsigns) session.wrongCallsigns = [];
+
+        let responseMs = null;
+        if (session.awaitingAnswer && session.audioEndAt != null) {
+            const inputAt = (session.firstInputAt != null) ? session.firstInputAt : Date.now();
+            responseMs = Math.max(0, inputAt - session.audioEndAt);
+        }
+        session.awaitingAnswer = false;
+        if (!session.isRufz && typeof Progress !== 'undefined' && typeof Progress.recordCallsignResult === 'function') {
+            Progress.recordCallsignResult(expected, typed, {
+                isSlow: isCallsignResponseSlow(responseMs),
+                responseMs
+            });
+        }
+        lastPlayedCallsign = expected;
+        safeStorage.setItem('morse_cs_last_callsign', expected);
 
         if (isCorrect) {
             session.correct++;
@@ -2288,6 +2498,7 @@
 
         const contestRes = document.getElementById('cs-contest-result-block');
         if (contestRes) contestRes.style.display = 'none';
+        updateCsWeakLettersNote(!!session.isRufz);
 
         // Clean up previous result notes
         resultPanel.querySelectorAll('.js-result-note').forEach(n => n.remove());
@@ -2581,6 +2792,9 @@
                 void answerInput.offsetWidth;
                 answerInput.classList.add('pairs-shake');
             }
+        }
+        if (session && session.awaitingAnswer && session.firstInputAt === null && answerInput.value.length > 0) {
+            session.firstInputAt = Date.now();
         }
     });
 
