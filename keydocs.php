@@ -314,6 +314,125 @@ include __DIR__ . '/includes/header.php';
     color: var(--text-muted);
 }
 
+/* Блок «Что нового» на вкладке скетча */
+.fw-release-card {
+    background: linear-gradient(160deg, rgba(79, 216, 196, 0.09), rgba(79, 216, 196, 0.02));
+    border: 1px solid rgba(79, 216, 196, 0.28);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    scroll-margin-top: calc(var(--nav-h, 64px) + 12px);
+}
+.fw-release-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+.fw-release-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #4fd8c4;
+}
+.fw-release-title {
+    margin: 4px 0 0;
+    font-size: 18px;
+    color: var(--text);
+}
+.fw-release-date {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+}
+.fw-release-intro {
+    margin: 10px 0 0;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--text-muted);
+}
+.fw-release-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+}
+.fw-release-item {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px 15px;
+}
+.fw-release-item-wide {
+    grid-column: 1 / -1;
+}
+.fw-release-item h4 {
+    margin: 0 0 7px;
+    font-size: 13.5px;
+    color: #4fd8c4;
+}
+.fw-release-item ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+}
+.fw-release-item li + li {
+    margin-top: 5px;
+}
+.fw-release-item p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+}
+.fw-release-item code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+.fw-cmd-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.fw-cmd-table th {
+    text-align: left;
+    padding: 6px 10px 6px 0;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+}
+.fw-cmd-table td {
+    padding: 7px 10px 7px 0;
+    vertical-align: top;
+    color: var(--text);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.fw-cmd-table tr:last-child td {
+    border-bottom: none;
+}
+.fw-cmd-table td:first-child {
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    color: #4fd8c4;
+}
+.fw-release-foot {
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(79, 216, 196, 0.22);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text-muted);
+}
+
 /* Стили вкладки KiCad PCB */
 .pcb-gallery-grid {
     display: grid;
@@ -416,6 +535,79 @@ include __DIR__ . '/includes/header.php';
                         <span>📥</span> Скачать .ino файл
                     </a>
                 </div>
+            </div>
+
+            <div class="fw-release-card" id="fw-release">
+                <div class="fw-release-head">
+                    <div>
+                        <div class="fw-release-eyebrow"><?= t('keyer.sketch_release_eyebrow') ?></div>
+                        <h3 class="fw-release-title"><?= t('keyer.sketch_release_title') ?></h3>
+                    </div>
+                    <span class="fw-release-date"><?= t('keyer.sketch_release_date') ?></span>
+                </div>
+                <p class="fw-release-intro"><?= t('keyer.sketch_release_intro') ?></p>
+                <div class="fw-release-grid">
+                    <div class="fw-release-item">
+                        <h4>01 · <?= t('keyer.sketch_release_modes_title') ?></h4>
+                        <ul>
+                            <li><?= t('keyer.sketch_release_modes_cw') ?></li>
+                            <li><?= t('keyer.sketch_release_modes_mcw') ?></li>
+                        </ul>
+                    </div>
+                    <div class="fw-release-item">
+                        <h4>02 · <?= t('keyer.sketch_release_ptt_title') ?></h4>
+                        <ul>
+                            <li><?= t('keyer.sketch_release_ptt_lead') ?></li>
+                            <li><?= t('keyer.sketch_release_ptt_tail') ?></li>
+                            <li><?= t('keyer.sketch_release_ptt_floor') ?></li>
+                        </ul>
+                    </div>
+                    <div class="fw-release-item fw-release-item-wide">
+                        <h4>03 · <?= t('keyer.sketch_release_serial_title') ?></h4>
+                        <table class="fw-cmd-table">
+                            <thead>
+                                <tr>
+                                    <th><?= t('keyer.sketch_release_cmd_col') ?></th>
+                                    <th><?= t('keyer.sketch_release_desc_col') ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>MODE CW / MCW</td>
+                                    <td><?= t('keyer.sketch_release_cmd_mode') ?></td>
+                                </tr>
+                                <tr>
+                                    <td>PTT &lt;lead&gt; &lt;tail&gt;</td>
+                                    <td><?= t('keyer.sketch_release_cmd_ptt') ?></td>
+                                </tr>
+                                <tr>
+                                    <td>STATUS</td>
+                                    <td><?= t('keyer.sketch_release_cmd_status') ?></td>
+                                </tr>
+                                <tr>
+                                    <td>SAVE</td>
+                                    <td><?= t('keyer.sketch_release_cmd_save') ?></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="fw-release-item">
+                        <h4>04 · <?= t('keyer.sketch_release_eeprom_title') ?></h4>
+                        <p><?= t('keyer.sketch_release_eeprom_desc') ?></p>
+                    </div>
+                    <div class="fw-release-item">
+                        <h4>05 · <?= t('keyer.sketch_release_compat_title') ?></h4>
+                        <p><?= t('keyer.sketch_release_compat_desc') ?></p>
+                    </div>
+                    <div class="fw-release-item">
+                        <h4>06 · <?= t('keyer.sketch_release_fixes_title') ?></h4>
+                        <ul>
+                            <li><?= t('keyer.sketch_release_fix_cw_mcw') ?></li>
+                            <li><?= t('keyer.sketch_release_fix_webserial') ?></li>
+                        </ul>
+                    </div>
+                </div>
+                <p class="fw-release-foot"><?= t('keyer.sketch_release_build') ?></p>
             </div>
 
             <div class="sketch-meta-box">

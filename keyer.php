@@ -220,6 +220,7 @@ include __DIR__ . '/includes/header.php';
             </div>
         </div>
         <div class="fw-actions">
+            <a href="keydocs.php?doc=sketch#fw-release" class="btn btn-primary btn-sm"><?= t('keyer.fw_details_btn') ?></a>
             <a href="keydocs.php?doc=sketch" class="btn btn-secondary btn-sm"><?= t('keyer.info_open_sketch') ?></a>
             <a href="keydocs.php?download=sketch" class="btn btn-ghost btn-sm"><?= t('keyer.info_download_ino') ?></a>
         </div>

@@ -6,6 +6,13 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.124.1 — Подробное «Что нового v1.9.0» на странице скетча (2026-12-18)
+
+- **Страница скетча ([keydocs.php](keydocs.php))**: над инструкцией по прошивке добавлен блок «Что нового в прошивке v1.9.0» по журналу `hardware/cw-keyer/CHANGELOG.md` — два режима выходов CW/MCW, неблокирующий lead/tail с правилом 7T, таблица Serial-команд, EEPROM-конфигурация, список сохранённой совместимости, исправления при аудите и размеры сборок.
+- **Страница ключа ([keyer.php](keyer.php))**: в разделе «Прошивка ключа» краткая сводка из 4 пунктов дополнена кнопкой «Подробнее о прошивке v1.9.0 ↓» на якорь `#fw-release` страницы скетча.
+- **Тексты и вёрстка ([lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php))**: 26 новых ключей `keyer.sketch_release_*` и `keyer.fw_details_btn` в обоих языках; стили `.fw-release-*` и `.fw-cmd-table` вписаны в `<style>` `keydocs.php`.
+- **Проверка:** `php -l` для `keyer.php`, `keydocs.php`, `lang/ru.php`, `lang/en.php` — без ошибок; рендер RU/EN локально подтвердил блок и кнопку, ключи RU/EN совпадают (26/26).
+
 ## v2.124.0 — MorseWave Pro v1.9.0: CW/MCW и PTT-секвенсор (2026-12-18)
 
 - **Выходы и PTT ([hardware/cw-keyer/keyer_breadboard.ino](hardware/cw-keyer/keyer_breadboard.ino), [hardware/cw-keyer/CHANGELOG.md](hardware/cw-keyer/CHANGELOG.md))**:
