@@ -1833,7 +1833,7 @@ HTML
     'keyer.sketch_release_eyebrow' => 'WHAT’S NEW IN THE FIRMWARE',
     'keyer.sketch_release_title' => 'v1.9.0 — CW/MCW outputs and the PTT sequencer',
     'keyer.sketch_release_date' => 'December 18, 2026 · keyer_breadboard.ino',
-    'keyer.sketch_release_intro' => 'A digest of the firmware changelog. Full technical notes live in hardware/cw-keyer/CHANGELOG.md.',
+    'keyer.sketch_release_intro' => 'A digest of the firmware changelog.',
     'keyer.sketch_release_modes_title' => 'Two output modes',
     'keyer.sketch_release_modes_cw' => '<b>CW (default):</b> KEY OUT D10 = HIGH only during an element, in sync with D6 tone and D8 LED; PTT OUT D11 stays LOW. No delays.',
     'keyer.sketch_release_modes_mcw' => '<b>MCW (VHF FM):</b> KEY OUT D10 = LOW while PTT OUT D11 is driven by the sequencer. In setup() both pins are explicitly OUTPUT and start LOW.',

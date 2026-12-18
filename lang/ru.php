@@ -1840,7 +1840,7 @@ HTML
     'keyer.sketch_release_eyebrow' => 'ЧТО НОВОГО В ПРОШИВКЕ',
     'keyer.sketch_release_title' => 'v1.9.0 — выходы CW/MCW и PTT-секвенсор',
     'keyer.sketch_release_date' => '18 декабря 2026 · keyer_breadboard.ino',
-    'keyer.sketch_release_intro' => 'Сводка изменений из журнала прошивки. Полный технический разбор — в hardware/cw-keyer/CHANGELOG.md.',
+    'keyer.sketch_release_intro' => 'Сводка изменений из журнала прошивки.',
     'keyer.sketch_release_modes_title' => 'Два режима выходов',
     'keyer.sketch_release_modes_cw' => '<b>CW (по умолчанию):</b> KEY OUT D10 = HIGH только во время элемента, синхронно с тоном D6 и светодиодом D8; PTT OUT D11 всегда LOW. Задержек нет.',
     'keyer.sketch_release_modes_mcw' => '<b>MCW (УКВ ЧМ):</b> KEY OUT D10 = LOW, а PTT OUT D11 управляется секвенсором. В setup() оба пина явно OUTPUT и стартуют в LOW.',
