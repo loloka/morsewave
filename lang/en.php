@@ -875,7 +875,7 @@ HTML
     'keyhardware.eyebrow' => 'DIY · From Breadboard to Factory PCB',
     'keyhardware.title' => 'Building & Connecting the MorseWave Pro CW Keyer',
     'keyhardware.h1' => 'Real Telegraph Key: From Breadboard to Factory PCB v2.0 & Transceivers',
-    'keyhardware.updated' => 'Practical Build Guide v3.1 (Firmware v1.8.0 with ATmega328P & LGT8F328P support, field-tested on the first factory batch of MorseWave Pro v2.0 PCBs).',
+    'keyhardware.updated' => 'Practical Build Guide v3.1 (Firmware v1.9.0 with ATmega328P & LGT8F328P support, field-tested on the first factory batch of MorseWave Pro v2.0 PCBs).',
     'keyhardware.body' => <<<'HTML'
 <style>
 .hw-article h2 { color: #4fd8c4; margin-top: 32px; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid rgba(79, 216, 196, 0.2); font-size: 21px; }
@@ -909,7 +909,7 @@ HTML
 </ul>
 
 <h2>2. MorseWave Pro Electronic Keyer on Arduino Nano (Iambic Mode B / Single-Lever Paddle)</h2>
-<p>Modern dual-lever iambic paddles and high-speed single-lever paddles require a dedicated electronic keyer. Our open-hardware <b>MorseWave Pro (firmware v1.8.0)</b> implements a strict <b>Curtis 8044 Mode B</b> state machine with active-element memory window &amp; Single-Paddle Latch, 8 ms bounce suppression, soft analog audio filtering, 0.96" OLED Fast I2C (400 kHz), and sub-millisecond USB WebSerial streaming directly into your browser (115200 baud).</p>
+<p>Modern dual-lever iambic paddles and high-speed single-lever paddles require a dedicated electronic keyer. Our open-hardware <b>MorseWave Pro (firmware v1.9.0)</b> implements a strict <b>Curtis 8044 Mode B</b> state machine with active-element memory window &amp; Single-Paddle Latch, 8 ms bounce suppression, soft analog audio filtering, 0.96" OLED Fast I2C (400 kHz), and sub-millisecond USB WebSerial streaming directly into your browser (115200 baud).</p>
 
 <h3>2.1. 15-Minute Solderless Breadboard Starter Build</h3>
 <ol>
@@ -924,7 +924,7 @@ HTML
             <li><b>Pins A0 &amp; A2</b> (optional) → wipers of <code>B10K</code> pots for live Speed (10–60 WPM) and Pitch (400–1200 Hz); <b>A4 (SDA) &amp; A5 (SCL)</b> → 0.96" SSD1306 I2C OLED.</li>
         </ul>
     </li>
-    <li><b>Flash &amp; Play:</b> copy the sketch from <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino (v1.8.0)</a> into the free <b>Arduino IDE</b>, select <i>Arduino Nano (ATmega328P)</i>, and click <b>Upload</b>. <i>(For Chinese Nano clones based on <code>LGT8F328P</code>: install <b>LGT8fx Boards</b> via Board Manager, select <b>LGT8F328</b> with <b>Clock Source: External 16MHz</b> — v1.8.0 automatically calibrates the <code>0..254</code> ADC scale!)</i> Close the IDE Serial Monitor and click <b>"Connect Keyer via USB"</b> in the <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Interactive Keyer Hub</a>.</li>
+    <li><b>Flash &amp; Play:</b> copy the sketch from <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">keyer_breadboard.ino (v1.9.0)</a> into the free <b>Arduino IDE</b>, select <i>Arduino Nano (ATmega328P)</i>, and click <b>Upload</b>. <i>(For Chinese Nano clones based on <code>LGT8F328P</code>: install <b>LGT8fx Boards</b> via Board Manager, select <b>LGT8F328</b> with <b>Clock Source: External 16MHz</b> — v1.9.0 automatically calibrates the <code>0..254</code> ADC scale!)</i> Close the IDE Serial Monitor and click <b>"Connect Keyer via USB"</b> in the <a href="keyer.php" style="color:#4fd8c4; font-weight:600; text-decoration:underline;">Interactive Keyer Hub</a>.</li>
 </ol>
 
 <h2>3. Full Assembly on the MorseWave Pro v2.0 Factory PCB</h2>
@@ -1012,7 +1012,7 @@ HTML
 </div>
 
 <h2>4. Optional: Connecting to HF CW &amp; VHF FM Transceivers</h2>
-<p>With dual 5 kV <code>PC817B</code> optocouplers and filtered sine-like audio on <code>PHONES</code>, your PCB can also key real radios on the air <i>(simply enable pins <code>D10 = KEY OUT</code> and <code>D11 = PTT OUT</code> in the sketch alongside sidetone)</i>:</p>
+<p>With dual 5 kV <code>PC817B</code> optocouplers and filtered sine-like audio on <code>PHONES</code>, your PCB can also key real radios on the air. Firmware <b>v1.9.0</b> enables both outputs out of the box: <code>D10 = KEY OUT</code> mirrors keying in CW, while <code>D11 = PTT OUT</code> follows the MCW sequencer. Select <code>MODE CW</code> / <code>MODE MCW</code> and tune timings with <code>PTT 200 700</code>; the configuration is stored in EEPROM:</p>
 <ul>
     <li><b>HF / All-Mode CW Transceivers with <code>KEY IN</code> (Lab599 TX-500, Icom, Yaesu, Kenwood, Xiegu):</b> wire <code>KEY OUT (J2)</code> to your radio's key jack (Bottom pin → <code>Tip</code>, Top square pin → <code>Sleeve</code>, leave <code>Ring</code> unconnected) and set the transceiver's internal keyer menu to <b><code>Straight Key (Manual)</code></b>.</li>
     <li><b>VHF FM Transceivers on 2m 144–146 MHz (MCW Tonal Telegraphy / <code>F2A</code>):</b>
@@ -1030,7 +1030,7 @@ HTML
     <li>📐 <a href="keydocs.php?doc=schematic" style="color:#4fd8c4; font-weight:600;">MorseWave Pro v2.0 Full Electrical Schematic →</a></li>
     <li>🏭 <a href="keydocs.php?doc=pcb" style="color:#4fd8c4; font-weight:600;">Factory PCB v2.0 Showcase (3D Renders, Specs &amp; PDF Schematic) →</a></li>
     <li>🔌 <a href="keydocs.php?doc=wiring" style="color:#4fd8c4; font-weight:600;">15-Minute Solderless Breadboard Wiring Map →</a></li>
-    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600;">Firmware keyer_breadboard.ino v1.8.0 (1-Click Copy &amp; Download) →</a></li>
+    <li>💻 <a href="keydocs.php?doc=sketch" style="color:#4fd8c4; font-weight:600;">Firmware keyer_breadboard.ino v1.9.0 (1-Click Copy &amp; Download) →</a></li>
 </ul>
 
 <h2>6. Feedback &amp; Community</h2>
@@ -1816,19 +1816,19 @@ HTML
     'keyer.page_title' => 'MorseWave Pro Hardware Keyer · R9OGL Edition',
     'keyer.badge_version' => '⚡ R9OGL HARDWARE EDITION · {ver}',
     'keyer.hero_title' => 'MorseWave Pro Electronic Keyer Hub',
-    'keyer.hero_desc' => 'Interactive hub for connecting your physical Morse key paddle to MorseWave via standard USB cable (WebSerial COM port, 115200 baud). Firmware v1.8.0 shows decoded text on two large OLED lines, opens full-screen SPEED/TONE tuning, and streams live telemetry.',
+    'keyer.hero_desc' => 'Interactive hub for connecting your physical Morse key paddle to MorseWave via standard USB cable (WebSerial COM port, 115200 baud). Firmware v1.9.0 drives KEY OUT/PTT OUT in CW and VHF FM MCW modes, preserves the OLED reader, and streams live telemetry.',
     'keyer.hero_connect_btn' => 'Connect below ↓',
     'keyer.fw_eyebrow' => 'KEYER FIRMWARE',
     'keyer.fw_title' => 'What’s new in firmware {ver}',
-    'keyer.fw_desc' => 'The keyer_breadboard.ino sketch is updated to v1.8.0 with explicit WPM/Hz units, live full-screen tuning, and safe OLED rendering without changing the keyer state machine.',
-    'keyer.fw_item1_title' => 'Readable OLED Reader',
-    'keyer.fw_item1_desc' => 'Explicit WPM and Hz units, clean dividers, current Morse/READY, and two large Scale 2 lines of 10 characters.',
-    'keyer.fw_item2_title' => 'SPEED / TONE Overlay',
-    'keyer.fw_item2_desc' => 'Turning a knob opens a large value with units and a range bar; after 1.8 seconds the display returns to the current text.',
-    'keyer.fw_item3_title' => 'INT0/INT1 Zero-Drop',
-    'keyer.fw_item3_desc' => 'Hardware edge interrupts never lose even a 1 ms tap while the display is refreshing.',
-    'keyer.fw_item4_title' => 'Protected Keying Timing',
-    'keyer.fw_item4_desc' => 'Full redraws happen only in STATE_IDLE; audio, Curtis Mode B, the decoder, and the Serial protocol remain unchanged.',
+    'keyer.fw_desc' => 'The keyer_breadboard.ino sketch is updated to v1.9.0 with full CW/MCW outputs, a non-blocking PTT sequencer, and EEPROM-backed configuration.',
+    'keyer.fw_item1_title' => 'CW and MCW Modes',
+    'keyer.fw_item1_desc' => 'CW mirrors keying on KEY OUT D10 with PTT D11 off. MCW disables KEY OUT and drives PTT through the sequencer.',
+    'keyer.fw_item2_title' => 'PTT Lead / Tail',
+    'keyer.fw_item2_desc' => 'First tone after a 200 ms lead, a 700 ms tail with a 7T minimum between words, and immediate elements when keyed during tail.',
+    'keyer.fw_item3_title' => 'No Keyer Blocking',
+    'keyer.fw_item3_desc' => 'INT0/INT1, Curtis Mode B, memory, and debounce are preserved. Lead/tail use millis(), with D6 silent during lead.',
+    'keyer.fw_item4_title' => 'EEPROM + Serial',
+    'keyer.fw_item4_desc' => 'MODE, PTT, STATUS, and SAVE commands with range validation. Configuration writes are deferred until STATE_IDLE.',
     'keyer.oled_live_eyebrow' => 'LIVE AIR · WEBSERIAL',
     'keyer.oled_title' => 'Virtual OLED 128×64',
     'keyer.oled_tune_speed' => 'SPEED',
@@ -2028,7 +2028,7 @@ HTML
     'keyer.spec_audio_title' => 'Analog Soft Audio Sidetone',
     'keyer.spec_audio_desc' => 'Built-in 2-stage RC smoothing filter on a BC547 transistor rounds off harsh square PWM harmonics into a warm, velvety pseudo-sine tone. Fatigue-free listening for hours on headphones with smooth pitch (400–1200 Hz) and dedicated volume control.',
     'keyer.spec_oled_title' => '0.96" Fast I2C OLED Display (400 kHz)',
-    'keyer.spec_oled_desc' => 'Overclocked 400 kHz I2C bus. Firmware v1.8.0 adds explicit WPM/Hz units, a 2 × 10 reader, and full-screen SPEED/TONE tuning with a range bar and a 1.8-second return. Six or more consecutive dits still clear the text and send [CLR] over Serial.',
+    'keyer.spec_oled_desc' => 'Overclocked 400 kHz I2C bus. Firmware v1.9.0 adds explicit WPM/Hz units, a 2 × 10 reader, and full-screen SPEED/TONE tuning with a range bar and a 1.8-second return. Six or more consecutive dits still clear the text and send [CLR] over Serial.',
     'keyer.spec_decoder_title' => 'Smart ITU Decoder & Run-On Protection',
     'keyer.spec_decoder_desc' => 'Full ITU table, BT/AR/SK prosigns, Cyrillic and honest spaces using the 6.5T word gap. The v1.7.4 fix is preserved: D + E no longer merges into B at sport speeds, and character separation stays precise.',
     'keyer.spec_latch_title' => 'Single-Paddle Edge Latch (INT0/INT1 Zero-Drop)',

@@ -33,7 +33,7 @@
     const oledTuneMax = document.getElementById('oled-tune-max');
     let oledTuneTimer = null;
 
-    // Виртуальный OLED v1.8.0: ридер 2 × 10 + live SPEED / TONE overlay
+    // Виртуальный OLED v1.9.0: ридер 2 × 10 + live SPEED / TONE overlay
     const OLED_COLS = 10;
     const OLED_ROWS = 2;
     const OLED_MAX_CHARS = OLED_COLS * OLED_ROWS;
@@ -247,7 +247,7 @@
         if (char !== ' ') setOledDecodedChar(char);
 
         currentDecodedText += char;
-        // Как в прошивке v1.8.0: при переполнении 20 символов строка сдвигается на 10
+        // Как в прошивке v1.9.0: при переполнении 20 символов строка сдвигается на 10
         while (currentDecodedText.length > OLED_MAX_CHARS) {
             currentDecodedText = currentDecodedText.substring(OLED_COLS);
         }
@@ -329,14 +329,24 @@
 
         while (openIdx !== -1 && closeIdx !== -1) {
             const token = incomingBuffer.substring(openIdx + 1, closeIdx).trim();
+            const isPttService = token.startsWith('CFG') || token.startsWith('ERR');
+            // [CFG]/[ERR] приходят через println(). Если ] уже получен, а хвост
+            // строки ещё в пути, ждём следующий chunk, не разбирая её по частям.
+            if (isPttService && !incomingBuffer.includes('\n')) break;
+
             // Срезаем всё до позиции после закрывающей скобки
             incomingBuffer = incomingBuffer.substring(closeIdx + 1);
 
             if (token === 'CLR') {
-                // Прошивка v1.8.0: 6+ точек подряд очищают OLED и шлют [CLR]
+                // Прошивка v1.9.0: 6+ точек подряд очищают OLED и шлют [CLR]
                 clearDecodedDisplay();
                 handleHardwareClear();
                 appendTerminal(' [CLR] ', 'sys');
+            } else if (token.startsWith('CFG') || token.startsWith('ERR')) {
+                // Служебные ответы v1.9.0 не являются принятыми буквами Морзе,
+                // а их перевод строки не должен добавлять фантомный пробел слова.
+                incomingBuffer = incomingBuffer.replace(/^[^\r\n]*(?:\r?\n)?/, '');
+                appendTerminal(` [${token}] `, 'sys');
             } else if (!token.includes('>') && !token.startsWith('SPEED') && !token.startsWith('TONE') && !token.startsWith('CW')) {
                 // Игнорируем псевдографические шкалы прогресс-бара [======>  ] и сервисные теги
                 if (token.length > 0) {

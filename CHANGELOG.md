@@ -6,6 +6,18 @@
 Здесь — записи с **v2.98** и новее. Всё, что старше (v2.97 → v1), вынесено
 в [CHANGELOG-archive.md](CHANGELOG-archive.md) — целиком, без сокращений.
 
+## v2.124.0 — MorseWave Pro v1.9.0: CW/MCW и PTT-секвенсор (2026-12-18)
+
+- **Выходы и PTT ([hardware/cw-keyer/keyer_breadboard.ino](hardware/cw-keyer/keyer_breadboard.ino), [hardware/cw-keyer/CHANGELOG.md](hardware/cw-keyer/CHANGELOG.md))**:
+  - В CW `KEY OUT D10` синхронно повторяет манипуляцию, `PTT OUT D11 = LOW`; в MCW D10 выключен, а D11 работает по неблокирующему секвенсору `PTT ON → lead → элемент → tail`.
+  - Дефолты `lead = 200 мс`, `tail = 700 мс`; при ненулевом tail удержание не меньше `7 * ditMs`. Новый элемент во время tail стартует без повторного lead и перезапускает удержание.
+  - Добавлены `MODE CW/MCW`, `PTT 0..500 0..2000`, `STATUS`, `SAVE`, EEPROM с magic/version/checksum и отложенной записью только в `STATE_IDLE`. Оба выхода гарантированно LOW при старте.
+- **Совместимость:** INT0/INT1, Curtis Mode B, память/антидребезг, декодер, очистка `[CLR]`, OLED overlay v1.8.0, ADC ATmega328P/LGT8F328P и прежние `[SPEED]`/`[TONE]`/декодированные символы сохранены.
+- **Сайт и документация ([keyer.php](keyer.php), [keydocs.php](keydocs.php), [assets/js/keyhardware.js](assets/js/keyhardware.js), [lang/ru.php](lang/ru.php), [lang/en.php](lang/en.php), [hardware/cw-keyer/cw-keyer-guide-full.md](hardware/cw-keyer/cw-keyer-guide-full.md), [hardware/cw-keyer/cw-keyer-schematic.md](hardware/cw-keyer/cw-keyer-schematic.md), [hardware/cw-keyer/README.md](hardware/cw-keyer/README.md))**:
+  - Обновлены версия, блок «Что нового», пины D10/D11 и часть 5.2: CW/MCW, lead/tail, правило 7T, команды и поведение первого элемента/удержания.
+  - `[CFG]` и `[ERR]` обрабатываются как служебные строки и не попадают в живой OLED или эхо-тренажёр.
+- **Проверка:** сборки ATmega328P (21 674 байта Flash / 1 191 байт SRAM) и LGT8F328P external 16 MHz (22 152 / 1 200) успешны. JS прошёл `node --check` и поведенческие тесты: `[CFG]`/`[ERR]` не создают символы или пробелы в OLED, в том числе при фрагментации WebSerial.
+
 ## v2.123.5 — ДОСААФ: приём слов больше не прокручивает страницу вверх на телефоне (2026-12-18)
 
 - **Тренажёр «ДОСААФ» → «Слова» ([assets/js/dosaaf.js](assets/js/dosaaf.js))**:

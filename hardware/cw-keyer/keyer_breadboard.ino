@@ -1,6 +1,11 @@
 /*
  * =====================================================================
- *  MorseWave Pro Keyer v1.8.0 (INT0/INT1 Zero-Drop & OLED Live Tune)
+ *  MorseWave Pro Keyer v1.9.0 (CW / MCW PTT Sequencer)
+ *  v1.9.0:
+ *  - CW: KEY OUT D10 синхронно с тоном, PTT OUT D11 всегда LOW.
+ *  - MCW: PTT lead 200 мс, tail 700 мс (не менее 7T), KEY OUT LOW.
+ *  - Неблокирующие команды MODE / PTT / STATUS / SAVE и EEPROM-конфигурация.
+ *  - Сохранены INT0/INT1, Curtis Mode B, декодер и OLED Live Tune v1.8.0.
  *  v1.8.0:
  *  - Понятная шапка OLED: 20WPM 700Hz | READY / текущий знак Морзе.
  *  - Полноэкранные SPEED / TONE overlay с крупным значением, единицами и шкалой.
@@ -46,6 +51,7 @@
 
 #include <Wire.h>
 #include <GyverOLED.h>
+#include <EEPROM.h>
 
 GyverOLED<SSD1306_128x64, OLED_NO_BUFFER> oled;
 bool hasOled = false;
@@ -55,6 +61,8 @@ const int PIN_DIT       = 2;    // Точки (D2)
 const int PIN_DAH       = 3;    // Тире (D3)
 const int PIN_AUDIO     = 6;    // Динамик PWM
 const int PIN_LED_KEY   = 8;    // Светодиод KEY
+const int PIN_KEY_OUT   = 10;   // Оптопара U2: KEY OUT (CW)
+const int PIN_PTT_OUT   = 11;   // Оптопара U3: PTT OUT (MCW)
 const int PIN_POT_WPM   = A0;   // Потенциометр скорости
 const int PIN_POT_PITCH = A2;   // Потенциометр тона
 
@@ -82,13 +90,37 @@ int currentPitch = 700;
 unsigned long ditMs = 1200 / 20;
 unsigned long dahMs = ditMs * 3;
 
+// --- ВЫХОДЫ CW / MCW, PTT-СЕКВЕНСОР И КОНФИГУРАЦИЯ ---
+enum OutputMode : uint8_t {
+  OUTPUT_CW,
+  OUTPUT_MCW
+};
+OutputMode outputMode = OUTPUT_CW;
+uint16_t pttLeadMs = 200;
+uint16_t pttTailMs = 700;
+bool pttActive = false;
+bool mcwLeadIsDit = false;
+unsigned long pttLastElementEnd = 0;
+
+const uint16_t PTT_MAX_LEAD_MS = 500;
+const uint16_t PTT_MAX_TAIL_MS = 2000;
+const uint8_t EEPROM_MAGIC = 0x4D; // 'M'
+const uint8_t EEPROM_CONFIG_VERSION = 1;
+bool eepromSavePending = false;
+
+// Команды разбираются посимвольно, без String и ожидания Serial.available().
+char serialCommandBuffer[48];
+uint8_t serialCommandLength = 0;
+bool serialCommandOverflow = false;
+
 // --- АВТОМАТ СОСТОЯНИЙ КЛЮЧА CURTIS 8044 ---
 enum KeyerState : uint8_t {
   STATE_IDLE,
   STATE_PLAY_DIT,
   STATE_PAUSE_DIT,
   STATE_PLAY_DAH,
-  STATE_PAUSE_DAH
+  STATE_PAUSE_DAH,
+  STATE_MCW_LEAD
 };
 
 volatile KeyerState state = STATE_IDLE;
@@ -132,14 +164,14 @@ const unsigned long OLED_OVERLAY_HOLD_MS = 1800;
 // Во время 1.0T межэлементной паузы (STATE_PAUSE_*) прерывание игнорируется, чтобы не ловить отскок весла.
 void onDitFall() {
   KeyerState s = state;
-  if (s == STATE_IDLE || s == STATE_PLAY_DAH) {
+  if (s == STATE_IDLE || s == STATE_PLAY_DAH || s == STATE_MCW_LEAD) {
     isrDitLatch = true;
   }
 }
 
 void onDahFall() {
   KeyerState s = state;
-  if (s == STATE_IDLE || s == STATE_PLAY_DIT) {
+  if (s == STATE_IDLE || s == STATE_PLAY_DIT || s == STATE_MCW_LEAD) {
     isrDahLatch = true;
   }
 }
@@ -267,6 +299,228 @@ void printBar(int val, int minVal, int maxVal, int width) {
   Serial.print(F("]"));
 }
 
+// --- PTT, EEPROM И ВХОДЯЩИЕ SERIAL-КОМАНДЫ ---
+uint8_t pttConfigChecksum(const uint8_t* data) {
+  uint8_t checksum = 0;
+  for (uint8_t i = 0; i < 7; i++) checksum ^= data[i];
+  return checksum;
+}
+
+void savePttConfig() {
+  uint8_t data[8];
+  data[0] = EEPROM_MAGIC;
+  data[1] = EEPROM_CONFIG_VERSION;
+  data[2] = (uint8_t)outputMode;
+  data[3] = lowByte(pttLeadMs);
+  data[4] = highByte(pttLeadMs);
+  data[5] = lowByte(pttTailMs);
+  data[6] = highByte(pttTailMs);
+  data[7] = pttConfigChecksum(data);
+  for (uint8_t i = 0; i < 8; i++) EEPROM.update(i, data[i]);
+}
+
+void loadPttConfig() {
+  uint8_t data[8];
+  for (uint8_t i = 0; i < 8; i++) data[i] = EEPROM.read(i);
+
+  uint16_t savedLead = (uint16_t)data[3] | ((uint16_t)data[4] << 8);
+  uint16_t savedTail = (uint16_t)data[5] | ((uint16_t)data[6] << 8);
+  bool valid = data[0] == EEPROM_MAGIC &&
+               data[1] == EEPROM_CONFIG_VERSION &&
+               data[2] <= (uint8_t)OUTPUT_MCW &&
+               savedLead <= PTT_MAX_LEAD_MS &&
+               savedTail <= PTT_MAX_TAIL_MS &&
+               data[7] == pttConfigChecksum(data);
+
+  if (valid) {
+    outputMode = (OutputMode)data[2];
+    pttLeadMs = savedLead;
+    pttTailMs = savedTail;
+  } else {
+    outputMode = OUTPUT_CW;
+    pttLeadMs = 200;
+    pttTailMs = 700;
+    savePttConfig(); // Однократная инициализация пустой/повреждённой EEPROM в setup().
+  }
+}
+
+void printPttConfig() {
+  Serial.print(F("[CFG] MODE="));
+  Serial.print(outputMode == OUTPUT_MCW ? F("MCW") : F("CW"));
+  Serial.print(F(" LEAD="));
+  Serial.print(pttLeadMs);
+  Serial.print(F(" TAIL="));
+  Serial.println(pttTailMs);
+}
+
+void requestPttConfigSave() {
+  eepromSavePending = true;
+}
+
+void servicePttConfigSave() {
+  // EEPROM.update() занимает миллисекунды на байт, поэтому не выполняется в
+  // тоне или в lead. После декодера защёлкнутое ISR-касание не разорвёт знак.
+  if (!eepromSavePending || state != STATE_IDLE) return;
+  savePttConfig();
+  eepromSavePending = false;
+  Serial.println(F("[CFG] SAVED=1"));
+}
+
+bool beginMcwElementIfNeeded(bool isDit) {
+  if (outputMode != OUTPUT_MCW || pttActive) return false;
+
+  pttActive = true;
+  digitalWrite(PIN_KEY_OUT, LOW);
+  digitalWrite(PIN_PTT_OUT, HIGH);
+  if (pttLeadMs == 0) return false;
+
+  mcwLeadIsDit = isDit;
+  state = STATE_MCW_LEAD;
+  stateStartTime = millis();
+  noTone(PIN_AUDIO); // В lead радиостанция получает несущую без обрезанного тона.
+  digitalWrite(PIN_LED_KEY, LOW);
+  digitalWrite(PIN_KEY_OUT, LOW);
+  return true;
+}
+
+void servicePttSequencer() {
+  if (outputMode != OUTPUT_MCW || !pttActive || state != STATE_IDLE) return;
+
+  unsigned long effectiveTail = pttTailMs;
+  if (pttTailMs > 0) {
+    unsigned long ituTail = ditMs * 7;
+    if (effectiveTail < ituTail) effectiveTail = ituTail;
+  }
+
+  if (millis() - pttLastElementEnd >= effectiveTail) {
+    // Касание на самой границе tail не должно выключать PTT перед новым элементом.
+    if (isrDitLatch || isrDahLatch || digitalRead(PIN_DIT) == LOW || digitalRead(PIN_DAH) == LOW) return;
+    pttActive = false;
+    digitalWrite(PIN_PTT_OUT, LOW);
+  }
+}
+
+void setOutputMode(OutputMode newMode) {
+  if (newMode == outputMode) return;
+  outputMode = newMode;
+
+  if (outputMode == OUTPUT_CW) {
+    pttActive = false;
+    digitalWrite(PIN_PTT_OUT, LOW);
+    if (state == STATE_MCW_LEAD) {
+      // Команда MODE CW во время lead не выбрасывает уже захваченный элемент.
+      if (mcwLeadIsDit) startDit();
+      else startDah();
+    } else {
+      bool toneActive = state == STATE_PLAY_DIT || state == STATE_PLAY_DAH;
+      digitalWrite(PIN_KEY_OUT, toneActive ? HIGH : LOW);
+    }
+  } else {
+    digitalWrite(PIN_KEY_OUT, LOW);
+    bool elementActive = state == STATE_PLAY_DIT || state == STATE_PLAY_DAH ||
+                         state == STATE_PAUSE_DIT || state == STATE_PAUSE_DAH;
+    pttActive = elementActive;
+    digitalWrite(PIN_PTT_OUT, elementActive ? HIGH : LOW);
+  }
+}
+
+bool parseUnsignedArg(char** cursor, uint16_t& value) {
+  char* p = *cursor;
+  while (*p == ' ' || *p == '\t') p++;
+  if (*p < '0' || *p > '9') return false;
+
+  unsigned long parsed = 0;
+  while (*p >= '0' && *p <= '9') {
+    parsed = parsed * 10 + (*p - '0');
+    if (parsed > 65535UL) return false;
+    p++;
+  }
+  value = (uint16_t)parsed;
+  *cursor = p;
+  return true;
+}
+
+void handleSerialCommand(char* command) {
+  while (*command == ' ' || *command == '\t') command++;
+  char* end = command;
+  while (*end) end++;
+  while (end > command && (end[-1] == ' ' || end[-1] == '\t')) end--;
+  *end = '\0';
+  if (*command == '\0') return;
+
+  for (char* p = command; *p; p++) {
+    if (*p >= 'a' && *p <= 'z') *p = *p - 'a' + 'A';
+  }
+
+  if (strcmp(command, "STATUS") == 0) {
+    printPttConfig();
+    return;
+  }
+  if (strcmp(command, "SAVE") == 0) {
+    requestPttConfigSave();
+    return;
+  }
+  if (strcmp(command, "MODE CW") == 0) {
+    setOutputMode(OUTPUT_CW);
+    requestPttConfigSave();
+    printPttConfig();
+    return;
+  }
+  if (strcmp(command, "MODE MCW") == 0) {
+    setOutputMode(OUTPUT_MCW);
+    requestPttConfigSave();
+    printPttConfig();
+    return;
+  }
+  if (strncmp(command, "PTT ", 4) == 0) {
+    char* cursor = command + 4;
+    uint16_t newLead = 0;
+    uint16_t newTail = 0;
+    bool valid = parseUnsignedArg(&cursor, newLead) && parseUnsignedArg(&cursor, newTail);
+    while (*cursor == ' ' || *cursor == '\t') cursor++;
+    if (!valid || *cursor != '\0') {
+      Serial.println(F("[ERR] PTT_SYNTAX"));
+      return;
+    }
+    if (newLead > PTT_MAX_LEAD_MS || newTail > PTT_MAX_TAIL_MS) {
+      Serial.println(F("[ERR] PTT_RANGE"));
+      return;
+    }
+    pttLeadMs = newLead;
+    pttTailMs = newTail;
+    requestPttConfigSave();
+    printPttConfig();
+    return;
+  }
+
+  Serial.println(F("[ERR] UNKNOWN_COMMAND"));
+}
+
+void readSerialCommands() {
+  // Ограниченный бюджет на цикл: даже непрерывный поток команд не блокирует ключ.
+  uint8_t budget = 32;
+  while (Serial.available() > 0 && budget-- > 0) {
+    char c = Serial.read();
+    if (c == '\r' || c == '\n') {
+      if (serialCommandOverflow) {
+        Serial.println(F("[ERR] COMMAND_TOO_LONG"));
+      } else if (serialCommandLength > 0) {
+        serialCommandBuffer[serialCommandLength] = '\0';
+        handleSerialCommand(serialCommandBuffer);
+      }
+      serialCommandLength = 0;
+      serialCommandOverflow = false;
+    } else if (!serialCommandOverflow) {
+      if (serialCommandLength < sizeof(serialCommandBuffer) - 1) {
+        serialCommandBuffer[serialCommandLength++] = c;
+      } else {
+        serialCommandOverflow = true;
+        serialCommandLength = 0;
+      }
+    }
+  }
+}
+
 // --- ПРИВЕТСТВИЕ ПРИ ВКЛЮЧЕНИИ: VVV = (КАК ПЕРЕД РАДИОГРАММАМИ) ---
 void playIntroTone(bool isDah) {
   unsigned long duration = isDah ? dahMs : ditMs;
@@ -340,9 +594,14 @@ void setup() {
   pinMode(PIN_DAH, INPUT_PULLUP);
   pinMode(PIN_AUDIO, OUTPUT);
   pinMode(PIN_LED_KEY, OUTPUT);
+  pinMode(PIN_KEY_OUT, OUTPUT);
+  pinMode(PIN_PTT_OUT, OUTPUT);
 
   noTone(PIN_AUDIO);
   digitalWrite(PIN_LED_KEY, LOW);
+  digitalWrite(PIN_KEY_OUT, LOW);
+  digitalWrite(PIN_PTT_OUT, LOW);
+  loadPttConfig();
 
 #if defined(__LGT8F__)
   // Клон LGT8F328P (ядро LGT8fx): приводим АЦП к поведению ATmega328P —
@@ -389,7 +648,7 @@ void setup() {
 
   Serial.println();
   Serial.println(F("=================================================="));
-  Serial.println(F("  MorseWave Pro Keyer v1.8.0 (R9OGL Edition)      "));
+  Serial.println(F("  MorseWave Pro Keyer v1.9.0 (R9OGL Edition)      "));
   Serial.println(F("=================================================="));
   Serial.print(F("Speed : "));
   Serial.print(currentWpm);
@@ -404,6 +663,7 @@ void setup() {
   Serial.print(F(" Hz"));
   printBar(currentPitch, MIN_PITCH, MAX_PITCH, 16);
   Serial.println();
+  printPttConfig();
 
   Serial.print(F("OLED  : "));
   Serial.println(hasOled ? F("ONLINE (SSD1306 Fast I2C OK)") : F("OFFLINE (подключи GND, 5V, A4, A5)"));
@@ -416,10 +676,13 @@ void setup() {
 
 void loop() {
   handleKeyer();
+  servicePttSequencer();
+  readSerialCommands();
   readPots();
   handleDecodedPauses();
-  // OLED — ПОСЛЕ декодера. Если INT0/INT1 защёлкнет касание во время долгой
-  // отрисовки, следующий loop сначала добавит элемент, а лишь затем проверит паузу.
+  servicePttConfigSave();
+  // OLED и EEPROM — ПОСЛЕ декодера. Если INT0/INT1 защёлкнет касание во время
+  // записи/отрисовки, следующий loop сначала добавит элемент, затем проверит паузу.
   serviceOledOverlay();
 }
 
@@ -460,6 +723,14 @@ void handleKeyer() {
         startDah();
       } else if (ditPin || isrDitLatch) {
         startDit();
+      }
+      break;
+
+    case STATE_MCW_LEAD:
+      if (now - stateStartTime >= pttLeadMs) {
+        // PTT уже HIGH. Обычный start*() запускает элемент без нового lead.
+        if (mcwLeadIsDit) startDit();
+        else startDah();
       }
       break;
 
@@ -524,6 +795,8 @@ void handleKeyer() {
 }
 
 void startDit() {
+  if (beginMcwElementIfNeeded(true)) return;
+
   ditMemory = false;
   state = STATE_PLAY_DIT;
   isrDitLatch = false;
@@ -531,6 +804,7 @@ void startDit() {
 
   tone(PIN_AUDIO, currentPitch);
   digitalWrite(PIN_LED_KEY, HIGH);
+  digitalWrite(PIN_KEY_OUT, outputMode == OUTPUT_CW ? HIGH : LOW);
 
   currentMorseChar += ".";
   Serial.print(".");
@@ -538,6 +812,8 @@ void startDit() {
 }
 
 void startDah() {
+  if (beginMcwElementIfNeeded(false)) return;
+
   dahMemory = false;
   state = STATE_PLAY_DAH;
   isrDahLatch = false;
@@ -545,6 +821,7 @@ void startDah() {
 
   tone(PIN_AUDIO, currentPitch);
   digitalWrite(PIN_LED_KEY, HIGH);
+  digitalWrite(PIN_KEY_OUT, outputMode == OUTPUT_CW ? HIGH : LOW);
 
   currentMorseChar += "-";
   Serial.print("-");
@@ -554,6 +831,10 @@ void startDah() {
 void stopToneOutput() {
   noTone(PIN_AUDIO);
   digitalWrite(PIN_LED_KEY, LOW);
+  digitalWrite(PIN_KEY_OUT, LOW);
+  // Таймстемп нужен и при CW→MCW во время паузы: режим может смениться уже
+  // после окончания тона, поэтому его нельзя привязывать к pttActive.
+  pttLastElementEnd = millis();
 }
 
 // --- ЧТЕНИЕ ПОТЕНЦИОМЕТРОВ НА ЛЕТУ С ФИЛЬТРАЦИЕЙ ПОМЕХ ---

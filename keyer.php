@@ -7,7 +7,7 @@ $pageDescription = t('seo.desc_keyer');
 $activePage = 'keyer';
 $pageScript = 'keyhardware.js';
 $extraScripts = ['timinglab.js'];
-$fwVersion = 'v1.8.0';
+$fwVersion = 'v1.9.0';
 
 $currentUser = !empty($pdo) ? current_user($pdo) : null;
 $prefillCallsign = $currentUser['name'] ?? '';
@@ -177,7 +177,7 @@ include __DIR__ . '/includes/header.php';
 </section>
 
 <!-- =========================================================
-     ПРОШИВКА v1.8.0 + ПРОМО ВТОРЖЕНИЯ-2
+     ПРОШИВКА v1.9.0 + ПРОМО ВТОРЖЕНИЯ-2
      ========================================================= -->
 <section class="keyer-split-row">
     <div class="keyer-card firmware-card">

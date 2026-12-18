@@ -362,7 +362,7 @@ include __DIR__ . '/includes/header.php';
     <div class="doc-hub-header">
         <div>
             <div class="hardware-callsign-badge" style="margin-bottom: 6px;">
-                <span>⚡</span> R9OGL HARDWARE DOCS · v1.8.0
+                <span>⚡</span> R9OGL HARDWARE DOCS · v1.9.0
             </div>
             <h1 style="margin: 0 0 6px; font-size: 26px;">Центр документации и схемотехники</h1>
             <p class="muted mt-0 mb-0" style="font-size: 15px;">
@@ -406,7 +406,7 @@ include __DIR__ . '/includes/header.php';
             <div class="doc-top-actions">
                 <div>
                     <h2 style="margin: 0; font-size: 20px; color: var(--text);">Исходный код скетча: <code>keyer_breadboard.ino</code></h2>
-                    <span class="sketch-line-counter">Версия 1.8.0 · ATmega328P / LGT8F328P (Arduino Uno / Nano) · <?= $linesCount ?> строк кода</span>
+                    <span class="sketch-line-counter">Версия 1.9.0 · ATmega328P / LGT8F328P (Arduino Uno / Nano) · <?= $linesCount ?> строк кода</span>
                 </div>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <button type="button" class="btn btn-secondary" onclick="mwCopyFullSketch()" style="font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;">
@@ -425,7 +425,7 @@ include __DIR__ . '/includes/header.php';
                         1. Откройте бесплатную программу <b>Arduino IDE</b>.<br>
                         2. Создайте новый скетч, вставьте скопированный код или откройте скачанный <code>keyer_breadboard.ino</code>.<br>
                         3. В меню <b>Инструменты → Плата</b> выберите <i>Arduino Nano</i> (или Uno, процессор <i>ATmega328P</i> либо <i>Old Bootloader</i>), укажите ваш COM-порт и нажмите <b>Загрузить (Upload)</b>.<br>
-                        4. <b>Если у вас китайский клон Nano на чипе <code>LGT8F328P</code>:</b> добавьте в <i>Файл → Настройки → Дополнительные ссылки Менеджера плат</i> адрес <code>https://raw.githubusercontent.com/dbuezas/lgt8fx/master/package_lgt8fx_index.json</code>, установите пакет <b>LGT8fx Boards</b>, выберите плату <b>LGT8F328</b>, вариант <code>328P-LQFP32</code> и частоту <b>Clock Source: External 16MHz</b> (<code>Clock Divider: 1</code>). Скетч v1.8.0 автоматически подстроит шкалу и шаг АЦП под LGT8F328P!
+                        4. <b>Если у вас китайский клон Nano на чипе <code>LGT8F328P</code>:</b> добавьте в <i>Файл → Настройки → Дополнительные ссылки Менеджера плат</i> адрес <code>https://raw.githubusercontent.com/dbuezas/lgt8fx/master/package_lgt8fx_index.json</code>, установите пакет <b>LGT8fx Boards</b>, выберите плату <b>LGT8F328</b>, вариант <code>328P-LQFP32</code> и частоту <b>Clock Source: External 16MHz</b> (<code>Clock Divider: 1</code>). Скетч v1.9.0 автоматически подстроит шкалу и шаг АЦП под LGT8F328P!
                     </div>
                 </div>
             </div>
