@@ -279,7 +279,8 @@ Roughly ordered by priority (details and nuance are in [CLAUDE.md](CLAUDE.md)):
 - [ ] **A custom adaptive ear-copy decoder** — adapts to the actual sending
   speed from timestamps, instead of relying on a chosen wpm
 - [ ] **Adaptive key calibration** to the user's actual pace
-- [ ] _(long-term)_ A native Android app (not a PWA)
+- [ ] _(long-term)_ A native Android app (not a PWA) —
+  [research and architecture plan](ANDROID_APP_PLAN.md) (in Russian)
 - [ ] _(research)_ Support for a real telegraph key (Arduino adapter / Web
   Serial / microphone input)
 
