@@ -433,6 +433,113 @@ include __DIR__ . '/includes/header.php';
     color: var(--text-muted);
 }
 
+/* История версий прошивки на вкладке скетча */
+.fw-history-card {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    scroll-margin-top: calc(var(--nav-h, 64px) + 12px);
+}
+.fw-history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 14px;
+}
+.fw-history-item {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.fw-history-item:hover {
+    border-color: rgba(79, 216, 196, 0.35);
+    background: rgba(79, 216, 196, 0.04);
+}
+.fw-history-item summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    user-select: none;
+}
+.fw-history-item summary::-webkit-details-marker {
+    display: none;
+}
+.fw-history-item summary:focus-visible {
+    outline: 2px solid #4fd8c4;
+    outline-offset: -2px;
+    border-radius: 10px;
+}
+.fw-history-ver {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: #4fd8c4;
+    border: 1px solid rgba(79, 216, 196, 0.3);
+    border-radius: 999px;
+    padding: 2px 8px;
+    flex-shrink: 0;
+}
+.fw-history-date {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+}
+.fw-history-title {
+    flex: 1;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+}
+.fw-history-chevron {
+    color: var(--text-muted);
+    font-size: 12px;
+    flex-shrink: 0;
+    transition: transform 0.15s ease;
+}
+.fw-history-item[open] .fw-history-chevron {
+    transform: rotate(90deg);
+}
+.fw-history-body {
+    padding: 4px 16px 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+.fw-history-body ul {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+}
+.fw-history-body li + li {
+    margin-top: 5px;
+}
+.fw-history-body code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+}
+@media (max-width: 640px) {
+    .fw-history-item summary {
+        flex-wrap: wrap;
+        gap: 6px 8px;
+    }
+    .fw-history-title {
+        flex-basis: 100%;
+        order: 3;
+    }
+    .fw-history-chevron {
+        margin-left: auto;
+    }
+}
+
 /* Стили вкладки KiCad PCB */
 .pcb-gallery-grid {
     display: grid;
@@ -608,6 +715,43 @@ include __DIR__ . '/includes/header.php';
                     </div>
                 </div>
                 <p class="fw-release-foot"><?= t('keyer.sketch_release_build') ?></p>
+            </div>
+
+            <?php
+            $fwHistory = [
+                '1.8.0' => ['date' => '2026-12-15', 'key' => '180'],
+                '1.7.4' => ['date' => '2026-12-14', 'key' => '174'],
+                '1.7.0' => ['date' => '2026-10-17', 'key' => '170'],
+                '1.6.0' => ['date' => '2026-10-17', 'key' => '160'],
+                '1.5.0' => ['date' => '2026-10-17', 'key' => '150'],
+                '1.4.0' => ['date' => '2026-10-17', 'key' => '140'],
+                '1.3.0' => ['date' => '2026-10-17', 'key' => '130'],
+                '1.2.0' => ['date' => '2026-10-17', 'key' => '120'],
+                '1.1.0' => ['date' => '2026-10-17', 'key' => '110'],
+                '1.0.0' => ['date' => '2026-10-16', 'key' => '100'],
+            ];
+            ?>
+            <div class="fw-history-card" id="fw-history">
+                <div class="fw-release-head">
+                    <div>
+                        <div class="fw-release-eyebrow"><?= t('keyer.sketch_history_eyebrow') ?></div>
+                        <h3 class="fw-release-title"><?= t('keyer.sketch_history_title') ?></h3>
+                    </div>
+                </div>
+                <p class="fw-release-intro"><?= t('keyer.sketch_history_intro') ?></p>
+                <div class="fw-history-list">
+                    <?php foreach ($fwHistory as $histVer => $histItem): ?>
+                        <details class="fw-history-item">
+                            <summary>
+                                <span class="fw-history-ver">v<?= htmlspecialchars($histVer) ?></span>
+                                <span class="fw-history-date"><?= htmlspecialchars($histItem['date']) ?></span>
+                                <span class="fw-history-title"><?= t('keyer.sketch_hist_' . $histItem['key'] . '_title') ?></span>
+                                <span class="fw-history-chevron" aria-hidden="true">▸</span>
+                            </summary>
+                            <div class="fw-history-body"><?= t('keyer.sketch_hist_' . $histItem['key'] . '_body') ?></div>
+                        </details>
+                    <?php endforeach; ?>
+                </div>
             </div>
 
             <div class="sketch-meta-box">
