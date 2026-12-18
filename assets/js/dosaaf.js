@@ -248,10 +248,18 @@
             container.appendChild(chip);
         });
 
-        // Плавный скролл активного чипа ступени в горизонтальной полосе
+        // Центрируем активный чип ТОЛЬКО внутри горизонтальной полосы ступеней.
+        // scrollIntoView({ block: 'nearest' }) скроллил и window, если полоса
+        // оказывалась выше вьюпорта: на каждом progress:updated (то есть на
+        // каждом верном ответе, +1 XP) страница на телефоне улетала вверх.
         const activeChip = container.querySelector('.chip.active');
-        if (activeChip) {
-            activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        if (activeChip && container.scrollWidth > container.clientWidth) {
+            const cRect = container.getBoundingClientRect();
+            const aRect = activeChip.getBoundingClientRect();
+            const delta = (aRect.left + aRect.width / 2) - (cRect.left + cRect.width / 2);
+            if (Math.abs(delta) > 1) {
+                container.scrollTo({ left: container.scrollLeft + delta, behavior: 'smooth' });
+            }
         }
     }
 
@@ -1823,17 +1831,28 @@
             }
         });
 
-        // Реакция на синхронизацию прогресса с сервером (например, открытие с телефона)
-        window.addEventListener('progress:updated', () => {
+        // Реакция на синхронизацию прогресса с сервером (например, открытие с телефона).
+        // progress:updated прилетает и на каждый локальный +XP, поэтому
+        // перерисовываем экран (а с ним и экранную клавиатуру/скрытие play-box)
+        // только если досааф-данные реально изменились после loadDosaafProgress().
+        function dosaafProgressSnapshot() {
+            return JSON.stringify({
+                max: maxUnlockedStage,
+                current: currentStageNum,
+                listened: [...listenedLetters].sort(),
+                words: Object.keys(stageWordsDone).sort().map(k => [k, stageWordsDone[k]]),
+                exams: Object.keys(examPassed).sort().map(k => [k, examPassed[k]]),
+            });
+        }
+        function syncDosaafFromProgress() {
+            const before = dosaafProgressSnapshot();
             loadDosaafProgress();
+            if (dosaafProgressSnapshot() === before) return;
             renderStageNav();
             renderCurrentStage();
-        });
-        window.addEventListener('progress:synced', () => {
-            loadDosaafProgress();
-            renderStageNav();
-            renderCurrentStage();
-        });
+        }
+        window.addEventListener('progress:updated', syncDosaafFromProgress);
+        window.addEventListener('progress:synced', syncDosaafFromProgress);
 
         window.addEventListener('beforeunload', () => {
             if (examActive && examStartTime) {
