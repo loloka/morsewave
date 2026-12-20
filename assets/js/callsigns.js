@@ -75,6 +75,7 @@
     const paperRadiogramText = document.getElementById('cs-paper-radiogram-text');
     const paperCopyBtn = document.getElementById('cs-paper-copy-btn');
     const csSubmitRow = document.getElementById('cs-submit-row');
+    const csStopBtnMobile = document.getElementById('cs-stop-btn-mobile');
 
     function updateCsCpmHint() {
         const mainWpm = wpmSlider ? wpmSlider.value : 12;
@@ -1674,6 +1675,7 @@
 
         const sessionCounter = document.getElementById('cs-session-counter');
         if (sessionCounter) sessionCounter.style.display = 'none';
+        if (csStopBtnMobile) csStopBtnMobile.style.display = 'none';
 
         if (paperSessionDisplay) paperSessionDisplay.style.display = 'none';
         if (paperControlsRow) paperControlsRow.style.display = 'none';
@@ -2315,6 +2317,7 @@
         sessionPanel.style.display = 'block';
         const sessionCounter = document.getElementById('cs-session-counter');
         if (sessionCounter) sessionCounter.style.display = 'block';
+        if (csStopBtnMobile) csStopBtnMobile.style.display = '';
         if (contestDisplay) contestDisplay.style.display = 'none';
         csTotalEl.textContent = retryItems.length;
         csIndexEl.textContent = 1;
@@ -2432,6 +2435,7 @@
         sessionPanel.style.display = 'block';
         const sessionCounter = document.getElementById('cs-session-counter');
         if (sessionCounter) sessionCounter.style.display = 'block';
+        if (csStopBtnMobile) csStopBtnMobile.style.display = '';
         if (contestDisplay) contestDisplay.style.display = 'none';
         csTotalEl.textContent = items.length;
         csIndexEl.textContent = 1;
@@ -2747,6 +2751,7 @@
 
     const csStopBtn = document.getElementById('cs-stop-btn');
     if (csStopBtn) csStopBtn.addEventListener('click', stopCallsignsSession);
+    if (csStopBtnMobile) csStopBtnMobile.addEventListener('click', stopCallsignsSession);
     if (paperStopBtn) paperStopBtn.addEventListener('click', stopCallsignsSession);
     if (paperCopyBtn) {
         paperCopyBtn.addEventListener('click', async () => {

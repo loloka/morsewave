@@ -1413,6 +1413,16 @@ p { color: var(--text-muted); line-height: 1.6; margin: 0 0 12px; }
    тот же класс проблемы, что и с .mode-switch). */
 .lamp-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 
+/* Кнопка «Завершить» в шапке сессии «Позывных»: на мобильных она живёт
+   рядом со счётчиком, подальше от «Проверить» и экранной клавиатуры —
+   иначе пользователи случайно завершают сессию мимо Enter. */
+.cs-mobile-stop { display: none; }
+@media (max-width: 600px) {
+    .cs-mobile-stop { display: inline-flex; }
+    #cs-stop-btn,
+    #cs-paper-controls-row { display: none !important; }
+}
+
 /* ---------- Range sliders ---------- */
 input[type="range"] {
     accent-color: var(--signal);

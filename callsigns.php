@@ -295,6 +295,7 @@ include __DIR__ . '/includes/header.php';
 <div class="card mt-3" id="session-panel" style="display:none;">
     <div class="flex-between flex-wrap gap-1" id="cs-session-header">
         <div class="muted mono" id="cs-session-counter" style="white-space:nowrap;"><?= t('cs.callsign_label') ?> <span id="cs-index">1</span> / <span id="cs-total">5</span></div>
+        <button class="btn btn-sm cs-mobile-stop" id="cs-stop-btn-mobile" type="button"><?= t('groups.words_stop') ?></button>
         <div class="lamp-row">
             <div class="morse-lamp" id="cs-lamp"></div>
             <button class="btn btn-sm" id="cs-signal-toggle"></button>
