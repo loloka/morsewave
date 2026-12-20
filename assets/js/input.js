@@ -260,14 +260,20 @@ class VirtualKeyboard {
             bottomRow.appendChild(space);
         }
 
-        const back = document.createElement('div');
-        back.className = 'vkb-key vkb-backspace';
-        back.style.flex = '1';
-        back.innerHTML = typeof t !== 'undefined' ? t('js.koch.erase') : '⌫';
-        back.addEventListener('click', (e) => { e.preventDefault(); this.backspace(); });
-        bottomRow.appendChild(back);
-        
-        this.container.appendChild(bottomRow);
+        // hideBackspace — для страниц, где «Стереть» вынесена отдельной
+        // кнопкой под «Проверить» (см. groups.php → #groups-vkb-backspace).
+        if (!this.options.hideBackspace) {
+            const back = document.createElement('div');
+            back.className = 'vkb-key vkb-backspace';
+            back.style.flex = '1';
+            back.innerHTML = typeof t !== 'undefined' ? t('js.koch.erase') : '⌫';
+            back.addEventListener('click', (e) => { e.preventDefault(); this.backspace(); });
+            bottomRow.appendChild(back);
+        }
+
+        if (bottomRow.children.length) {
+            this.container.appendChild(bottomRow);
+        }
     }
 
     insertText(ch) {

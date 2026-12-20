@@ -1448,6 +1448,29 @@ p { color: var(--text-muted); line-height: 1.6; margin: 0 0 12px; }
 }
 .koch-touch .koch-vkb-backspace:active { background: rgba(226, 88, 79, 0.12); }
 
+/* Группы на тач-устройствах — тот же принцип, что и в Методе Коха:
+   «Завершить» в шапке сессии, «Проверить» широкой кнопкой под буквами,
+   «Стереть» справа внизу. Класс groups-touch ставит groups.js. */
+.groups-mobile-stop,
+.groups-vkb-backspace { display: none; }
+.groups-touch .groups-mobile-stop { display: inline-flex; }
+.groups-touch #groups-stop-btn,
+.groups-touch #paper-controls-row { display: none !important; }
+.groups-touch #groups-submit-row #submit-answer {
+    flex: 1 1 100%;
+    min-height: 48px;
+    font-size: 16px;
+}
+.groups-touch .groups-vkb-backspace {
+    display: inline-flex;
+    margin-left: auto;
+    min-width: 132px;
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--surface);
+}
+.groups-touch .groups-vkb-backspace:active { background: rgba(226, 88, 79, 0.12); }
+
 /* ---------- Range sliders ---------- */
 input[type="range"] {
     accent-color: var(--signal);

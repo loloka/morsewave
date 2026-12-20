@@ -554,11 +554,12 @@ include __DIR__ . '/includes/header.php';
 <div class="card mt-3" id="session-panel" style="display:none;">
     <div id="pairs-disabled-banner" class="alert-banner mb-2" style="display:none; background:rgba(226, 88, 79, 0.15); border:1px solid var(--danger); color:var(--text); padding:10px 14px; border-radius:8px; font-size:13px; font-weight:600; text-align:center;"></div>
 
-    <div class="flex-between">
+    <div class="flex-between flex-wrap gap-1">
         <div class="muted mono flex gap-2" style="align-items:center;">
             <span><?= t('groups.group_label') ?> <span id="group-index">1</span> / <span id="group-total">10</span></span>
             <span id="groups-live-wpm-badge" class="badge" style="display:none; font-size:11px; background:rgba(255,255,255,0.08); padding:2px 7px; border-radius:4px; font-family:var(--font-mono); font-weight:700; color:var(--accent);">⚡ <span id="groups-live-wpm">12</span> wpm</span>
         </div>
+        <button class="btn btn-sm groups-mobile-stop" id="groups-stop-btn-mobile" type="button"><?= t('groups.words_stop') ?></button>
         <div class="lamp-row">
             <div class="morse-lamp" id="groups-lamp"></div>
             <button class="btn btn-sm" id="groups-signal-toggle"></button>
@@ -585,11 +586,6 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <input type="text" id="groups-answer" class="answer-input mt-2" placeholder="<?= htmlspecialchars(t('groups.answer_placeholder')) ?>" autocomplete="off">
-    <div class="btn-row mt-2" id="groups-submit-row">
-        <button class="btn btn-primary" id="submit-answer"><?= t('groups.check') ?> <kbd class="btn-kbd">Enter</kbd></button>
-        <button class="btn" id="groups-stop-btn" type="button"><?= t('groups.words_stop') ?> <kbd class="btn-kbd">Esc</kbd></button>
-    </div>
-
     <div class="btn-row mt-2" id="paper-controls-row" style="display:none;">
         <button class="btn" id="paper-stop-btn" type="button"><?= t('groups.words_stop') ?> <kbd class="btn-kbd">Esc</kbd></button>
     </div>
@@ -601,6 +597,11 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <div class="vkb mt-2" id="groups-vkb" style="display:none;"></div>
+    <div class="btn-row mt-2" id="groups-submit-row">
+        <button class="btn btn-primary" id="submit-answer"><?= t('groups.check') ?> <kbd class="btn-kbd">Enter</kbd></button>
+        <button class="btn" id="groups-stop-btn" type="button"><?= t('groups.words_stop') ?> <kbd class="btn-kbd">Esc</kbd></button>
+        <button class="btn groups-vkb-backspace" id="groups-vkb-backspace" type="button"><?= t('js.koch.erase') ?></button>
+    </div>
 
     <div class="feedback mt-3" id="groups-feedback" style="margin-top:24px;"></div>
 </div>

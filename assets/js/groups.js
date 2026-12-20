@@ -332,6 +332,11 @@
     updateBufferDepthOptions(groupLen);
     
     const vkbEl = document.getElementById('groups-vkb');
+    let vkb = null;
+    if (window.matchMedia('(pointer: coarse)').matches) {
+        document.body.classList.add('groups-touch');
+    }
+    const groupsStopBtnMobile = document.getElementById('groups-stop-btn-mobile');
     function isCyrillicSession(overrideKey, overrideCharset) {
         // 1. Explicit override (e.g. from startSession or explicit caller):
         // Always determine layout strictly from the requested charset
@@ -423,7 +428,8 @@
             vkb = new VirtualKeyboard(vkbEl, inputEl, {
                 showSpace: isExam,
                 showPunctuation: hasPunctuation,
-                layout: layout
+                layout: layout,
+                hideBackspace: !isExam
             });
         }
     }
@@ -1566,6 +1572,7 @@
         setupPanel.style.display = 'none';
         resultPanel.style.display = 'none';
         sessionPanel.style.display = 'block';
+        if (groupsStopBtnMobile) groupsStopBtnMobile.style.display = '';
         const groupsDailyBlock = document.getElementById('groups-daily-time-block');
         if (groupsDailyBlock) groupsDailyBlock.style.display = 'none';
         document.body.classList.add('morse-session-active');
@@ -1674,6 +1681,7 @@
         setupPanel.style.display = 'none';
         resultPanel.style.display = 'none';
         sessionPanel.style.display = 'block';
+        if (groupsStopBtnMobile) groupsStopBtnMobile.style.display = 'none';
 
         answerInput.style.display = 'none';
         groupsSubmitRow.style.display = 'none';
@@ -2898,6 +2906,7 @@
 
         resultPanel.style.display = 'none';
         sessionPanel.style.display = 'block';
+        if (groupsStopBtnMobile) groupsStopBtnMobile.style.display = '';
         document.body.classList.add('morse-session-active');
         window.scrollTo({ top: 0, behavior: 'auto' });
         answerInput.style.display = 'block';
@@ -3519,7 +3528,14 @@
     }
     const groupsStopBtn = document.getElementById('groups-stop-btn');
     if (groupsStopBtn) groupsStopBtn.addEventListener('click', stopGroupsSession);
+    if (groupsStopBtnMobile) groupsStopBtnMobile.addEventListener('click', stopGroupsSession);
     if (paperStopBtn) paperStopBtn.addEventListener('click', stopGroupsSession);
+    const groupsVkbBackspace = document.getElementById('groups-vkb-backspace');
+    if (groupsVkbBackspace) {
+        groupsVkbBackspace.addEventListener('click', () => {
+            if (vkb && vkb.input === answerInput) vkb.backspace();
+        });
+    }
     if (paperCopyBtn) {
         paperCopyBtn.addEventListener('click', async () => {
             const radiogramEl = document.getElementById('paper-radiogram-text');
