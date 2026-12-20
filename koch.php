@@ -208,6 +208,7 @@ include __DIR__ . '/includes/header.php';
 <div class="card mt-3" id="session-panel" style="display:none;">
     <div class="flex-between flex-wrap gap-1">
         <div class="muted mono" style="white-space:nowrap;"><?= t('koch.group_label') ?> <span id="group-index">1</span> / <span id="group-total">20</span></div>
+        <button class="btn btn-sm koch-mobile-stop" id="koch-stop-btn-mobile" type="button"><?= t('groups.words_stop') ?></button>
         <div class="lamp-row">
             <div class="morse-lamp" id="koch-lamp"></div>
             <button class="btn btn-sm" id="koch-signal-toggle"></button>
@@ -234,6 +235,7 @@ include __DIR__ . '/includes/header.php';
     <div class="btn-row mt-2" id="koch-submit-row">
         <button class="btn btn-primary" id="submit-answer"><?= t('koch.check') ?> <kbd class="btn-kbd">Enter</kbd></button>
         <button class="btn" id="koch-stop-btn" type="button"><?= t('groups.words_stop') ?> <kbd class="btn-kbd">Esc</kbd></button>
+        <button class="btn koch-vkb-backspace" id="koch-vkb-backspace" type="button"><?= t('js.koch.erase') ?></button>
     </div>
 
     <div class="btn-row mt-2" id="koch-paper-controls-row" style="display:none;">

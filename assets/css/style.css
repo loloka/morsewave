@@ -1423,6 +1423,31 @@ p { color: var(--text-muted); line-height: 1.6; margin: 0 0 12px; }
     #cs-paper-controls-row { display: none !important; }
 }
 
+/* Метод Коха на тач-устройствах: «Завершить» уводим в шапку сессии,
+   «Проверить» — большой кнопкой сразу под буквами (на месте «Стереть»),
+   а «Стереть» — вниз направо, как backspace на клавиатуре смартфона.
+   Класс koch-touch ставит koch.js по тому же matchMedia('(pointer: coarse)'),
+   по которому включается экранная клавиатура. */
+.koch-mobile-stop,
+.koch-vkb-backspace { display: none; }
+.koch-touch .koch-mobile-stop { display: inline-flex; }
+.koch-touch #koch-stop-btn,
+.koch-touch #koch-paper-controls-row { display: none !important; }
+.koch-touch #submit-answer {
+    flex: 1 1 100%;
+    min-height: 48px;
+    font-size: 16px;
+}
+.koch-touch .koch-vkb-backspace {
+    display: inline-flex;
+    margin-left: auto;
+    min-width: 132px;
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--surface);
+}
+.koch-touch .koch-vkb-backspace:active { background: rgba(226, 88, 79, 0.12); }
+
 /* ---------- Range sliders ---------- */
 input[type="range"] {
     accent-color: var(--signal);

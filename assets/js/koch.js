@@ -185,6 +185,7 @@
     const isTouch = window.matchMedia('(pointer: coarse)').matches;
     const vkbEl = document.getElementById('koch-vkb');
     if (isTouch) {
+        document.body.classList.add('koch-touch');
         answerInput.setAttribute('inputmode', 'none');
         vkbEl.style.display = 'flex';
     }
@@ -241,17 +242,13 @@
             });
             vkbEl.appendChild(rowEl);
         });
+    }
 
-        // "Стереть" — отдельным ПОЛНОШИРИННЫМ рядом снизу, а не втиснута в
-        // ряд с буквами: там ей не хватало места и подпись переносилась и
-        // вылезала за рамку. Отдельный ряд — места достаточно, ошибиться
-        // с чем это кнопка уже нельзя.
-        const backRow = document.createElement('div');
-        backRow.className = 'vkb-row';
-        const back = document.createElement('div');
-        back.className = 'vkb-key vkb-backspace';
-        back.innerHTML = t('js.koch.erase');
-        back.addEventListener('click', () => {
+    // "Стереть" теперь статичная кнопка в #koch-submit-row (после «Проверить»):
+    // на тач-устройствах она встаёт вниз направо, как backspace на смартфоне.
+    const kochVkbBackspace = document.getElementById('koch-vkb-backspace');
+    if (kochVkbBackspace) {
+        kochVkbBackspace.addEventListener('click', () => {
             if (answerInput.disabled) return;
             const start = answerInput.selectionStart ?? answerInput.value.length;
             const end = answerInput.selectionEnd ?? answerInput.value.length;
@@ -269,8 +266,6 @@
                 answerInput.focus();
             }
         });
-        backRow.appendChild(back);
-        vkbEl.appendChild(backRow);
     }
 
     function renderHeader() {
@@ -1458,6 +1453,9 @@
 
     const kochStopBtn = document.getElementById('koch-stop-btn');
     if (kochStopBtn) kochStopBtn.addEventListener('click', stopKochSession);
+
+    const kochStopBtnMobile = document.getElementById('koch-stop-btn-mobile');
+    if (kochStopBtnMobile) kochStopBtnMobile.addEventListener('click', stopKochSession);
 
     const kochPaperStopBtn = document.getElementById('koch-paper-stop-btn');
     if (kochPaperStopBtn) kochPaperStopBtn.addEventListener('click', stopKochSession);
