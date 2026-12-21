@@ -208,6 +208,7 @@ include __DIR__ . '/includes/header.php';
                     <button type="button" class="btn btn-sm" id="qso-erase-btn"><?= t('qso.erase_btn') ?> <kbd class="btn-kbd">⌫</kbd></button>
                     <button type="button" class="btn btn-sm" id="qso-clear-btn"><?= t('qso.clear_btn') ?></button>
                 </div>
+                <div class="qso-dots-hint"><?= mw_icon('info', 13) ?> <?= t('qso.dots_clear_hint') ?></div>
             </div>
         </div>
         <div class="feedback mt-2" id="qso-feedback" role="status" aria-live="polite"></div>

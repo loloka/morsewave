@@ -565,9 +565,20 @@
             if (!active || !awaitingUser) return;
             signalLine.pulse(symbol === '.' ? 'dot' : 'dash', durationMs);
         },
-        onLetter: (ch) => appendTxText(ch),
+        onLetter: (ch, code) => handleTxKeyLetter(ch, code),
         onWord: () => appendTxSpace()
     });
+
+    function handleTxKeyLetter(ch, code) {
+        if (!active || !awaitingUser || botBusy || journalOpen) return;
+        // Как в прошивке MorseWave Pro: 6+ точек подряд — команда очистки
+        // текущей передачи (аналог [CLR] с аппаратного ключа).
+        if (code && code.length >= 6 && /^\.+$/.test(code)) {
+            clearTxInput(true);
+            return;
+        }
+        appendTxText(ch);
+    }
 
     // Единая точка ввода символов для экранного ключа и MorseWave Pro:
     // проверяет, что сейчас наша передача, и обновляет строку/автоотправку.
@@ -590,14 +601,18 @@
         }
     }
 
-    function clearTxInput() {
+    function clearTxInput(showNotice) {
         if (!active || !awaitingUser || botBusy || journalOpen) return;
+        const hadText = txText.length > 0;
         txText = '';
         key.reset();
         clearTimeout(autoSendTimer);
         autoSendTimer = null;
         updateKeyState();
         clearFeedback();
+        if (showNotice && hadText) {
+            setFeedback('ok', t('js.qso.tx_cleared'));
+        }
     }
 
     // --- Web Serial: MorseWave Pro v2.0 (тот же протокол, что keyer/keyhardware) ---
@@ -734,7 +749,7 @@
             }
 
             if (token === 'CLR') {
-                clearTxInput();
+                clearTxInput(true);
                 // После println(" [CLR]") может идти \n — съедаем без пробела.
                 if (serialBuffer.startsWith('\r\n')) serialBuffer = serialBuffer.slice(2);
                 else if (serialBuffer.startsWith('\n')) serialBuffer = serialBuffer.slice(1);
@@ -1897,7 +1912,7 @@
     });
 
     sendBtn.addEventListener('click', submitUserTurn);
-    clearBtn.addEventListener('click', clearTxInput);
+    clearBtn.addEventListener('click', () => clearTxInput(false));
     serialButtons.forEach((btn) => btn.addEventListener('click', toggleSerial));
     if (serialSupported) {
         try {

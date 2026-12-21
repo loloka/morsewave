@@ -560,6 +560,18 @@
 .qso-key-pad.is-idle { opacity: .42; cursor: not-allowed; }
 .qso-tx-controls { flex: 1 1 260px; min-width: 0; }
 .qso-tx-controls-hint { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+.qso-dots-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+.qso-dots-hint svg { flex: 0 0 auto; margin-top: 2px; color: var(--accent); }
 #qso-send-btn:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---------- QSL-журнал ---------- */
