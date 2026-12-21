@@ -438,28 +438,38 @@
         profileErrorEl.className = 'feedback mt-1';
     }
 
-    function profileFieldValid(key, value) {
+    // В учебном режиме и «Коротком обмене» передаём только рапорт и имя —
+    // QTH/RIG/ANT/WX нужны лишь для «Беседы», поэтому там их можно не заполнять.
+    function profileFieldRequired(key, mode) {
+        if (key === 'callsign' || key === 'name') return true;
+        return mode === 'ragchew';
+    }
+
+    function profileFieldValid(key, value, mode) {
         if (key === 'callsign') return Engine.isValidCallsign(value);
         if (key === 'name') return Engine.isValidName(value);
+        if (!profileFieldRequired(key, mode)) return value === '' || Engine.isValidField(value);
         return Engine.isValidField(value);
     }
 
-    function validateProfile(p) {
+    function validateProfile(p, mode) {
         const errors = [];
         if (!Engine.isValidCallsign(p.callsign)) errors.push(t('js.qso.field_call'));
         if (!Engine.isValidName(p.name)) errors.push(t('js.qso.field_name'));
-        if (!Engine.isValidField(p.qth)) errors.push(t('js.qso.field_qth'));
-        if (!Engine.isValidField(p.rig)) errors.push(t('js.qso.field_rig'));
-        if (!Engine.isValidField(p.ant)) errors.push(t('js.qso.field_ant'));
-        if (!Engine.isValidField(p.wx)) errors.push(t('js.qso.field_wx'));
+        if (mode === 'ragchew') {
+            if (!Engine.isValidField(p.qth)) errors.push(t('js.qso.field_qth'));
+            if (!Engine.isValidField(p.rig)) errors.push(t('js.qso.field_rig'));
+            if (!Engine.isValidField(p.ant)) errors.push(t('js.qso.field_ant'));
+            if (!Engine.isValidField(p.wx)) errors.push(t('js.qso.field_wx'));
+        }
         return errors;
     }
 
-    function markProfileInvalid() {
+    function markProfileInvalid(mode) {
         Object.keys(profileInputs).forEach((key) => {
             const input = profileInputs[key];
             if (!input) return;
-            if (profileFieldValid(key, profile[key])) {
+            if (profileFieldValid(key, profile[key], mode)) {
                 input.removeAttribute('aria-invalid');
                 input.removeAttribute('aria-describedby');
             } else {
@@ -1033,13 +1043,18 @@
         wrap.appendChild(body);
 
         if (!validation.ok) {
+            const spacing = Array.isArray(validation.spacing) ? validation.spacing : [];
             const missing = document.createElement('div');
             missing.className = 'qso-msg-missing';
             missing.textContent = validation.empty
                 ? t('js.qso.turn_empty')
-                : t('js.qso.turn_missing', {
-                    '{missing}': validation.failed.map((code) => t('js.qso.check_' + code)).join(', ')
-                });
+                : (spacing.length
+                    ? t('js.qso.turn_spacing', {
+                        '{missing}': spacing.map((code) => t('js.qso.check_' + code)).join(', ')
+                    })
+                    : t('js.qso.turn_missing', {
+                        '{missing}': validation.failed.map((code) => t('js.qso.check_' + code)).join(', ')
+                    }));
             wrap.appendChild(missing);
         }
 
@@ -1299,10 +1314,17 @@
 
         session.retries++;
         renderChecks(validation.checks, true);
+        const spacing = Array.isArray(validation.spacing) ? validation.spacing : [];
         const missing = validation.empty
             ? ''
             : validation.failed.map((code) => t('js.qso.check_' + code)).join(', ');
-        if (missing) setFeedback('bad', t('js.qso.turn_rejected', { '{missing}': missing }));
+        if (missing) {
+            setFeedback('bad', spacing.length
+                ? t('js.qso.turn_spacing', {
+                    '{missing}': spacing.map((code) => t('js.qso.check_' + code)).join(', ')
+                })
+                : t('js.qso.turn_rejected', { '{missing}': missing }));
+        }
         txText = '';
         key.reset();
         updateKeyState();
@@ -1437,7 +1459,9 @@
             ts: now,
             call: session.persona.call,
             name: session.persona.name,
-            qth: session.persona.qth,
+            // QTH звучит в эфире только в «Беседе» — в коротком обмене не
+            // записываем то, чего корреспондент не передавал.
+            qth: session.mode === 'ragchew' ? session.persona.qth : '',
             mode: session.mode,
             role: session.role,
             wpm: session.wpm,
@@ -1516,8 +1540,8 @@
         facts += factHtml(t('js.qso.journal_call'), p.call);
         facts += factHtml(t('js.qso.journal_rst'), '599 (5NN)');
         facts += factHtml(t('js.qso.journal_name'), p.name);
-        facts += factHtml(t('js.qso.journal_qth'), p.qth);
         if (snap.mode === 'ragchew') {
+            facts += factHtml(t('js.qso.journal_qth'), p.qth);
             facts += factHtml(t('js.qso.journal_rig'), p.rig);
             facts += factHtml(t('js.qso.journal_ant'), p.ant);
             facts += factHtml(t('js.qso.journal_wx'), p.wx);
@@ -1676,11 +1700,11 @@
         const p = readProfileInputs();
         profile = p;
         saveProfile(p);
-        const errors = validateProfile(p);
+        const errors = validateProfile(p, settings.mode);
         if (errors.length) {
-            markProfileInvalid();
+            markProfileInvalid(settings.mode);
             showProfileError(t('js.qso.profile_invalid', { '{fields}': errors.join(', ') }));
-            const firstBad = Object.keys(profileInputs).find((key) => !profileFieldValid(key, profile[key]));
+            const firstBad = Object.keys(profileInputs).find((key) => profileFieldRequired(key, settings.mode) && !profileFieldValid(key, profile[key], settings.mode));
             if (firstBad && profileInputs[firstBad]) focusNoScroll(profileInputs[firstBad]);
             return;
         }
@@ -1836,6 +1860,8 @@
             settings.mode = chip.dataset.mode;
             saveSettings();
             applySettingsUi();
+            clearProfileError();
+            clearProfileInvalidMarks();
         });
     });
 

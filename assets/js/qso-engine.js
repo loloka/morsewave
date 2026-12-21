@@ -91,42 +91,42 @@
         return /^(5NN|599|5N9)$/.test(v) ? '599' : '';
     }
 
+    // Слова реплики для строгой сверки. В CW граница слова — это пробел:
+    // «CQ D E R9 OGL K» не должен сходиться за «CQ DE R9OGL K», иначе
+    // тренажёр принимает сломанную передачу и не учит правильным паузам.
+    // По краям токена допускаем только запятую/точку (знак препинания).
+    function wordTokens(text) {
+        const n = normalize(text);
+        if (!n) return [];
+        return n.split(' ')
+            .map(t => t.replace(/^[.,]+|[.,]+$/g, ''))
+            .filter(Boolean);
+    }
+
     function hasCall(text, call) {
         const c = cleanToken(call);
         if (!c) return false;
-        if (tokens(text).includes(c)) return true;
-        return compact(text).includes(c);
+        return wordTokens(text).includes(c);
     }
 
     function hasWord(text, word) {
         const w = normalize(word);
         if (!w) return false;
-        const tk = tokens(text);
-        if (tk.includes(w)) return true;
-        const cp = compact(text);
-        if (w.length === 1) return cp.endsWith(w) || cp.startsWith(w);
-        return cp.includes(w);
+        return wordTokens(text).includes(w);
     }
 
     function hasValue(text, value) {
         const v = cleanToken(value);
         if (!v) return false;
-        const tk = tokens(text);
-        if (tk.includes(v)) return true;
-        if (tk.some(t => t.endsWith(v) || t === v + 'K')) return true;
-        if (tk.length === 1) return tk[0].includes(v);
-        return false;
+        return wordTokens(text).includes(v);
     }
 
     function hasRst(text) {
-        return /(?:5NN|599|5N9)/.test(compact(text));
+        return wordTokens(text).some(w => w === '5NN' || w === '599' || w === '5N9');
     }
 
     function hasAck(text) {
-        const tk = tokens(text);
-        if (tk.includes('73') || tk.includes('TU') || tk.includes('SK')) return true;
-        const cp = compact(text);
-        return cp.endsWith('73') || cp.endsWith('TU') || cp.endsWith('SK');
+        return wordTokens(text).some(w => w === '73' || w === 'TU' || w === 'SK');
     }
 
     function cleanCtx(ctx) {
@@ -175,13 +175,17 @@
                     { code: 'k', value: 'K', required: false }
                 ];
             case 'exchange': {
+                // Короткий обмен (учебный/контакт): только рапорт и имя.
+                // QTH — длинное слово (NOVOSIBIRSK), новичку тяжело его
+                // передавать ключом; город, аппарат, антенна и погода —
+                // в «Беседе» (ragchew).
                 const list = [
                     { code: 'rst', value: '5NN', required: true },
-                    { code: 'user_name', value: c.profile.name, required: true },
-                    { code: 'user_qth', value: c.profile.qth, required: true }
+                    { code: 'user_name', value: c.profile.name, required: true }
                 ];
                 if (rag) {
                     list.push(
+                        { code: 'user_qth', value: c.profile.qth, required: true },
                         { code: 'user_rig', value: c.profile.rig, required: true },
                         { code: 'user_ant', value: c.profile.ant, required: true },
                         { code: 'user_wx', value: c.profile.wx, required: true }
@@ -234,7 +238,10 @@
 
     /**
      * Проверяет реплику пользователя. Возвращает:
-     * { ok, failed: [коды обязательных провалов], checks: [{code,value,required,ok}] }
+     * { ok, failed: [коды обязательных провалов], spacing: [коды, найденные
+     *   только без учёта пробелов], checks: [{code,value,required,ok}] }
+     * spacing нужен UI: если позывной/слово есть в тексте, но разорвано
+     * пробелами («R9 OGL», «D E»), подсказываем именно про пробелы.
      */
     function validateUserTurn(kind, text, ctx) {
         const checks = checkDefs(kind, ctx).map(def => ({
@@ -244,8 +251,12 @@
             ok: checkOk(def.code, text, ctx)
         }));
         const failed = checks.filter(ch => ch.required && !ch.ok).map(ch => ch.code);
+        const compactText = compact(text);
+        const spacing = checks
+            .filter(ch => ch.required && !ch.ok && ch.value && compactText.includes(compact(ch.value)))
+            .map(ch => ch.code);
         const empty = !normalize(text);
-        return { ok: !empty && failed.length === 0, empty, failed, checks };
+        return { ok: !empty && failed.length === 0, empty, failed, spacing, checks };
     }
 
     /** Конкретная CW-реплика для учебного шаблона (guided). */
@@ -263,7 +274,7 @@
                 if (c.mode === 'ragchew') {
                     return `${B} R 5NN ${p.name} ${p.qth} RIG ${p.rig} ANT ${p.ant} WX ${p.wx} K`;
                 }
-                return `${B} R 5NN ${p.name} ${p.qth} K`;
+                return `${B} R 5NN ${p.name} K`;
             }
             case 'ack':
                 return `TU 73 ${B} DE ${U} SK`;
@@ -278,7 +289,8 @@
      *              свой обмен -> бот прощается -> ты отвечаешь 73.
      * role=call:   ты даёшь CQ -> бот отвечает -> ты шлёшь обмен -> бот шлёт
      *              свой обмен и 73 -> ты подтверждаешь 73.
-     * В ragchew обмен дополняется RIG/ANT/WX с обеих сторон.
+     * Короткий обмен (guided/contact) — рапорт 5NN + имя; в ragchew
+     * добавляются QTH/RIG/ANT/WX с обеих сторон.
      */
     function buildScenario(opts) {
         const o = opts || {};
@@ -306,8 +318,10 @@
         const B = persona.call;
         const U = profile.callsign;
         const rag = mode === 'ragchew';
+        // В учебном и коротком обмене бот тоже передаёт только рапорт и имя
+        // (без QTH): QTH/RIG/ANT/WX — в «Беседе».
         const ragSuffix = rag
-            ? ` RIG ${persona.rig} ANT ${persona.ant} WX ${persona.wx}`
+            ? ` ${persona.qth} RIG ${persona.rig} ANT ${persona.ant} WX ${persona.wx}`
             : '';
         const phases = [];
 
@@ -316,7 +330,7 @@
             phases.push({ type: 'user', id: 'reply', kind: 'reply_cq' });
             phases.push({
                 type: 'bot', id: 'info',
-                text: `${U} DE ${B} R 5NN ${persona.name} ${persona.qth}${ragSuffix} K`
+                text: `${U} DE ${B} R 5NN ${persona.name}${ragSuffix} K`
             });
             phases.push({ type: 'user', id: 'exchange', kind: 'exchange' });
             phases.push({ type: 'bot', id: 'close', text: `R TU 73 ${U} DE ${B} K` });
@@ -327,7 +341,7 @@
             phases.push({ type: 'user', id: 'exchange', kind: 'exchange' });
             phases.push({
                 type: 'bot', id: 'info',
-                text: `${U} DE ${B} R 5NN ${persona.name} ${persona.qth}${ragSuffix} TU 73 K`
+                text: `${U} DE ${B} R 5NN ${persona.name}${ragSuffix} TU 73 K`
             });
             phases.push({ type: 'user', id: 'ack', kind: 'ack' });
         }
@@ -380,11 +394,11 @@
         const list = [
             { key: 'call', kind: 'call', expected: p.call },
             { key: 'rst', kind: 'rst', expected: '599' },
-            { key: 'name', kind: 'text', expected: p.name },
-            { key: 'qth', kind: 'text', expected: p.qth }
+            { key: 'name', kind: 'text', expected: p.name }
         ];
         if (mode === 'ragchew') {
             list.push(
+                { key: 'qth', kind: 'text', expected: p.qth },
                 { key: 'rig', kind: 'text', expected: p.rig },
                 { key: 'ant', kind: 'text', expected: p.ant },
                 { key: 'wx', kind: 'text', expected: p.wx }
