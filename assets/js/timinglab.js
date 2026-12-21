@@ -15,6 +15,15 @@
         russian: 'РАДИО Ж19Ф5 Э3Ю7'
     };
 
+    // Калибровка XP за замер (v2.125.10): по xp_log старое 1 XP/знак × точность
+    // давало ~350 XP/10 мин против 800–1100 у остальных режимов. Теперь
+    // 2 XP/знак × точность (PARIS PARIS на 79 % — 16 XP вместо 8), но не больше
+    // 1.5 XP за каждую реальную секунду замера: иначе строку из 5 знаков вроде
+    // «EEEEE» можно было бы фармить перезапусками за ~1 секунду.
+    const TIMING_XP_PER_CHAR = 2;
+    const TIMING_XP_MAX_PER_SESSION = 60;
+    const TIMING_XP_PER_SECOND_CAP = 1.5;
+
     // Состояние лаборатории
     const state = {
         isRunning: false,
@@ -199,7 +208,9 @@
         let xpAwarded = 0;
 
         if (completed && totalRows > 0 && scorableChars >= 5 && avgScore >= 70 && elapsedMs >= 1000) {
-            xpAwarded = Math.min(30, Math.max(1, Math.round(scorableChars * avgScore / 100)));
+            const baseXp = Math.round(scorableChars * TIMING_XP_PER_CHAR * avgScore / 100);
+            const elapsedCap = Math.max(1, Math.floor((elapsedMs / 1000) * TIMING_XP_PER_SECOND_CAP));
+            xpAwarded = Math.max(1, Math.min(TIMING_XP_MAX_PER_SESSION, baseXp, elapsedCap));
             if (typeof Progress !== 'undefined') {
                 if (typeof Progress.addXp === 'function') Progress.addXp(xpAwarded);
                 if (typeof Progress.logXp === 'function') {
