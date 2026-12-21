@@ -946,7 +946,10 @@
 
         if (char === ' ' && userEchoBuffer.length === 0) return;
         if (char === ' ' && userEchoBuffer.endsWith(' ')) return;
-        if (char === ' ' && !target.includes(' ')) return;
+        // Раньше пробел из аппаратного ключа молча отбрасывался, если в цели
+        // нет пробела: «R9 OGL» принималось как «R9OGL». Теперь пробел —
+        // полноправный символ: лишний разрыв внутри позывного/слова или
+        // пропущенный пробел между словами — ошибка (как в «Эфире»).
 
         if (userEchoBuffer.length === 0 && char !== ' ' && !echoFirstKeyTime) {
             echoFirstKeyTime = performance.now();
@@ -959,16 +962,21 @@
         for (let i = 0; i < userEchoBuffer.length; i++) {
             const uChar = userEchoBuffer[i];
             const tChar = target[i];
+            // Пробел показываем точкой, иначе ошибка пробела не видна глазу.
+            const shown = uChar === ' ' ? '·' : uChar;
 
             if (uChar === tChar) {
-                html += `<span class="echo-char-ok">${uChar}</span>`;
+                html += `<span class="echo-char-ok">${shown}</span>`;
             } else {
-                html += `<span class="echo-char-bad">${uChar}</span>`;
+                html += `<span class="echo-char-bad">${shown}</span>`;
                 hasError = true;
             }
         }
 
         echoResultEl.innerHTML = html;
+
+        const userChars = userEchoBuffer.replace(/\s/g, '').length;
+        const targetChars = target.replace(/\s/g, '').length;
 
         if (userEchoBuffer.trim() === target.trim()) {
             echoStreak++;
@@ -1007,14 +1015,17 @@
                     setEchoPhrase(currentEchoIndex + 1, true);
                 }
             }, 1400);
-        } else if (hasError && userEchoBuffer.length >= target.length) {
+        } else if (hasError && userChars >= targetChars) {
             echoStreak = 0;
             echoSessionErrors++;
             if (isEchoAdaptive()) {
                 echoWpm = Math.max(8, (echoWpm || currentWpm || 20) - 1);
             }
             updateEchoStatsUI();
-            echoResultEl.innerHTML += ' <span class="echo-error-reset">' + (t('keyhardware.echo_error_reset') || '[Ошибка передачи, нажмите ⌫ Сброс]') + '</span>';
+            const spacingOnly = userEchoBuffer.replace(/\s/g, '') === target.replace(/\s/g, '');
+            echoResultEl.innerHTML += ' <span class="echo-error-reset">' + (spacingOnly
+                ? (t('keyhardware.echo_spacing_reset') || '[Пробелы: в словах знаки идут слитно, слова разделяются паузой]')
+                : (t('keyhardware.echo_error_reset') || '[Ошибка передачи, нажмите ⌫ Сброс]')) + '</span>';
             playErrorTone();
 
             const repeatsLeft = echoRepeatsLeft;

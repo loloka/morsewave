@@ -2214,6 +2214,7 @@ HTML
     'keyhardware.echo_click_start_prompt' => 'Click [▶ Start drill] to hear the callsign on the air',
     'keyhardware.echo_perfect' => '✓ 100% ON THE AIR!',
     'keyhardware.echo_error_reset' => '[Keying error, press ⌫ Reset]',
+    'keyhardware.echo_spacing_reset' => '[Spacing: characters in a word run together, words are separated by a pause]',
     'keyhardware.echo_instr_echo' => 'The app transmits a control phrase on the air. Listen carefully and copy it on your paddle!',
     'keyhardware.echo_instr_visual' => 'Read text from the screen and key it with your paddle, perfecting your rhythm and clean spacing.',
     'keyhardware.echo_instr_both' => 'The app transmits the phrase and shows it on screen — repeat it with your key and check your rhythm.',
