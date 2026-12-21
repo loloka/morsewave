@@ -43,7 +43,16 @@
 
         // Временные метки
         lastSignalEndTime: 0,
-        lastCharEndTime: 0,
+        // Аппаратный протокол MorseWave Pro шлёт '.'/'-' в начале элемента,
+        // а [X] — только через 2.5T после его окончания. Поэтому паузу перед
+        // буквой считаем не по приходу [X] (иначе в неё входит длительность
+        // самой буквы и любая буква длиннее E выглядит как «Зависание»),
+        // а от конца последнего элемента прошлой буквы до начала первого
+        // элемента новой.
+        charHasElements: false,
+        currentCharStartTime: 0,
+        lastCharEndSignal: 0,
+        afterWordSpace: false,
         lastWordEndTime: 0,
         elementStartTime: 0,
 
@@ -172,6 +181,11 @@
         state.recordedWordPauses = [];
         state.timelineEvents = [];
         state.auditLog = [];
+        state.lastSignalEndTime = 0;
+        state.charHasElements = false;
+        state.currentCharStartTime = 0;
+        state.lastCharEndSignal = 0;
+        state.afterWordSpace = false;
         state.sessionStartTime = Date.now();
         state.xpAwarded = 0;
 
@@ -256,6 +270,11 @@
         state.recordedWordPauses = [];
         state.timelineEvents = [];
         state.auditLog = [];
+        state.lastSignalEndTime = 0;
+        state.charHasElements = false;
+        state.currentCharStartTime = 0;
+        state.lastCharEndSignal = 0;
+        state.afterWordSpace = false;
         state.sessionStartTime = 0;
         state.xpAwarded = 0;
 
@@ -278,40 +297,45 @@
     }
 
     // --- Обработка сигналов ---
-    function onDit() {
+    // opts.start/opts.end — для клавиатурного режима (нажатие и отпускание
+    // пробела); аппаратный ключ шлёт символ в начале элемента, поэтому для
+    // него start = момент прихода, end = start + длительность элемента.
+    function handleElement(type, opts) {
         const now = performance.now();
+        const o = opts || {};
         const ditMs = Math.round(1200 / state.currentWpm);
-        state.recordedDits.push(ditMs);
+        const nominalMs = type === 'dah' ? ditMs * 3 : ditMs;
+        const start = (o.start != null) ? Number(o.start) : now;
+        const end = (o.end != null) ? Number(o.end) : start + nominalMs;
+        const durationMs = Math.max(1, Math.round(end - start));
+
+        if (!state.charHasElements) {
+            state.currentCharStartTime = start;
+            state.charHasElements = true;
+        }
 
         // Фиксация паузы перед элементом
         if (state.lastSignalEndTime > 0) {
-            const pauseMs = Math.round(now - state.lastSignalEndTime);
+            const pauseMs = Math.max(0, Math.round(start - state.lastSignalEndTime));
             pushTimelineEvent('pause', pauseMs);
         }
 
-        pushTimelineEvent('dit', ditMs);
-        state.lastSignalEndTime = now + ditMs;
+        if (type === 'dah') state.recordedDahs.push(durationMs);
+        else state.recordedDits.push(durationMs);
+
+        pushTimelineEvent(type, durationMs);
+        state.lastSignalEndTime = end;
 
         updateGauges();
         renderTimeline();
     }
 
-    function onDah() {
-        const now = performance.now();
-        const ditMs = Math.round(1200 / state.currentWpm);
-        const dahMs = ditMs * 3;
-        state.recordedDahs.push(dahMs);
+    function onDit(opts) {
+        handleElement('dit', opts);
+    }
 
-        if (state.lastSignalEndTime > 0) {
-            const pauseMs = Math.round(now - state.lastSignalEndTime);
-            pushTimelineEvent('pause', pauseMs);
-        }
-
-        pushTimelineEvent('dah', dahMs);
-        state.lastSignalEndTime = now + dahMs;
-
-        updateGauges();
-        renderTimeline();
+    function onDah(opts) {
+        handleElement('dah', opts);
     }
 
     // Таблица соответствий русских и латинских символов с одинаковым кодом Морзе
@@ -360,13 +384,25 @@
         const ditT = 1200 / state.currentWpm;
         let pauseBeforeMs = 0;
         let pauseUnits = 3.0;
+        const hasPause = state.lastCharEndSignal > 0
+            && state.currentCharStartTime > 0
+            && !state.afterWordSpace;
 
-        if (state.lastCharEndTime > 0) {
-            pauseBeforeMs = Math.round(now - state.lastCharEndTime);
+        if (hasPause) {
+            // Пауза между буквами: от конца последнего элемента прошлой
+            // буквы до начала первого элемента текущей.
+            pauseBeforeMs = Math.max(0, Math.round(state.currentCharStartTime - state.lastCharEndSignal));
             pauseUnits = parseFloat((pauseBeforeMs / ditT).toFixed(1));
             state.recordedCharPauses.push(pauseBeforeMs);
         }
-        state.lastCharEndTime = now;
+        // Конец текущей буквы — конец её последнего элемента (не момент
+        // прихода токена [X], который приходит позже на 2.5T).
+        state.lastCharEndSignal = state.lastSignalEndTime > 0
+            ? state.lastSignalEndTime
+            : now - 2.5 * ditT;
+        state.charHasElements = false;
+        state.currentCharStartTime = 0;
+        state.afterWordSpace = false;
 
         // Расчёт отношения тире:точка для этого знака
         let ratio = 3.0;
@@ -380,8 +416,9 @@
         let score = 100;
         let status = t('timinglab.status_ideal') || 'Идеал';
 
-        // Проверка межзнаковой паузы (норма 2.5T - 3.6T)
-        if (state.recordedCharPauses.length > 0) {
+        // Проверка межбуквенной паузы (норма 2.5T - 3.6T). Первая буква и
+        // первая буква после пробела не имеют предыдущей межбуквенной паузы.
+        if (hasPause) {
             if (pauseUnits < 2.2) {
                 status = t('timinglab.status_char_stick') || 'Слипание букв (<2.2T)';
                 score -= 30;
@@ -428,11 +465,12 @@
         let pauseBeforeMs = 0;
         let pauseUnits = 7.0;
 
-        if (state.lastCharEndTime > 0) {
-            pauseBeforeMs = Math.round(now - state.lastCharEndTime);
+        if (state.lastCharEndSignal > 0) {
+            pauseBeforeMs = Math.max(0, Math.round(now - state.lastCharEndSignal));
             pauseUnits = parseFloat((pauseBeforeMs / ditT).toFixed(1));
             state.recordedWordPauses.push(pauseBeforeMs);
         }
+        state.afterWordSpace = true;
         state.lastWordEndTime = now;
 
         const expected = state.targetChars[state.currentIndex];
@@ -813,15 +851,18 @@
                 e.preventDefault();
                 stopKeyAudio();
                 if (spaceDownTime > 0) {
-                    const pressDuration = performance.now() - spaceDownTime;
+                    const pressStart = spaceDownTime;
+                    const pressEnd = performance.now();
+                    const pressDuration = pressEnd - pressStart;
+                    const elementOpts = { start: pressStart, end: pressEnd };
                     spaceDownTime = 0;
                     const ditT = 1200 / state.currentWpm;
 
                     if (pressDuration < ditT * 1.8) {
-                        onDit();
+                        onDit(elementOpts);
                         currentMorseSeq += '.';
                     } else {
-                        onDah();
+                        onDah(elementOpts);
                         currentMorseSeq += '-';
                     }
 
