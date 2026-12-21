@@ -187,6 +187,7 @@
         daily_phrase:     { label: 'Фраза дня',        color: '#eab308' },
         keyer_echo:       { label: 'Эхо-тренажёр (ключ)', color: '#14b8a6' },
         keyer_timing:     { label: 'Тайминг (ключ)',   color: '#0ea5e9' },
+        qso:              { label: 'Эфир (QSO)',       color: '#f43f5e' },
     };
 
     function getModeMeta(source) {
@@ -293,6 +294,7 @@
                             if (d.bestCombo !== undefined) extraChips.push(`<span class="xp-detail-chip">Комбо ×${escapeHtml(String(d.bestCombo))}</span>`);
                             if (d.score !== undefined) extraChips.push(`<span class="xp-detail-chip">Score ${formatNum(d.score)}</span>`);
                             if (d.qsos !== undefined) extraChips.push(`<span class="xp-detail-chip is-crit">${escapeHtml(String(d.qsos))} QSO</span>`);
+                            if (d.call) extraChips.push(`<span class="xp-detail-chip">${escapeHtml(String(d.call))}</span>`);
                             if (d.paper) extraChips.push(`<span class="xp-detail-chip">Бумага · ${escapeHtml(String(d.groups || 0))} гр.</span>`);
                             if (d.tries !== undefined) extraChips.push(`<span class="xp-detail-chip">Попыток: ${escapeHtml(String(d.tries))}</span>`);
                             

@@ -60,7 +60,12 @@ CREATE TABLE IF NOT EXISTS achievements (
         'dosaaf_class1',
         'dosaaf_master',
         'contest_time_seconds',
-        'contest_qsos'
+        'contest_qsos',
+        -- QSO-тренажёр «Эфир» (qso.php / assets/js/qso.js)
+        'qso_completed',
+        'qso_unique_calls',
+        'qso_ragchew_count',
+        'qso_clean_count'
     ) NOT NULL,
     condition_value INT NOT NULL,
     sort_order      INT NOT NULL DEFAULT 0
@@ -130,7 +135,12 @@ INSERT IGNORE INTO achievements (code, title, description, icon, condition_type,
 ('dosaaf_class1',   'Радиотелеграфист 1-го класса', 'Освойте полный курс ДОСААФ и сдайте зачёт со скоростью ≥ 100 зн/мин (24 WPM)', '🥇', 'dosaaf_class1', 1, 31),
 ('dosaaf_master',   'Мастер радиосвязи ДОСААФ', 'Высшая квалификация: приём радиограмм полного курса со скоростью ≥ 120 зн/мин (28 WPM)', '🏆', 'dosaaf_master', 1, 32),
 ('contest_first_qso','Первое QSO',               'Проведите первую радиосвязь в контест-тренажёре',                                   '📻', 'contest_qsos', 1, 33),
-('contest_marathon', 'Контест-марафон',          'Проведите суммарно 60 минут в режиме соревнований',                                 '⏱️', 'contest_time_seconds', 3600, 34);
+('contest_marathon', 'Контест-марафон',          'Проведите суммарно 60 минут в режиме соревнований',                                 '⏱️', 'contest_time_seconds', 3600, 34),
+('qso_first',        'В эфире!',                 'Проведите первую радиосвязь в QSO-тренажёре «Эфир»',                                '📡', 'qso_completed', 1, 35),
+('qso_10',           'Короткая волна',           'Проведите 10 радиосвязей в QSO-тренажёре «Эфир»',                                   '🌊', 'qso_completed', 10, 36),
+('qso_unique_25',    'Охотник за DX',            'Проведите связи с 25 разными корреспондентами в «Эфире»',                           '🌍', 'qso_unique_calls', 25, 37),
+('qso_ragchew',      'Беседчик',                 'Проведите 5 бесед (Ragchew) с разными корреспондентами',                            '💬', 'qso_ragchew_count', 5, 38),
+('qso_clean',        'Чистый почерк',            'Проведите 5 связей без подсказок с точным приёмом ≥ 90%',                           '🎯', 'qso_clean_count', 5, 39);
 
 -- ---------------------------------------------------------
 -- Сид: примеры позывных (можно и нужно расширять)

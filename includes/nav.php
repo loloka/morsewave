@@ -8,6 +8,10 @@ $navItems = [
     'koch'        => ['label' => t('nav.koch'),         'icon' => 'headphones', 'href' => 'koch.php'],
     'groups'      => ['label' => t('nav.groups'),       'icon' => 'levels',     'href' => 'groups.php'],
     'callsigns'   => ['label' => t('nav.callsigns'),    'icon' => 'tower',      'href' => 'callsigns.php'],
+    // QSO-тренажёр пока заточен под реальный ключ MorseWave Pro и десктопные
+    // браузеры с Web Serial: в верхнем меню он есть, а в мобильном таббаре
+    // пункт скрыт до выхода Android-приложения с поддержкой ключа.
+    'qso'         => ['label' => t('nav.qso'),          'icon' => 'radio',      'href' => 'qso.php', 'desktopOnly' => true],
     'achievements'=> ['label' => t('nav.achievements'), 'icon' => 'trophy',  'href' => 'achievements.php'],
     'account'     => ['label' => t('nav.account'),      'icon' => 'user',    'href' => 'account.php'],
 ];
@@ -38,6 +42,7 @@ $navItems = [
 
 <div class="tabbar">
     <?php foreach ($navItems as $key => $item): ?>
+        <?php if (!empty($item['desktopOnly'])) continue; ?>
         <a href="<?= $item['href'] ?>" class="<?= $activePage === $key ? 'active' : '' ?>">
             <span class="tab-icon"><?= mw_icon($item['icon'], 20) ?></span>
             <span><?= $item['label'] ?></span>

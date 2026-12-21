@@ -49,6 +49,7 @@ header next to the profile, see "How it works internally" below for details.
 | 📝 **Real words** | Copying common English words and Q&A radio phrases (`CQ CQ DE R9OGL K`, `UR RST 599 599`): trains recognizing a word as a single sound shape rather than assembling it letter by letter. Third tab under "Groups" |
 | 💬 **Abbreviations** | Q-codes and ham radio abbreviations (CQ, QTH, 73…) by ear, multiple choice |
 | 📡 **Callsigns & Contest** | Practice on real-format callsigns (including Russian call patterns), RufzXP mode with adaptive speed acceleration, and a full Morse Runner-style contest simulator (transceiver cockpit HUD, multi-station pileups with concurrent audio streams, RIT pitch offsets, Cut Numbers T/N, tactile ESM pedal, and live contest log) |
+| 📻 **Air (QSO)** | Live two-way telegraph contact with a training robot: it calls CQ or answers your CQ in real Morse, you copy by ear and send your reply with the key (space bar/tap or **MorseWave Pro via Web Serial**). Modes: Guided / Short contact / Ragchew (RIG/ANT/WX), roles: Answering CQ / Calling CQ, stations come from the shared MorseWave callsign database (50,000+) with their own tone; after the contact — a QSL logbook based on what you actually copied (below 60% the contact does not count), a station log, XP for every confirmed contact (based on mode, speed and copy accuracy; hints and repeats reduce the reward) and 5 new achievements |
 | 🏆 **Achievements** | Achievement conditions live in the database (`achievements`) — new ones can be added without touching code |
 | 🎯 **Daily challenge** | A challenge tailored to the player's stage (beginner → "learn some letters", further along → "copy by ear", knows the alphabet → groups) plus a +50 XP bonus once a day |
 | 💡 **Signal lamp** | A visual analog of the sound — you can train with no sound at all |
@@ -126,6 +127,7 @@ morse-trainer/
 ├── koch.php                  # Koch method
 ├── groups.php                # 2–5 character groups (+ real words, abbreviations)
 ├── callsigns.php              # callsign practice
+├── qso.php                     # Air QSO trainer: live contact with a bot via key
 ├── achievements.php           # achievements + progress reset
 ├── account.php                 # profile (tabs: account / sound / display / backup)
 ├── terms.php · privacy.php     # terms of service and privacy policy
@@ -152,6 +154,7 @@ All XP is rounded to whole numbers. Level grows as `1 + √(XP / 80)`
 | **Real words** | **1.2 XP** per character (words) / **1.5 XP** (phrases) | The rate is lower than in groups: coherent text is predictable, and a missed letter can be inferred from context. If a word is copied below 60% accuracy, it earns no XP at all (otherwise the word bank could be farmed blindly). Spaces in phrases don't count. |
 | **Abbreviations (Q-codes)** | **+5 XP** per correct answer | — |
 | **Callsigns** | **+20 XP** per correctly copied callsign | Awarded immediately, without waiting for the session to end. |
+| **Contest (callsigns)** | **40 XP** per valid QSO at 30+ wpm; below 30 wpm — `40 × 30 / wpm` (12 wpm → 100 XP, 25 wpm → 48 XP) | Compensates for longer QSOs at low speed: `xp_log` analytics showed contest previously paid 2.5–5× less XP per 10 minutes at 12–25 wpm than regular Callsigns; at 30+ wpm the base stays 40 XP. Repeat on request — ×0.5, correct callsign with wrong number — ×0.25, in-session DUPE — 0 XP. |
 | **Daily challenge** | **+50 XP** bonus | Once a day. The challenge is tailored to the player's stage (see `daily.js`): beginner → "learn 3 new letters", intermediate → "copy 20 characters by ear", knows the alphabet → group copying. For a group-based challenge, the session parameters must match the challenge **and accuracy must be at least 50%** (clicking through empty answers won't work, fixed in v2.26). |
 | **Speed bonus (daily challenge only)** | XP multiplier `speedXpFactor(wpm)`: ≤12 wpm → ×1.0, above that +4%/wpm, capped at ×1.6 (≈27 wpm) | Applies **only** to the daily group challenge, where speed is fixed by the challenge. Doesn't apply in regular sessions, "Real words", or Koch — there the person chooses their own speed. The point: don't force a beginner to chase 24 wpm for the same 50 XP, but genuinely reward a fast pace. No farming here — XP is still only for correct characters, and copying fast is simply harder. |
 

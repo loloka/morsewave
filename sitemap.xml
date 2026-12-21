@@ -100,6 +100,20 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://morsewave.ru/qso.php</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/qso.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/qso.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/qso.php"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://morsewave.ru/qso.php?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/qso.php"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/qso.php?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://morsewave.ru/qso.php"/>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://morsewave.ru/invaders.php</loc>
     <xhtml:link rel="alternate" hreflang="ru" href="https://morsewave.ru/invaders.php"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://morsewave.ru/invaders.php?lang=en"/>

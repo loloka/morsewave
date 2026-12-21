@@ -1638,6 +1638,20 @@
         if (logCountEl) logCountEl.textContent = `${data.qsoIndex} связей`;
     }
 
+    // База XP за один QSO в контесте. Раньше было 25 * speedXpFactor(wpm):
+    // на 12 wpm QSO давал 25 XP, но идёт в ~3–4 раза дольше, чем на 35–40 wpm,
+    // поэтому по XP/10 мин новички получали в 3–5 раз меньше, чем в обычных
+    // «Позывных» (xp_log: 12 wpm ≈142–260 XP/10 мин против 770–850 у callsigns;
+    // 25 wpm ≈330–500 против ~890–1140; 35+ wpm ≈1200–1400 — там уже нормально).
+    // До 30 wpm база компенсирует длительность QSO (30 / wpm), с 30 wpm и выше
+    // остаётся прежней — 40 XP за QSO. Повтор/ошибка в номере — доля от неё.
+    const CONTEST_XP_CAP_WPM = 30;
+    const CONTEST_XP_MAX_BASE = 40;
+    function contestBaseXp(wpm) {
+        const w = Math.max(5, Math.min(45, Number(wpm) || 12));
+        return Math.max(1, Math.round(CONTEST_XP_MAX_BASE * Math.max(1, CONTEST_XP_CAP_WPM / w)));
+    }
+
     function startContestSession(pool, wpm) {
         abortCurrentSession();
         if (typeof startSessionAudioNoise === 'function') startSessionAudioNoise();
@@ -2071,7 +2085,7 @@
             const enteredNrInt = normalizeContestNumber(enteredNr);
             const isNrCorrect = !isNaN(enteredNrInt) && (enteredNrInt === expectedNrInt);
 
-            const speedMult = speedXpFactor(contestSession.wpm);
+            const baseXp = contestBaseXp(contestSession.wpm);
             let qsoXp = 0;
             let note = '';
 
@@ -2087,20 +2101,19 @@
                 qsoXp = 0;
                 note = 'DUPE (повтор, 0 XP)';
             } else if (isCallCorrect && isNrCorrect) {
-                let base = Math.round(25 * speedMult);
                 if (caller.askedRepeat) {
-                    qsoXp = Math.max(1, Math.round(base * 0.5));
+                    qsoXp = Math.max(1, Math.round(baseXp * 0.5));
                     note = 'повтор (-50%)';
                 } else {
-                    qsoXp = base;
+                    qsoXp = baseXp;
                 }
                 contestSession.workedCalls?.set(callUpper, {
                     qsoIndex,
                     timeStr: formatTimeMMSS(contestSession.contestSeconds)
                 });
             } else if (isCallCorrect && !isNrCorrect) {
-                // За верный позывной даем по 1 XP за символ, если номер не принят
-                qsoXp = caller.callsign.length;
+                // Позывной принят, номер нет: четверть базы (как раньше 6 из 25)
+                qsoXp = Math.max(1, Math.round(baseXp * 0.25));
                 note = 'ошибка в номере';
                 contestSession.workedCalls?.set(callUpper, {
                     qsoIndex,

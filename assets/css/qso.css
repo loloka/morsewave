@@ -1,0 +1,857 @@
+/* =========================================================
+   QSO-тренажёр «Эфир» (qso.php / assets/js/qso.js)
+   Стили только для страницы QSO: настройка, эфирный лог,
+   передатчик-ключ, QSL-журнал и аппаратный журнал.
+   ========================================================= */
+
+.qso-hero-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+.qso-hero-head > div:first-child { min-width: 0; flex: 1 1 420px; }
+.qso-intro { max-width: 760px; font-size: 14.5px; }
+.qso-hero-badges { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
+.qso-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.qso-hero-badge svg { color: var(--accent); }
+
+.qso-logbook-mini { font-size: 12.5px; }
+.qso-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+.qso-hero-head h1,
+.qso-result-title { text-wrap: balance; }
+.qso-intro { text-wrap: pretty; }
+.qso-field-label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+.qso-chip-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.45;
+    margin-top: 6px;
+    min-height: 2.7em;
+}
+
+.qso-setup-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+.qso-setup-col { min-width: 0; }
+
+/* Кнопки-чипы берут базовый вид из style.css (.chip / .chip.active).
+   Здесь только шрифт для <button> и hover — без переопределения
+   активного состояния через ID-селектор, иначе оно проигрывает по
+   специфичности и выбранный режим визуально не отличается. */
+#qso-setup button.chip {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.4;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, transform .1s ease;
+}
+#qso-setup button.chip:hover:not(.active) {
+    color: var(--text);
+    border-color: var(--accent-dim);
+}
+#qso-setup button.chip:active { transform: scale(.97); }
+#qso-setup button.chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a1200;
+    font-weight: 700;
+}
+#qso-setup :is(button, summary):focus-visible,
+#qso-session :is(button, .qso-key-pad):focus-visible,
+#qso-journal :is(button, input):focus-visible,
+#qso-result :is(button):focus-visible,
+#qso-session:focus-visible,
+#qso-journal:focus-visible,
+#qso-result:focus-visible,
+.qso-result-title:focus-visible,
+.qso-toggle-chip:focus-within,
+.qso-mini-btn:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+}
+#qso-setup button,
+#qso-session button,
+#qso-journal button,
+#qso-result button,
+.qso-toggle-chip,
+.qso-cheatsheet summary {
+    touch-action: manipulation;
+}
+
+.qso-speed-control {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.qso-toggle-chip {
+    gap: 7px;
+    padding: 6px 12px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+.qso-toggle-chip input {
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin: 0;
+}
+.qso-toggle-chip:hover { color: var(--text); border-color: var(--accent-dim); }
+.qso-toggle-chip.is-on {
+    border-color: var(--accent);
+    background: rgba(232, 163, 61, .12);
+    color: var(--text);
+}
+
+.qso-operator-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+.qso-input-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.qso-input-wrap .qso-input {
+    margin: 0;
+    width: 100%;
+    padding: 9px 11px;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.qso-cheatsheet {
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    transition: border-color .15s, background .15s;
+}
+.qso-cheatsheet:hover { border-color: rgba(255, 255, 255, .2); }
+.qso-cheatsheet[open] {
+    border-style: solid;
+    background: var(--surface-2);
+    padding: 10px 12px;
+}
+.qso-cheatsheet summary {
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+.qso-cheatsheet[open] summary {
+    padding: 0 0 8px;
+    color: var(--text);
+    border-bottom: 1px dashed var(--border);
+    margin-bottom: 8px;
+}
+.qso-cheatsheet summary::after {
+    content: '▾';
+    margin-left: auto;
+    color: var(--text-muted);
+    transition: transform .15s ease;
+}
+.qso-cheatsheet[open] summary::after { transform: rotate(180deg); }
+.qso-cheatsheet summary::-webkit-details-marker { display: none; }
+.qso-cheatsheet summary svg { color: var(--accent); }
+.qso-cheat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 2px 18px;
+    font-size: 12.5px;
+}
+.qso-cheat-grid > div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, .05);
+    min-width: 0;
+}
+.qso-cheat-grid code {
+    font-family: var(--font-mono);
+    color: var(--accent);
+    font-size: 12px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    min-width: 108px;
+}
+.qso-cheat-grid span { color: var(--text-muted); line-height: 1.4; }
+
+/* ---------- Сессия эфира ---------- */
+#qso-session { border-color: rgba(232, 163, 61, .28); }
+.qso-session-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.qso-session-heading { min-width: 0; }
+.qso-session-meta {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-muted);
+    letter-spacing: .02em;
+}
+.qso-session-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.qso-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: .02em;
+    transition: border-color .18s ease, color .18s ease, background-color .18s ease;
+}
+.qso-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    flex: 0 0 8px;
+}
+.qso-status-pill.qso-status-bot { border-color: var(--signal-dim); color: var(--signal); }
+.qso-status-pill.qso-status-bot .qso-status-dot {
+    background: var(--signal);
+    box-shadow: 0 0 10px var(--signal);
+    animation: qso-pulse 1s ease-in-out infinite;
+}
+.qso-status-pill.qso-status-yours { border-color: var(--accent-dim); color: var(--accent); }
+.qso-status-pill.qso-status-yours .qso-status-dot {
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+}
+.qso-status-pill.qso-status-done { color: var(--success); border-color: rgba(111, 207, 122, .4); }
+.qso-status-pill.qso-status-done .qso-status-dot { background: var(--success); }
+.qso-status-pill.qso-status-stopped { color: var(--text-muted); }
+
+@keyframes qso-pulse {
+    50% { opacity: .35; transform: scale(.8); }
+}
+
+.qso-prompt {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    background:
+        linear-gradient(180deg, rgba(232, 163, 61, .065), transparent 75%),
+        var(--surface-2);
+}
+.qso-prompt.phase-bot {
+    background:
+        linear-gradient(180deg, rgba(79, 216, 196, .07), transparent 75%),
+        var(--surface-2);
+}
+.qso-prompt-title {
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 4px;
+}
+.qso-prompt.phase-bot .qso-prompt-title { color: var(--signal); }
+.qso-prompt-text { font-size: 14px; line-height: 1.5; color: var(--text); }
+
+.qso-guide {
+    margin-top: 10px;
+    border: 1px dashed var(--accent-dim);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    background: rgba(232, 163, 61, .04);
+}
+.qso-guide-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+.qso-guide-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.qso-guide-text {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    letter-spacing: .06em;
+    color: var(--accent);
+    line-height: 1.55;
+    word-break: break-word;
+}
+
+.qso-radio-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.qso-serial-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: border-color .18s ease, color .18s ease, background-color .18s ease, box-shadow .18s ease;
+}
+.qso-serial-btn.connected {
+    border-color: var(--signal);
+    color: var(--signal);
+    box-shadow: 0 0 0 1px rgba(79, 216, 196, .12), 0 0 18px rgba(79, 216, 196, .08);
+}
+.qso-serial-btn:disabled { opacity: .5; cursor: not-allowed; }
+.qso-serial-status {
+    font-size: 12px;
+    line-height: 1.4;
+    min-width: 0;
+}
+.qso-serial-status.is-on { color: var(--signal); }
+#qso-serial-feedback:empty { display: none; }
+.qso-key-reminder {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+}
+
+/* ---------- Эфирный лог ---------- */
+.qso-log {
+    margin-top: 14px;
+    max-height: 390px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+}
+.qso-log-empty {
+    font-size: 12.5px;
+    color: var(--text-faint);
+    text-align: center;
+    padding: 14px 8px;
+}
+.qso-msg {
+    max-width: 86%;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    animation: qso-in .22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.qso-msg-bot { align-self: flex-start; border-top-left-radius: 4px; }
+.qso-msg-user {
+    align-self: flex-end;
+    border-top-right-radius: 4px;
+    border-color: var(--accent-dim);
+    background: rgba(232, 163, 61, .07);
+}
+.qso-msg-rejected {
+    border-color: rgba(226, 88, 79, .55);
+    background: rgba(226, 88, 79, .07);
+}
+.qso-msg-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.qso-msg-bot .qso-msg-who { color: var(--signal); }
+.qso-msg-user .qso-msg-who { color: var(--accent); }
+.qso-msg-tag {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    color: var(--danger);
+    border: 1px solid rgba(226, 88, 79, .45);
+    border-radius: 5px;
+    padding: 1px 5px;
+}
+.qso-msg-tag.is-correction { color: var(--accent); border-color: var(--accent-dim); }
+.qso-msg-text {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    letter-spacing: .05em;
+    line-height: 1.55;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.qso-msg-text.is-masked { color: var(--text-faint); letter-spacing: .14em; }
+.qso-msg-missing {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--danger);
+    line-height: 1.4;
+}
+.qso-msg-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.qso-mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+@keyframes qso-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Чек-лист реплики ---------- */
+.qso-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+.qso-checks:empty { display: none; }
+.qso-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+    line-height: 1.3;
+    transition: border-color .16s ease, color .16s ease, background-color .16s ease;
+}
+.qso-check .qso-check-mark { font-family: var(--font-mono); font-weight: 700; }
+.qso-check-value { font-family: var(--font-mono); font-size: 11px; color: var(--text); opacity: .9; }
+.qso-check.ok { border-color: rgba(111, 207, 122, .45); color: var(--success); }
+.qso-check.fail { border-color: rgba(226, 88, 79, .5); color: var(--danger); }
+.qso-check.optional { border-style: dashed; opacity: .8; }
+
+/* ---------- Передатчик ---------- */
+.qso-transmit {
+    margin-top: 14px;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+}
+.qso-transmit-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.qso-tx-status { font-size: 12px; }
+.qso-tx-display {
+    margin-top: 8px;
+    min-height: 50px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 17px;
+    letter-spacing: .07em;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    word-break: break-all;
+    transition: border-color .15s, box-shadow .15s;
+}
+.qso-tx-display.is-active {
+    border-color: var(--accent-dim);
+    box-shadow: 0 0 0 1px rgba(232, 163, 61, .1), 0 0 24px rgba(232, 163, 61, .06);
+}
+.qso-tx-placeholder {
+    color: var(--text-faint);
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    letter-spacing: 0;
+}
+.qso-tx-caret {
+    color: var(--accent);
+    opacity: 0;
+    margin-left: 2px;
+    font-size: 15px;
+}
+.qso-tx-display.is-active .qso-tx-caret { animation: qso-blink 1s steps(1) infinite; }
+@keyframes qso-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+.qso-transmit-grid {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+.qso-key-wrap { flex: 0 0 auto; display: flex; justify-content: center; }
+.qso-key-pad {
+    width: 132px;
+    height: 132px;
+    padding: 0 14px;
+    text-align: center;
+    line-height: 1.3;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+.qso-key-pad.is-idle { opacity: .42; cursor: not-allowed; }
+.qso-tx-controls { flex: 1 1 260px; min-width: 0; }
+.qso-tx-controls-hint { font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
+#qso-send-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---------- QSL-журнал ---------- */
+.qso-journal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+.qso-journal-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.qso-journal-field .answer-input {
+    margin: 0;
+    width: 100%;
+    padding: 9px 11px;
+    font-family: var(--font-mono);
+    font-size: 16px;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+/* ---------- Результат и QSL-карточка ---------- */
+.qso-result-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.qso-result-title {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--success);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.qso-result-card.is-unconfirmed .qso-result-title { color: var(--accent); }
+.qso-result-sub { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-muted); }
+
+.qso-qsl-card {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 2fr);
+    gap: 12px 20px;
+    align-items: center;
+    padding: 14px 16px;
+    border: 1px solid var(--accent-dim);
+    border-radius: var(--radius);
+    background:
+        repeating-linear-gradient(135deg, rgba(232, 163, 61, .035) 0 12px, transparent 12px 24px),
+        var(--surface);
+}
+.qso-qsl-role {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+.qso-qsl-call {
+    font-family: var(--font-mono);
+    font-size: clamp(24px, 5vw, 34px);
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: .08em;
+    line-height: 1;
+}
+.qso-qsl-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 14px;
+}
+.qso-qsl-fact { min-width: 0; }
+.qso-qsl-fact span {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 2px;
+}
+.qso-qsl-fact b {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    color: var(--text);
+    letter-spacing: .04em;
+    overflow-wrap: anywhere;
+}
+
+.qso-result-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+}
+.qso-result-stat {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    background: var(--surface-2);
+    min-width: 0;
+}
+.qso-result-stat .v {
+    display: block;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+}
+.qso-result-stat .l {
+    display: block;
+    margin-top: 2px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.qso-result-stat.is-xp .v { color: var(--accent); }
+.qso-result-breakdown {
+    margin-top: 10px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+.qso-result-note {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    background: var(--surface-2);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+.qso-result-note.ok { border-left-color: var(--success); }
+.qso-result-note.bad { border-left-color: var(--danger); }
+.qso-result-details {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 18px;
+    font-size: 12.5px;
+}
+.qso-result-detail {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, .05);
+    min-width: 0;
+}
+.qso-result-detail .mark { width: 15px; flex: 0 0 15px; font-weight: 700; }
+.qso-result-detail.ok .mark { color: var(--success); }
+.qso-result-detail.bad .mark { color: var(--danger); }
+.qso-result-detail .k {
+    min-width: 58px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+.qso-result-detail .val { font-family: var(--font-mono); color: var(--text); overflow-wrap: anywhere; }
+.qso-result-detail.bad .val { color: var(--text-muted); text-decoration: line-through; }
+.qso-result-detail .expected { font-family: var(--font-mono); color: var(--success); }
+
+/* ---------- Аппаратный журнал ---------- */
+.qso-logbook-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.qso-log-chip {
+    font-size: 11.5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+.qso-log-chip b { color: var(--text); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.qso-log-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    -webkit-overflow-scrolling: touch;
+}
+.qso-log-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13px; }
+.qso-log-table th {
+    text-align: left;
+    padding: 9px 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+}
+.qso-log-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, .04);
+    color: var(--text);
+    white-space: nowrap;
+}
+.qso-log-table tr:last-child td { border-bottom: none; }
+.qso-log-table td.mono {
+    font-family: var(--font-mono);
+    letter-spacing: .03em;
+    font-variant-numeric: tabular-nums;
+}
+.qso-log-table td.muted { color: var(--text-muted); }
+.qso-log-empty {
+    padding: 22px 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+}
+.qso-mode-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-muted);
+}
+.qso-log-xp { color: var(--accent); font-family: var(--font-mono); }
+.qso-log-xp.is-zero { color: var(--text-muted); }
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 760px) {
+    .qso-setup-grid { grid-template-columns: 1fr; gap: 16px; }
+    .qso-operator-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qso-journal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qso-result-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qso-qsl-card { grid-template-columns: 1fr; }
+    .qso-qsl-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qso-msg { max-width: 94%; }
+    .qso-transmit-grid { flex-direction: column; align-items: stretch; }
+    .qso-key-wrap { justify-content: center; }
+    .qso-key-pad { width: 140px; height: 140px; }
+    .qso-chip-desc { min-height: 0; }
+}
+@media (max-width: 480px) {
+    .qso-journal-grid { grid-template-columns: 1fr 1fr; }
+    .qso-result-details { grid-template-columns: 1fr; }
+    .qso-log { max-height: 340px; padding: 10px; }
+    .qso-tx-display { font-size: 15px; }
+    .qso-session-controls { width: 100%; justify-content: space-between; }
+    .qso-cheat-grid code { min-width: 96px; }
+}
+
+/* Бесконечные/декоративные анимации отключаем явно: глобального
+   prefers-reduced-motion мало для infinite-анимаций. */
+@media (prefers-reduced-motion: reduce) {
+    .qso-status-pill.qso-status-bot .qso-status-dot,
+    .qso-msg,
+    .qso-tx-display.is-active .qso-tx-caret {
+        animation: none;
+    }
+    .qso-tx-caret { opacity: 1; }
+    .qso-cheatsheet,
+    .qso-cheatsheet summary::after,
+    .qso-msg,
+    .qso-tx-display,
+    .qso-status-pill,
+    .qso-check,
+    .qso-serial-btn,
+    #qso-setup button.chip,
+    .qso-toggle-chip {
+        transition: none;
+    }
+    #qso-setup button.chip:active { transform: none; }
+    .qso-cheatsheet[open] summary::after { transform: none; }
+    .qso-log { scroll-behavior: auto; }
+}

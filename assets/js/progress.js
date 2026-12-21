@@ -164,6 +164,13 @@ const Progress = (() => {
             contestTimeSeconds: 0,
             contestQsos: 0,
             contestMarathonCount: 0,
+            // QSO-тренажёр «Эфир» (assets/js/qso.js):
+            // подтверждённые связи (приём в журнале ≥ 60%), уникальные
+            // позывные, беседы и «чистые» связи без подсказок.
+            qsoCompleted: 0,
+            qsoUniqueCalls: 0,
+            qsoRagchewCount: 0,
+            qsoCleanCount: 0,
         },
         unlockedAchievements: [],
         dailyChallengeDate: null,
@@ -182,6 +189,12 @@ const Progress = (() => {
         },
         dailyDit: { lastXpDate: null, lastXpDateByLang: { ru: null, en: null }, streak: 0, lastSolvedDate: null, history: {} },
         dailyPhrase: { lastXpDate: null, lastXpDateByLang: { ru: null, en: null }, history: {} },
+        // QSO-тренажёр «Эфир»: последние связи (до 50 записей, чтобы не
+        // раздувать sync-JSON) и отработанные позывные (ключ — позывной,
+        // значение — когда впервые услышан). XP за повторный позывной не идёт.
+        qsoLog: [],
+        qsoWorkedCalls: {},
+        qsoBest: { journalPct: 0, xp: 0 },
     });
 
     function load() {
@@ -288,6 +301,14 @@ const Progress = (() => {
                     }
                 }
             } catch (_) {}
+            // QSO-тренажёр «Эфир»: чиним форму полей из старых профилей.
+            if (!Array.isArray(state.qsoLog)) state.qsoLog = [];
+            if (!state.qsoWorkedCalls || typeof state.qsoWorkedCalls !== 'object' || Array.isArray(state.qsoWorkedCalls)) {
+                state.qsoWorkedCalls = {};
+            }
+            if (!state.qsoBest || typeof state.qsoBest !== 'object') {
+                state.qsoBest = { journalPct: 0, xp: 0 };
+            }
             return state;
         } catch {
             return defaults();
@@ -788,6 +809,62 @@ const Progress = (() => {
                     en: laterDate(lByLang.en, sByLang.en),
                 },
                 history: pruneDailyHistory(mergedHist, 60),
+            };
+        }
+
+        // QSO-тренажёр «Эфир» — только «вверх»: журнал объединяем по id
+        // записи (без дублей, свежие первыми, не больше 50), отработанные
+        // позывные — union ключей, личный рекорд — max.
+        {
+            const localLog = Array.isArray(local.qsoLog) ? local.qsoLog : [];
+            const serverLog = Array.isArray(server.qsoLog) ? server.qsoLog : [];
+            const byId = new Map();
+            [...localLog, ...serverLog].forEach((entry) => {
+                if (!entry || typeof entry !== 'object') return;
+                const call = String(entry.call || '').toUpperCase();
+                if (!call) return;
+                const id = String(entry.id || `${entry.ts || 0}_${call}_${entry.mode || ''}`);
+                const prev = byId.get(id);
+                if (!prev || (Number(entry.ts) || 0) > (Number(prev.ts) || 0)) {
+                    byId.set(id, { ...entry, call, id });
+                }
+            });
+            merged.qsoLog = [...byId.values()]
+                .sort((a, b) => (Number(b.ts) || 0) - (Number(a.ts) || 0))
+                .slice(0, 50);
+
+            const localWorked = (local.qsoWorkedCalls && typeof local.qsoWorkedCalls === 'object' && !Array.isArray(local.qsoWorkedCalls))
+                ? local.qsoWorkedCalls : {};
+            const serverWorked = (server.qsoWorkedCalls && typeof server.qsoWorkedCalls === 'object' && !Array.isArray(server.qsoWorkedCalls))
+                ? server.qsoWorkedCalls : {};
+            merged.qsoWorkedCalls = {};
+            new Set([...Object.keys(localWorked), ...Object.keys(serverWorked)]).forEach((callRaw) => {
+                const call = String(callRaw || '').toUpperCase();
+                if (!call) return;
+                const lw = localWorked[callRaw] || localWorked[call] || {};
+                const sw = serverWorked[callRaw] || serverWorked[call] || {};
+                const lAt = Number(lw.at) || 0;
+                const sAt = Number(sw.at) || 0;
+                merged.qsoWorkedCalls[call] = {
+                    at: lAt && sAt ? Math.min(lAt, sAt) : (lAt || sAt),
+                    name: lw.name || sw.name || '',
+                    qth: lw.qth || sw.qth || ''
+                };
+            });
+            // База позывных «Эфира» теперь не ограничена 36 — держим в
+            // qsoWorkedCalls не больше 300 последних, чтобы sync-JSON не
+            // раздувался (qsoUniqueCalls — отдельный счётчик, он не режется).
+            const workedCalls = Object.keys(merged.qsoWorkedCalls);
+            if (workedCalls.length > 300) {
+                workedCalls.sort((a, b) => (Number(merged.qsoWorkedCalls[a].at) || 0) - (Number(merged.qsoWorkedCalls[b].at) || 0));
+                workedCalls.slice(0, workedCalls.length - 300).forEach((c) => delete merged.qsoWorkedCalls[c]);
+            }
+
+            const lBest = (local.qsoBest && typeof local.qsoBest === 'object') ? local.qsoBest : {};
+            const sBest = (server.qsoBest && typeof server.qsoBest === 'object') ? server.qsoBest : {};
+            merged.qsoBest = {
+                journalPct: Math.max(Number(lBest.journalPct) || 0, Number(sBest.journalPct) || 0),
+                xp: Math.max(Number(lBest.xp) || 0, Number(sBest.xp) || 0)
             };
         }
 
@@ -1851,6 +1928,87 @@ const Progress = (() => {
         };
     }
 
+    /**
+     * Атомарно записать подтверждённую радиосвязь QSO-тренажёра «Эфир»:
+     * журнал (до 50 записей), отработанные позывные, счётчики ачивок и XP
+     * одним load→save. Вызывается ТОЛЬКО для подтверждённой связи (приём в
+     * журнале ≥ 60% — см. QsoEngine.isConfirmed), поэтому «пустые» попытки
+     * не портят статистику и не сжигают позывной.
+     *
+     * Счётчики:
+     *  - qsoCompleted растёт за каждую подтверждённую связь;
+     *  - qsoUniqueCalls и qsoWorkedCalls — только при первом появлении
+     *    позывного (для ачивки «25 разных корреспондентов»);
+     *  - qsoRagchewCount / qsoCleanCount растут за каждую подтверждённую
+     *    беседу/чистую связь, даже с уже знакомым корреспондентом.
+     * XP приходит из QsoEngine.computeXp и начисляется за каждую
+     * подтверждённую связь (DUPE-обнуления нет).
+     */
+    function recordQso(entry, xpAwarded, meta = {}) {
+        const state = load();
+        if (!Array.isArray(state.qsoLog)) state.qsoLog = [];
+        if (!state.qsoWorkedCalls || typeof state.qsoWorkedCalls !== 'object') state.qsoWorkedCalls = {};
+        if (!state.qsoBest || typeof state.qsoBest !== 'object') state.qsoBest = { journalPct: 0, xp: 0 };
+        if (!state.stats || typeof state.stats !== 'object') state.stats = defaults().stats;
+
+        const call = String(entry && entry.call || '').toUpperCase();
+        if (!call) return state;
+        const ts = Number(entry.ts) || Date.now();
+        const id = String(entry.id || `${ts}_${call}_${entry.mode || 'contact'}`);
+        const isNewCall = !state.qsoWorkedCalls[call];
+
+        if (!state.qsoLog.some(e => e && e.id === id)) {
+            state.qsoLog.unshift({
+                id: id,
+                ts: ts,
+                call: call,
+                name: String(entry.name || ''),
+                qth: String(entry.qth || ''),
+                mode: String(entry.mode || 'contact'),
+                role: String(entry.role || 'answer'),
+                wpm: Number(entry.wpm) || 12,
+                journalPct: Math.max(0, Math.min(100, Number(entry.journalPct) || 0)),
+                hintsUsed: Math.max(0, Number(entry.hintsUsed) || 0),
+                retries: Math.max(0, Number(entry.retries) || 0),
+                clean: !!entry.clean,
+                xp: Math.max(0, Math.round(Number(entry.xp) || 0))
+            });
+            state.qsoLog = state.qsoLog.slice(0, 50);
+        }
+
+        state.stats.qsoCompleted = (Number(state.stats.qsoCompleted) || 0) + 1;
+        if (isNewCall) {
+            state.stats.qsoUniqueCalls = (Number(state.stats.qsoUniqueCalls) || 0) + 1;
+            state.qsoWorkedCalls[call] = { at: ts, name: String(entry.name || ''), qth: String(entry.qth || '') };
+            const workedCalls = Object.keys(state.qsoWorkedCalls);
+            if (workedCalls.length > 300) {
+                workedCalls.sort((a, b) => (Number(state.qsoWorkedCalls[a].at) || 0) - (Number(state.qsoWorkedCalls[b].at) || 0));
+                workedCalls.slice(0, workedCalls.length - 300).forEach((c) => delete state.qsoWorkedCalls[c]);
+            }
+        }
+        if (entry.mode === 'ragchew') {
+            state.stats.qsoRagchewCount = (Number(state.stats.qsoRagchewCount) || 0) + 1;
+        }
+        if (meta.clean) {
+            state.stats.qsoCleanCount = (Number(state.stats.qsoCleanCount) || 0) + 1;
+        }
+
+        const jp = Math.max(0, Math.min(100, Number(entry.journalPct) || 0));
+        if (jp > (Number(state.qsoBest.journalPct) || 0)) state.qsoBest.journalPct = jp;
+        const xp = Math.max(0, Math.round(Number(xpAwarded) || 0));
+        if (xp > 0) {
+            state.xp = Math.round((Number(state.xp) || 0) + xp);
+            if (xp > (Number(state.qsoBest.xp) || 0)) state.qsoBest.xp = xp;
+        }
+
+        save(state);
+        window.dispatchEvent(new CustomEvent('progress:updated', { detail: state }));
+        checkAchievements();
+        refreshPublishedStats(state);
+        pushFullProgress();
+        return state;
+    }
+
     function incrementStat(field, by = 1) {
         const state = load();
         state.stats[field] = (state.stats[field] || 0) + by;
@@ -1967,6 +2125,12 @@ const Progress = (() => {
                 case 'callsigns_completed': return state.stats.callsignsCompleted;
                 case 'contest_time_seconds': return (state.stats && state.stats.contestTimeSeconds) || 0;
                 case 'contest_qsos': return (state.stats && state.stats.contestQsos) || 0;
+                // QSO-тренажёр «Эфир» (qso.js): подтверждённые связи, уникальные
+                // позывные, беседы и чистые связи (см. recordQso выше).
+                case 'qso_completed': return (state.stats && state.stats.qsoCompleted) || 0;
+                case 'qso_unique_calls': return (state.stats && state.stats.qsoUniqueCalls) || 0;
+                case 'qso_ragchew_count': return (state.stats && state.stats.qsoRagchewCount) || 0;
+                case 'qso_clean_count': return (state.stats && state.stats.qsoCleanCount) || 0;
                 case 'recognized_count': return state.stats.recognizedCount;
                 case 'recognize_best_streak': return state.stats.recognizeBestStreak;
                 case 'exam_passed_count': return state.stats.examsPassed;
@@ -2124,7 +2288,7 @@ const Progress = (() => {
     }
 
     return {
-        load, save, addXp, logXp, markLetterLearned, markRecognizedUnique, markRhythmMastered, updateRhythmBest, setKochLevel, incrementStat,
+        load, save, addXp, logXp, markLetterLearned, markRecognizedUnique, markRhythmMastered, updateRhythmBest, setKochLevel, incrementStat, recordQso,
         invasionLetterScore, recordInvasionAttempt,
         groupsLetterScore, recordGroupsAttempt,
         kochLetterScore, recordKochAttempt,

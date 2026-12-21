@@ -65,7 +65,12 @@ if (isset($want['achievements'])) {
         $pdo->exec("
             INSERT IGNORE INTO achievements (code, title, description, icon, condition_type, condition_value, sort_order) VALUES
             ('contest_first_qso', 'Первое QSO', 'Проведите первую радиосвязь в контест-тренажёре', '📻', 'contest_qsos', 1, 33),
-            ('contest_marathon', 'Контест-марафон', 'Проведите суммарно 60 минут в эфире контест-тренажёра', '⏱️', 'contest_time_seconds', 3600, 34)
+            ('contest_marathon', 'Контест-марафон', 'Проведите суммарно 60 минут в эфире контест-тренажёра', '⏱️', 'contest_time_seconds', 3600, 34),
+            ('qso_first', 'В эфире!', 'Проведите первую радиосвязь в QSO-тренажёре «Эфир»', '📡', 'qso_completed', 1, 35),
+            ('qso_10', 'Короткая волна', 'Проведите 10 радиосвязей в QSO-тренажёре «Эфир»', '🌊', 'qso_completed', 10, 36),
+            ('qso_unique_25', 'Охотник за DX', 'Проведите связи с 25 разными корреспондентами в «Эфире»', '🌍', 'qso_unique_calls', 25, 37),
+            ('qso_ragchew', 'Беседчик', 'Проведите 5 бесед (Ragchew) с разными корреспондентами', '💬', 'qso_ragchew_count', 5, 38),
+            ('qso_clean', 'Чистый почерк', 'Проведите 5 связей без подсказок с точным приёмом ≥ 90%', '🎯', 'qso_clean_count', 5, 39)
         ");
     } catch (Throwable $e) {}
 

@@ -4,7 +4,7 @@
  * длительности нажатия и пауз (как настоящий телеграфный ключ).
  */
 class TelegraphKey {
-    constructor(el, { wpm = 12, onSymbol, onLetter, onWord, onPress, sidetone = true, freq, waveform, table } = {}) {
+    constructor(el, { wpm = 12, onSymbol, onLetter, onWord, onPress, sidetone = true, freq, waveform, table, isEnabled } = {}) {
         const settings = (typeof AudioSettings !== 'undefined') ? AudioSettings.load() : { freq: 600, waveform: 'sine' };
         this.el = el;
         this.wpm = wpm;
@@ -13,6 +13,10 @@ class TelegraphKey {
         this.onWord = onWord;
         this.onPress = onPress;
         this.sidetone = sidetone;
+        // Предикат «сейчас ключ разрешён» — например, в QSO-тренажёре нельзя
+        // нажимать ключ, пока говорит бот или открыт журнал. Без него ключ
+        // всегда активен (как во всех существующих режимах).
+        this.isEnabled = typeof isEnabled === 'function' ? isEnabled : () => true;
         // Таблица код→буква для декодирования. По умолчанию — латинская
         // MORSE_TO_CHAR (существующее поведение везде не меняется). Режимы,
         // которым нужна кириллица (learn.js), передают свою таблицу или
@@ -121,6 +125,7 @@ class TelegraphKey {
     }
 
     _down() {
+        if (!this.isEnabled()) return;
         clearTimeout(this.letterTimer);
         clearTimeout(this.wordTimer);
         this.downTime = performance.now();
