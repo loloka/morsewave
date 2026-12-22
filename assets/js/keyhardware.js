@@ -563,6 +563,7 @@
     let echoReactionSumMs = 0;
     let echoReactionCount = 0;
     let echoRepeatsLeft = 0;
+    let echoInputLocked = false;
     let echoPlaybackId = 0;
     let echoThinkTimer = null;
     let echoAdvanceTimer = null;
@@ -751,6 +752,7 @@
         echoThinkTimer = null;
         echoAdvanceTimer = null;
         userEchoBuffer = '';
+        echoInputLocked = false;
         echoFirstKeyTime = 0;
         echoPromptEndTime = performance.now();
         const thinkMs = getEchoThinkMs();
@@ -893,6 +895,7 @@
             btnPlayEcho.innerHTML = '<span>🔊</span> <span>' + (t('keyhardware.echo_repeat') || 'Повторить') + '</span>';
         }
         userEchoBuffer = '';
+        echoInputLocked = false;
         echoFirstKeyTime = 0;
         updateEchoTargetDisplay();
 
@@ -941,6 +944,10 @@
         if (!echoTargetEl || !echoResultEl) return;
         if (!isEchoRunning || isPlayingAudio) return;
         if (performance.now() < echoAcceptInputAfter) return;
+        // После зачёта или ошибки ждём следующую цель/повтор (1.2–1.4 с):
+        // хвостовой пробел от паузы после последней буквы не должен
+        // дорисовываться красным и повторно начислять XP.
+        if (echoInputLocked) return;
         const target = getEchoTarget();
         if (!target) return;
 
@@ -978,7 +985,8 @@
         const userChars = userEchoBuffer.replace(/\s/g, '').length;
         const targetChars = target.replace(/\s/g, '').length;
 
-        if (userEchoBuffer.trim() === target.trim()) {
+        if (userEchoBuffer === target) {
+            echoInputLocked = true;
             echoStreak++;
             echoScore++;
             echoSessionCorrect++;
@@ -1016,6 +1024,7 @@
                 }
             }, 1400);
         } else if (hasError && userChars >= targetChars) {
+            echoInputLocked = true;
             echoStreak = 0;
             echoSessionErrors++;
             if (isEchoAdaptive()) {
