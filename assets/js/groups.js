@@ -739,9 +739,23 @@
     const readySignalEl = document.getElementById('groups-ready-signal-enabled');
     const groupsToneFreq = document.getElementById('groups-tone-freq');
     const groupsToneFreqVal = document.getElementById('groups-tone-freq-value');
+    const groupsExamToneFreq = document.getElementById('groups-exam-tone-freq');
+    const groupsExamToneFreqVal = document.getElementById('groups-exam-tone-freq-value');
     const groupsVolume = document.getElementById('groups-volume');
     const groupsVolumeVal = document.getElementById('groups-volume-value');
     const groupsCwNoiseChips = document.querySelectorAll('#groups-cw-noise-chips .chip');
+
+    function syncToneFreqSliders(freq) {
+        const f = Math.max(300, Math.min(1000, parseInt(freq, 10) || 600));
+        if (groupsToneFreq && groupsToneFreqVal) {
+            groupsToneFreq.value = f;
+            groupsToneFreqVal.textContent = f;
+        }
+        if (groupsExamToneFreq && groupsExamToneFreqVal) {
+            groupsExamToneFreq.value = f;
+            groupsExamToneFreqVal.textContent = f;
+        }
+    }
 
     if (typeof AudioSettings !== 'undefined') {
         const audioSettings = AudioSettings.load();
@@ -761,8 +775,18 @@
             groupsToneFreq.addEventListener('input', () => {
                 const s = AudioSettings.load();
                 s.freq = parseInt(groupsToneFreq.value, 10);
-                groupsToneFreqVal.textContent = s.freq;
                 AudioSettings.save(s);
+                syncToneFreqSliders(s.freq);
+            });
+        }
+        if (groupsExamToneFreq && groupsExamToneFreqVal) {
+            const initialExamFreq = audioSettings.freq || 600;
+            syncToneFreqSliders(initialExamFreq);
+            groupsExamToneFreq.addEventListener('input', () => {
+                const s = AudioSettings.load();
+                s.freq = parseInt(groupsExamToneFreq.value, 10);
+                AudioSettings.save(s);
+                syncToneFreqSliders(s.freq);
             });
         }
         if (groupsVolume && groupsVolumeVal) {
@@ -2994,8 +3018,7 @@
                 }
                 if (typeof AudioSettings !== 'undefined') {
                     const audioSettings = AudioSettings.load();
-                    audioSettings.freq = 550;
-                    AudioSettings.save(audioSettings);
+                    syncToneFreqSliders(audioSettings.freq || 600);
                 }
             } else if (type === 'pairs') {
                 if (startBtn) {

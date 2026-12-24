@@ -471,6 +471,8 @@ return [
     'groups.exam_pace_training' => 'Practice Pace',
     'groups.exam_pace_official_desc' => 'Official standard: 250 characters (50 groups), 60 cpm pace, ~4m 12s duration (20 WPM characters, 960 ms gaps).',
     'groups.exam_pace_training_desc' => 'Full exam format (50 groups, letters + digits), at your comfortable speed.',
+    'groups.exam_tone_title' => 'Signal tone',
+    'groups.exam_tone_desc' => 'Morse tone pitch for the exam (defaults to your audio settings)',
     'groups.speed_label' => 'Character speed',
     'groups.exam_training_speed_desc' => 'Choose your character speed (start with 10–12 WPM)',
     'groups.exam_speed_fixed' => '🎓 Exam speed is fixed by the official standard: 250 characters, 60 cpm pace (characters ~20 WPM, 960 ms inter-group pauses).',

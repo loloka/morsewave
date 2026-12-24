@@ -529,6 +529,18 @@ include __DIR__ . '/includes/header.php';
             </div>
         </div>
 
+        <!-- Тон сигнала экзамена (синхронизируется с настройкой тона сайта) -->
+        <div class="flex-between flex-wrap gap-2 mt-2" style="align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
+            <div>
+                <div style="font-weight:700; font-size:13px;"><?= t('groups.exam_tone_title') ?></div>
+                <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.exam_tone_desc') ?></div>
+            </div>
+            <div class="speed-control">
+                <input type="range" id="groups-exam-tone-freq" min="300" max="1000" step="10" value="600">
+                <span class="speed-value mono" id="groups-exam-tone-freq-value">600</span> Hz
+            </div>
+        </div>
+
         <div class="muted mt-2" id="groups-exam-hint-text" style="font-size:12px; line-height:1.45; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
             <?= t('groups.exam_hint') ?>
         </div>
