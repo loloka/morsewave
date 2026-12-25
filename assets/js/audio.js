@@ -201,7 +201,14 @@ class MorseAudioBus {
         if (!this.masterGain) return;
         const now = this.ctx.currentTime;
         const pct = Math.max(0, Math.min(100, (vol !== undefined && vol !== null && !isNaN(vol)) ? Number(vol) : 80));
-        const gainValue = pct / 100;
+        // Тон MorseAudio имеет собственный gain 0.35, поэтому упор мастер-шины
+        // в 1.0 давал на 100% лишь ~-12 dBFS — на тихих наушниках «100%»
+        // звучало очень тихо (жалоба v2.126.5). Верх шкалы 80–100% отдаёт
+        // дополнительный запас до 2.0: пик одиночного тона ~0.7, запас до
+        // клиппинга остаётся. Значения до 80% (включая дефолтные) не меняются.
+        const base = pct / 100;
+        const boost = pct > 80 ? (pct - 80) / 20 : 0;
+        const gainValue = base + boost;
         this.masterGain.gain.cancelScheduledValues(now);
         this.masterGain.gain.setTargetAtTime(gainValue, now, 0.02);
     }
