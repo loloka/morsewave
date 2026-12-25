@@ -484,15 +484,24 @@ p { color: var(--text-muted); line-height: 1.6; margin: 0 0 12px; }
 .chip {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     padding: 6px 14px;
     border-radius: 999px;
     border: 1px solid var(--border);
     background: var(--surface-2);
+    font-family: inherit;
     font-size: 13px;
+    line-height: 1.2;
     color: var(--text-muted);
     cursor: pointer;
     user-select: none;
-    transition: all .15s;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color .15s, background-color .15s, color .15s;
+}
+.chip:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
 }
 .chip.active {
     background: var(--accent);
@@ -3656,7 +3665,7 @@ select.select-styled option {
         gap: 6px;
     }
     .groups-mode-switch .chip {
-        padding: 5px 10px;
+        padding: 8px 6px;
         font-size: 12px;
     }
     #setup-panel.card {
@@ -3711,6 +3720,143 @@ select.select-styled option {
     }
     body.morse-session-active #groups-vkb {
         margin-top: 6px !important;
+    }
+}
+
+/* ---------- Отдельные режимы над настройками: вкладки, а не ещё одни «капсулы» ---------- */
+.groups-mode-switch {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 0 12px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+}
+.groups-mode-switch .chip {
+    padding: 9px 10px;
+    border-radius: 10px;
+    border-color: transparent;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+}
+.groups-mode-switch .chip:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.04);
+}
+.groups-mode-switch .chip.active {
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--accent);
+    font-weight: 700;
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.18);
+}
+
+/* ---------- Единая строка настройки: заголовок + описание + контрол ---------- */
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.setting-row + .setting-row {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.setting-title {
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.25;
+}
+.setting-desc {
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.35;
+}
+.panel-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+.panel-note svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+/* Настройки внутри доп. параметров: без «матрёшки» из вложенных subcard */
+.extra-panel {
+    background: rgba(0, 0, 0, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+/* Сетка пар: ровные канцелярские плитки вместо рваных пилюль */
+.pairs-chip-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px;
+}
+.pairs-chip-grid .chip {
+    width: 100%;
+    min-height: 38px;
+}
+
+/* Сворачиваемый переход к уровню Коха */
+.koch-jump-details {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.koch-jump-details summary {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    list-style: none;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    user-select: none;
+}
+.koch-jump-details summary::-webkit-details-marker { display: none; }
+.koch-jump-details summary::before {
+    content: '▸';
+    color: var(--accent);
+    transition: transform .15s ease;
+}
+.koch-jump-details[open] summary::before { transform: rotate(90deg); }
+.koch-jump-details .koch-jump-body { margin-top: 10px; }
+
+@media (max-width: 600px) {
+    .groups-mode-switch {
+        gap: 6px;
+    }
+    .groups-mode-switch .chip {
+        padding: 8px 6px;
+        font-size: 12px;
+    }
+    .extra-panel .speed-control,
+    .setting-row .speed-control {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        margin-top: 6px;
+    }
+    .extra-panel .speed-control input[type="range"],
+    .setting-row .speed-control input[type="range"] {
+        flex: 1;
+        width: 100%;
+        min-width: 100px;
     }
 }
 

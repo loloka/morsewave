@@ -14,9 +14,9 @@ include __DIR__ . '/includes/header.php';
 </div>
 
 <div class="mode-switch groups-mode-switch">
-    <div class="chip active" data-mode="groups"><?= t('groups.mode_groups') ?></div>
-    <div class="chip" data-mode="words"><?= t('groups.mode_words') ?></div>
-    <div class="chip" data-mode="abbrev"><?= t('groups.mode_abbrev') ?></div>
+    <button type="button" class="chip active" data-mode="groups"><?= t('groups.mode_groups') ?></button>
+    <button type="button" class="chip" data-mode="words"><?= t('groups.mode_words') ?></button>
+    <button type="button" class="chip" data-mode="abbrev"><?= t('groups.mode_abbrev') ?></button>
 </div>
 <div id="live-daily-timer-mount"></div>
 
@@ -36,7 +36,7 @@ include __DIR__ . '/includes/header.php';
     <div id="groups-training-config">
         <!-- 1. Набор символов: отдельный аккуратный блок со сворачиванием -->
         <div class="groups-charset-card mt-2" id="groups-charset-card">
-            <div class="groups-charset-header" id="groups-charset-header" role="button" tabindex="0" title="<?= t('groups.change_charset') ?>">
+            <div class="groups-charset-header" id="groups-charset-header" role="button" tabindex="0" aria-expanded="false" aria-controls="groups-charset-body" title="<?= t('groups.change_charset') ?>">
                 <div class="groups-charset-summary">
                     <span class="groups-charset-icon"><?= mw_icon('layers', 20) ?></span>
                     <div class="groups-charset-info">
@@ -57,14 +57,14 @@ include __DIR__ . '/includes/header.php';
             <div class="groups-charset-body" id="groups-charset-body" style="display:none;">
                 <div class="muted small mb-1" style="font-size:12px; margin-top:8px;"><?= t('groups.choose_charset_desc') ?></div>
                 <div class="chip-row" id="charset-chips">
-                    <div class="chip active" data-set="letters"><?= t('groups.set_letters') ?></div>
-                    <div class="chip" data-set="cyrillic"><?= t('groups.set_cyrillic') ?></div>
-                    <div class="chip" data-set="digits"><?= t('groups.set_digits') ?></div>
-                    <div class="chip" data-set="mixed"><?= t('groups.set_mixed') ?></div>
-                    <div class="chip" data-set="cyrillic_digits"><?= t('groups.set_cyrillic_digits') ?></div>
-                    <div class="chip" data-set="learned"><?= t('groups.set_learned') ?></div>
-                    <div class="chip" data-set="koch" id="chip-set-koch"><?= t('groups.set_koch') ?></div>
-                    <div class="chip" data-set="custom"><?= t('groups.set_custom') ?></div>
+                    <button type="button" class="chip active" data-set="letters"><?= t('groups.set_letters') ?></button>
+                    <button type="button" class="chip" data-set="cyrillic"><?= t('groups.set_cyrillic') ?></button>
+                    <button type="button" class="chip" data-set="digits"><?= t('groups.set_digits') ?></button>
+                    <button type="button" class="chip" data-set="mixed"><?= t('groups.set_mixed') ?></button>
+                    <button type="button" class="chip" data-set="cyrillic_digits"><?= t('groups.set_cyrillic_digits') ?></button>
+                    <button type="button" class="chip" data-set="learned"><?= t('groups.set_learned') ?></button>
+                    <button type="button" class="chip" data-set="koch" id="chip-set-koch"><?= t('groups.set_koch') ?></button>
+                    <button type="button" class="chip" data-set="custom"><?= t('groups.set_custom') ?></button>
                 </div>
 
                 <!-- Подпанель для режима «Только выученные» -->
@@ -75,14 +75,14 @@ include __DIR__ . '/includes/header.php';
                             <div class="muted" style="font-size:12px; margin-top:2px;"><?= t('groups.learned_alphabet_desc') ?></div>
                         </div>
                         <div class="chip-row" id="learned-alphabet-chips">
-                            <div class="chip active" data-alphabet="latin" id="chip-learned-latin">
+                            <button type="button" class="chip active" data-alphabet="latin" id="chip-learned-latin">
                                 <span><?= t('groups.learned_latin') ?></span>
                                 <span class="chip-count" id="learned-latin-count">0</span>
-                            </div>
-                            <div class="chip" data-alphabet="cyrillic" id="chip-learned-cyrillic">
+                            </button>
+                            <button type="button" class="chip" data-alphabet="cyrillic" id="chip-learned-cyrillic">
                                 <span><?= t('groups.learned_cyrillic') ?></span>
                                 <span class="chip-count" id="learned-cyrillic-count">0</span>
-                            </div>
+                            </button>
                         </div>
                     </div>
 
@@ -138,10 +138,10 @@ include __DIR__ . '/includes/header.php';
             <div class="groups-quick-col">
                 <div class="groups-param-label"><?= t('groups.length_label') ?></div>
                 <div class="chip-row" id="length-chips">
-                    <div class="chip" data-len="2">2</div>
-                    <div class="chip active" data-len="3">3</div>
-                    <div class="chip" data-len="4">4</div>
-                    <div class="chip" data-len="5">5</div>
+                    <button type="button" class="chip" data-len="2">2</button>
+                    <button type="button" class="chip active" data-len="3">3</button>
+                    <button type="button" class="chip" data-len="4">4</button>
+                    <button type="button" class="chip" data-len="5">5</button>
                 </div>
             </div>
 
@@ -162,7 +162,8 @@ include __DIR__ . '/includes/header.php';
         <div class="groups-speed-bar mt-2">
             <div class="speed-control" id="groups-wpm-control">
                 <span class="speed-label"><?= t('groups.speed') ?></span>
-                <input type="range" id="groups-wpm" min="5" max="60" step="1" value="12">
+                <input type="range" id="groups-wpm" min="5" max="60" step="1" value="12"
+                       aria-label="<?= htmlspecialchars(t('groups.speed')) ?>">
                 <span class="speed-value" id="groups-wpm-value">12</span> <span class="speed-unit">wpm</span>
                 <span class="muted cpm-hint" id="groups-wpm-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 60]) ?></span>
             </div>
@@ -175,7 +176,7 @@ include __DIR__ . '/includes/header.php';
                     <input type="checkbox" id="groups-dynamic-speed-enabled">
                     <?= mw_icon('zap', 14) ?> <?= t('groups.dynamic_speed_toggle') ?>
                 </label>
-                <div class="muted mono" style="font-size:11px;" id="groups-dynamic-speed-status">
+                <div class="muted mono" style="font-size:12px;" id="groups-dynamic-speed-status">
                     <?= t('groups.dynamic_speed_badge') ?>
                 </div>
             </div>
@@ -186,7 +187,7 @@ include __DIR__ . '/includes/header.php';
 
         <!-- 4. Дополнительные опции (Фарнсворт, Буфер, Бумага) -->
         <div class="groups-extra-wrapper mt-2">
-            <button type="button" class="groups-extra-btn" id="groups-extra-toggle-btn">
+            <button type="button" class="groups-extra-btn" id="groups-extra-toggle-btn" aria-expanded="false" aria-controls="groups-extra-content">
                 <span class="groups-extra-btn-left">
                     <span class="groups-extra-icon"><?= mw_icon('sliders', 14) ?></span>
                     <span><?= t('groups.extra_settings') ?></span>
@@ -212,91 +213,95 @@ include __DIR__ . '/includes/header.php';
                 </div>
 
                 <!-- Панель настройки Фарнсворта -->
-                <div id="groups-farnsworth-panel" class="subcard mt-2" style="display:none; border-left:3px solid var(--accent);">
-                    <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+                <div id="groups-farnsworth-panel" class="extra-panel mt-2" style="display:none;">
+                    <div class="setting-row">
                         <div>
-                            <div style="font-weight:700; font-size:13px;"><?= t('groups.farnsworth') ?></div>
-                            <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.farnsworth_speed_desc') ?></div>
+                            <div class="setting-title"><?= t('groups.farnsworth') ?></div>
+                            <div class="setting-desc"><?= t('groups.farnsworth_speed_desc') ?></div>
                         </div>
                         <div class="speed-control" id="groups-farnsworth-wrap">
-                            <input type="range" id="groups-farnsworth" min="5" max="30" step="1" value="10">
+                            <input type="range" id="groups-farnsworth" min="5" max="30" step="1" value="10"
+                               aria-label="<?= htmlspecialchars(t('groups.farnsworth')) ?>">
                             <span class="speed-value" id="groups-farnsworth-value">10</span> wpm
                             <span class="muted cpm-hint" id="groups-farnsworth-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 50]) ?></span>
                         </div>
                     </div>
-                    <div class="muted mt-2" style="font-size:12px; line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+                    <div class="panel-note">
                         <?= mw_icon('info', 14) ?> <?= t('groups.farnsworth_tooltip') ?>
                     </div>
                 </div>
 
                 <!-- Панель настройки буфера памяти -->
-                <div id="groups-buffer-panel" class="subcard mt-2" style="display:none; border-left:3px solid var(--accent);">
-                    <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+                <div id="groups-buffer-panel" class="extra-panel mt-2" style="display:none;">
+                    <div class="setting-row">
                         <div>
-                            <div style="font-weight:700; font-size:13px;"><?= t('groups.buffer_depth_label') ?></div>
-                            <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.buffer_depth_desc') ?></div>
+                            <div class="setting-title"><?= t('groups.buffer_depth_label') ?></div>
+                            <div class="setting-desc"><?= t('groups.buffer_depth_desc') ?></div>
                         </div>
                         <div class="chip-row" id="buffer-depth-chips">
-                            <div class="chip" data-depth="1">1 <?= t('groups.chars_short') ?></div>
-                            <div class="chip" data-depth="2">2 <?= t('groups.chars_short') ?></div>
-                            <div class="chip" data-depth="3">3 <?= t('groups.chars_short') ?></div>
-                            <div class="chip" data-depth="4">4 <?= t('groups.chars_short') ?></div>
-                            <div class="chip active" data-depth="all"><?= t('groups.buffer_depth_all') ?></div>
+                            <button type="button" class="chip" data-depth="1">1 <?= t('groups.chars_short') ?></button>
+                            <button type="button" class="chip" data-depth="2">2 <?= t('groups.chars_short') ?></button>
+                            <button type="button" class="chip" data-depth="3">3 <?= t('groups.chars_short') ?></button>
+                            <button type="button" class="chip" data-depth="4">4 <?= t('groups.chars_short') ?></button>
+                            <button type="button" class="chip active" data-depth="all"><?= t('groups.buffer_depth_all') ?></button>
                         </div>
                     </div>
-                    <div class="muted mt-2" id="groups-buffer-tip-text" style="font-size:12px; line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+                    <div class="panel-note" id="groups-buffer-tip-text">
                         <?= mw_icon('info', 14) ?> <?= t('groups.buffer_tooltip') ?>
                     </div>
-                    <div class="muted mt-1" style="font-size:11px; opacity:0.85;">
+                    <div class="muted mt-1" style="font-size:12px; opacity:0.85;">
                         <?= t('groups.buffer_hint') ?>
                     </div>
                 </div>
 
                 <!-- Панель настройки приёма на бумагу -->
-                <div id="groups-paper-panel" class="subcard mt-2" style="display:none; border-left:3px solid var(--accent);">
-                    <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+                <div id="groups-paper-panel" class="extra-panel mt-2" style="display:none;">
+                    <div class="setting-row">
                         <div>
-                            <div style="font-weight:700; font-size:13px;"><?= t('groups.paper_gap_label') ?></div>
-                            <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.paper_gap_desc') ?></div>
+                            <div class="setting-title"><?= t('groups.paper_gap_label') ?></div>
+                            <div class="setting-desc"><?= t('groups.paper_gap_desc') ?></div>
                         </div>
                         <div class="speed-control" id="groups-paper-gap-wrap">
-                            <input type="range" id="groups-paper-gap" min="1" max="10" step="0.5" value="3">
+                            <input type="range" id="groups-paper-gap" min="1" max="10" step="0.5" value="3"
+                               aria-label="<?= htmlspecialchars(t('groups.paper_gap_label')) ?>">
                             <span class="speed-value" id="groups-paper-gap-value">3.0</span> <?= t('groups.seconds_short') ?>
                         </div>
                     </div>
-                    <div class="muted mt-2" style="font-size:12px; line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+                    <div class="panel-note">
                         <?= mw_icon('info', 14) ?> <?= t('groups.paper_tooltip') ?>
                     </div>
                 </div>
 
                 <!-- Панель настройки Тона и Шума эфира -->
-                <div class="subcard mt-2" style="border-left:3px solid var(--accent); padding:12px 14px;">
-                    <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+                <div class="extra-panel mt-2">
+                    <div class="setting-row">
                         <div>
-                            <div style="font-weight:700; font-size:13px;"><?= t('groups.extra_audio_title') ?></div>
-                            <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.extra_audio_desc') ?></div>
+                            <div class="setting-title"><?= t('groups.extra_audio_title') ?></div>
+                            <div class="setting-desc"><?= t('groups.extra_audio_desc') ?></div>
                         </div>
                         <div class="speed-control">
-                            <input type="range" id="groups-tone-freq" min="300" max="1000" step="10" value="600">
+                            <input type="range" id="groups-tone-freq" min="300" max="1000" step="10" value="600"
+                                   aria-label="<?= htmlspecialchars(t('groups.exam_tone_title')) ?>">
                             <span class="speed-value mono" id="groups-tone-freq-value">600</span> Hz
                         </div>
                     </div>
-                    <div class="flex-between flex-wrap gap-2 mt-2" style="align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
+                    <div class="setting-row">
                         <div>
-                            <div style="font-weight:700; font-size:13px;"><?= t('groups.volume_title') ?></div>
-                            <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.volume_desc') ?></div>
+                            <div class="setting-title"><?= t('groups.volume_title') ?></div>
+                            <div class="setting-desc"><?= t('groups.volume_desc') ?></div>
                         </div>
                         <div class="speed-control">
-                            <input type="range" id="groups-volume" min="0" max="100" step="5" value="80">
+                            <input type="range" id="groups-volume" min="0" max="100" step="5" value="80"
+                                   aria-label="<?= htmlspecialchars(t('groups.volume_title')) ?>">
                             <span class="speed-value mono" id="groups-volume-value">80</span> %
                         </div>
                     </div>
-                    <div class="flex-between flex-wrap gap-2 mt-2" style="align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
-                        <div class="muted" style="font-size:12px;"><?= t('groups.cw_noise_title') ?>:</div>
+                    <div class="setting-row">
+                        <div class="setting-title" style="font-size:12px;"><?= t('groups.cw_noise_title') ?></div>
                         <div class="chip-row" id="groups-cw-noise-chips" style="gap:6px;">
-                            <div class="chip chip-sm active" data-noise="0"><?= t('acc.cw_noise_off') ?></div>
-                            <div class="chip chip-sm" data-noise="0.035"><?= t('acc.cw_noise_low') ?></div>
-                            <div class="chip chip-sm" data-noise="0.07"><?= t('acc.cw_noise_med') ?></div>
+                            <button type="button" class="chip chip-sm active" data-noise="0"><?= t('acc.cw_noise_off') ?></button>
+                            <button type="button" class="chip chip-sm" data-noise="0.035"><?= t('acc.cw_noise_low') ?></button>
+                            <button type="button" class="chip chip-sm" data-noise="0.07"><?= t('acc.cw_noise_med') ?></button>
                         </div>
                     </div>
                 </div>
@@ -335,33 +340,33 @@ include __DIR__ . '/includes/header.php';
         <div class="mt-2">
             <div class="muted" style="font-size:13px; margin-bottom:6px;"><?= t('groups.pairs_charset_label') ?></div>
             <div class="chip-row" id="pairs-charset-chips">
-                <div class="chip active" data-set="latin"><?= t('groups.set_letters') ?></div>
-                <div class="chip" data-set="cyrillic"><?= t('groups.set_cyrillic') ?></div>
-                <div class="chip" data-set="mixed"><?= t('groups.set_mixed') ?></div>
-                <div class="chip" data-set="cyrillic_digits"><?= t('groups.set_cyrillic_digits') ?></div>
-                <div class="chip" data-set="digits"><?= t('groups.set_digits') ?></div>
+                <button type="button" class="chip active" data-set="latin"><?= t('groups.set_letters') ?></button>
+                <button type="button" class="chip" data-set="cyrillic"><?= t('groups.set_cyrillic') ?></button>
+                <button type="button" class="chip" data-set="mixed"><?= t('groups.set_mixed') ?></button>
+                <button type="button" class="chip" data-set="cyrillic_digits"><?= t('groups.set_cyrillic_digits') ?></button>
+                <button type="button" class="chip" data-set="digits"><?= t('groups.set_digits') ?></button>
             </div>
         </div>
 
         <!-- 2. Выбор пары знаков -->
         <div class="mt-3">
             <div class="muted" style="font-size:13px; margin-bottom:6px;"><?= t('groups.pairs_choose_pair') ?></div>
-            <div class="chip-row" id="pairs-chips">
-                <div class="chip active" data-pair="SH" data-alphabet="latin">S / H</div>
-                <div class="chip" data-pair="BD" data-alphabet="latin">B / D</div>
-                <div class="chip" data-pair="UV" data-alphabet="latin">U / V</div>
-                <div class="chip" data-pair="FL" data-alphabet="latin">F / L</div>
-                <div class="chip" data-pair="PJ" data-alphabet="latin">P / J</div>
-                <div class="chip" data-pair="ШЩ" data-alphabet="cyrillic">Ш / Щ</div>
-                <div class="chip" data-pair="ЧЦ" data-alphabet="cyrillic">Ч / Ц</div>
-                <div class="chip" data-pair="ДБ" data-alphabet="cyrillic">Д / Б</div>
-                <div class="chip" data-pair="УЖ" data-alphabet="cyrillic">У / Ж</div>
-                <div class="chip" data-pair="ГЗ" data-alphabet="cyrillic">Г / З</div>
-                <div class="chip" data-pair="ПЛ" data-alphabet="cyrillic">П / Л</div>
-                <div class="chip" data-pair="H5" data-alphabet="mixed">H / 5</div>
-                <div class="chip" data-pair="B6" data-alphabet="mixed">B / 6</div>
-                <div class="chip" data-pair="78" data-alphabet="digits">7 / 8</div>
-                <div class="chip" data-pair="custom"><?= t('groups.pairs_custom') ?></div>
+            <div class="chip-row pairs-chip-grid" id="pairs-chips">
+                <button type="button" class="chip active" data-pair="SH" data-alphabet="latin">S / H</button>
+                <button type="button" class="chip" data-pair="BD" data-alphabet="latin">B / D</button>
+                <button type="button" class="chip" data-pair="UV" data-alphabet="latin">U / V</button>
+                <button type="button" class="chip" data-pair="FL" data-alphabet="latin">F / L</button>
+                <button type="button" class="chip" data-pair="PJ" data-alphabet="latin">P / J</button>
+                <button type="button" class="chip" data-pair="ШЩ" data-alphabet="cyrillic">Ш / Щ</button>
+                <button type="button" class="chip" data-pair="ЧЦ" data-alphabet="cyrillic">Ч / Ц</button>
+                <button type="button" class="chip" data-pair="ДБ" data-alphabet="cyrillic">Д / Б</button>
+                <button type="button" class="chip" data-pair="УЖ" data-alphabet="cyrillic">У / Ж</button>
+                <button type="button" class="chip" data-pair="ГЗ" data-alphabet="cyrillic">Г / З</button>
+                <button type="button" class="chip" data-pair="ПЛ" data-alphabet="cyrillic">П / Л</button>
+                <button type="button" class="chip" data-pair="H5" data-alphabet="mixed">H / 5</button>
+                <button type="button" class="chip" data-pair="B6" data-alphabet="mixed">B / 6</button>
+                <button type="button" class="chip" data-pair="78" data-alphabet="digits">7 / 8</button>
+                <button type="button" class="chip" data-pair="custom"><?= t('groups.pairs_custom') ?></button>
             </div>
 
             <div id="custom-pair-wrap" class="subcard mt-2" style="display:none; border-left:3px solid var(--accent);">
@@ -383,9 +388,9 @@ include __DIR__ . '/includes/header.php';
         <div class="mt-3">
             <div class="muted" style="font-size:13px; margin-bottom:6px;"><?= t('groups.pairs_stage_label') ?></div>
             <div class="chip-row" id="pairs-stage-chips">
-                <div class="chip active" data-stage="1" id="pairs-stage-1-chip">1. <?= t('groups.pairs_stage_1', ['{A}' => 'S']) ?></div>
-                <div class="chip" data-stage="2" id="pairs-stage-2-chip">2. <?= t('groups.pairs_stage_2', ['{B}' => 'H']) ?></div>
-                <div class="chip" data-stage="3" id="pairs-stage-3-chip">3. <?= t('groups.pairs_stage_3', ['{A}' => 'S', '{B}' => 'H']) ?></div>
+                <button type="button" class="chip active" data-stage="1" id="pairs-stage-1-chip">1. <?= t('groups.pairs_stage_1', ['{A}' => 'S']) ?></button>
+                <button type="button" class="chip" data-stage="2" id="pairs-stage-2-chip">2. <?= t('groups.pairs_stage_2', ['{B}' => 'H']) ?></button>
+                <button type="button" class="chip" data-stage="3" id="pairs-stage-3-chip">3. <?= t('groups.pairs_stage_3', ['{A}' => 'S', '{B}' => 'H']) ?></button>
             </div>
             <div class="muted mt-1" id="pairs-stage-desc" style="font-size:12px; line-height:1.4;">
                 <?= t('groups.pairs_stage_1_desc', ['{A}' => 'S', '{B}' => 'H']) ?>
@@ -395,16 +400,17 @@ include __DIR__ . '/includes/header.php';
         <div class="mt-3">
             <div class="muted" style="font-size:13px; margin-bottom:6px;"><?= t('groups.length_label') ?></div>
             <div class="chip-row" id="pairs-length-chips">
-                <div class="chip" data-len="3">3</div>
-                <div class="chip" data-len="4">4</div>
-                <div class="chip active" data-len="5">5</div>
+                <button type="button" class="chip" data-len="3">3</button>
+                <button type="button" class="chip" data-len="4">4</button>
+                <button type="button" class="chip active" data-len="5">5</button>
             </div>
         </div>
 
         <div class="flex-wrap gap-2 mt-3" style="align-items:center;">
             <div class="speed-control">
                 <?= t('groups.speed') ?>
-                <input type="range" id="pairs-wpm" min="5" max="60" step="1" value="12">
+                <input type="range" id="pairs-wpm" min="5" max="60" step="1" value="12"
+                       aria-label="<?= htmlspecialchars(t('groups.speed')) ?>">
                 <span class="speed-value" id="pairs-wpm-value">12</span> wpm
                 <span class="muted cpm-hint" id="pairs-wpm-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 60]) ?></span>
             </div>
@@ -426,39 +432,40 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <!-- Панель настройки Фарнсворта для пар -->
-        <div id="pairs-farnsworth-panel" class="subcard mt-2" style="display:none; border-left:3px solid var(--accent);">
-            <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+        <div id="pairs-farnsworth-panel" class="extra-panel mt-2" style="display:none;">
+            <div class="setting-row">
                 <div>
-                    <div style="font-weight:700; font-size:13px;"><?= t('groups.farnsworth') ?></div>
-                    <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.farnsworth_speed_desc') ?></div>
+                    <div class="setting-title"><?= t('groups.farnsworth') ?></div>
+                    <div class="setting-desc"><?= t('groups.farnsworth_speed_desc') ?></div>
                 </div>
                 <div class="speed-control" id="pairs-farnsworth-wrap">
-                    <input type="range" id="pairs-farnsworth" min="5" max="30" step="1" value="10">
+                    <input type="range" id="pairs-farnsworth" min="5" max="30" step="1" value="10"
+                           aria-label="<?= htmlspecialchars(t('groups.farnsworth')) ?>">
                     <span class="speed-value" id="pairs-farnsworth-value">10</span> wpm
                     <span class="muted cpm-hint" id="pairs-farnsworth-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 50]) ?></span>
                 </div>
             </div>
-            <div class="muted mt-2" style="font-size:12px; line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+            <div class="panel-note">
                 <?= mw_icon('info', 14) ?> <?= t('groups.farnsworth_tooltip') ?>
             </div>
         </div>
 
         <!-- Панель настройки буфера памяти для пар -->
-        <div id="pairs-buffer-panel" class="subcard mt-2" style="display:none; border-left:3px solid var(--accent);">
-            <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+        <div id="pairs-buffer-panel" class="extra-panel mt-2" style="display:none;">
+            <div class="setting-row">
                 <div>
-                    <div style="font-weight:700; font-size:13px;"><?= t('groups.buffer_depth_label') ?></div>
-                    <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.buffer_depth_desc') ?></div>
+                    <div class="setting-title"><?= t('groups.buffer_depth_label') ?></div>
+                    <div class="setting-desc"><?= t('groups.buffer_depth_desc') ?></div>
                 </div>
                 <div class="chip-row" id="pairs-buffer-depth-chips">
-                    <div class="chip" data-depth="1">1 <?= t('groups.chars_short') ?></div>
-                    <div class="chip" data-depth="2">2 <?= t('groups.chars_short') ?></div>
-                    <div class="chip" data-depth="3">3 <?= t('groups.chars_short') ?></div>
-                    <div class="chip" data-depth="4">4 <?= t('groups.chars_short') ?></div>
-                    <div class="chip active" data-depth="all"><?= t('groups.buffer_depth_all') ?></div>
+                    <button type="button" class="chip" data-depth="1">1 <?= t('groups.chars_short') ?></button>
+                    <button type="button" class="chip" data-depth="2">2 <?= t('groups.chars_short') ?></button>
+                    <button type="button" class="chip" data-depth="3">3 <?= t('groups.chars_short') ?></button>
+                    <button type="button" class="chip" data-depth="4">4 <?= t('groups.chars_short') ?></button>
+                    <button type="button" class="chip active" data-depth="all"><?= t('groups.buffer_depth_all') ?></button>
                 </div>
             </div>
-            <div class="muted mt-2" id="pairs-buffer-tip-text" style="font-size:12px; line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+            <div class="panel-note" id="pairs-buffer-tip-text">
                 <?= mw_icon('info', 14) ?> <?= t('groups.buffer_tooltip') ?>
             </div>
         </div>
@@ -486,62 +493,63 @@ include __DIR__ . '/includes/header.php';
     </div>
 
     <!-- ======================= РЕЖИМ: ЭКЗАМЕН ======================= -->
-    <div id="groups-exam-config" style="display:none;" class="subcard mt-2">
-        <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+    <div id="groups-exam-config" style="display:none;" class="extra-panel mt-2">
+        <div class="setting-row">
             <div>
-                <div style="font-weight:700; font-size:13px;"><?= t('groups.exam_pace_title') ?></div>
-                <div class="muted" style="font-size:11px; margin-top:2px;" id="groups-exam-pace-desc"><?= t('groups.exam_pace_official_desc') ?></div>
+                <div class="setting-title"><?= t('groups.exam_pace_title') ?></div>
+                <div class="setting-desc" id="groups-exam-pace-desc"><?= t('groups.exam_pace_official_desc') ?></div>
             </div>
             <div class="chip-row" id="groups-exam-pace-chips">
-                <div class="chip active" data-pace="official"><?= t('groups.exam_pace_official') ?></div>
-                <div class="chip" data-pace="training"><?= t('groups.exam_pace_training') ?></div>
+                <button type="button" class="chip active" data-pace="official"><?= t('groups.exam_pace_official') ?></button>
+                <button type="button" class="chip" data-pace="training"><?= t('groups.exam_pace_training') ?></button>
             </div>
         </div>
 
         <div id="groups-exam-custom-speed-wrap" class="mt-2" style="display:none; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
-            <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+            <div class="setting-row">
                 <div>
-                    <div style="font-weight:600; font-size:13px;"><?= t('groups.speed_label') ?></div>
-                    <div class="muted" style="font-size:11px;"><?= t('groups.exam_training_speed_desc') ?></div>
+                    <div class="setting-title" style="font-weight:600;"><?= t('groups.speed_label') ?></div>
+                    <div class="setting-desc"><?= t('groups.exam_training_speed_desc') ?></div>
                 </div>
                 <div class="speed-control">
-                    <input type="range" id="groups-exam-custom-wpm" min="8" max="25" step="1" value="12">
+                    <input type="range" id="groups-exam-custom-wpm" min="8" max="25" step="1" value="12"
+                           aria-label="<?= htmlspecialchars(t('groups.speed_label')) ?>">
                     <span class="speed-value" id="groups-exam-custom-wpm-val">12</span> wpm
                     <span class="muted cpm-hint" id="groups-exam-wpm-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 60]) ?></span>
                 </div>
             </div>
 
             <!-- Фарнсворт (пауза между знаками) в тренировочном темпе экзамена -->
-            <div class="mt-2" style="border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
-                <div class="flex-between flex-wrap gap-2" style="align-items:center;">
-                    <label class="chip" style="gap:8px; margin:0; cursor:pointer;">
-                        <input type="checkbox" id="groups-exam-farnsworth-enabled"> <?= t('groups.farnsworth') ?>
-                    </label>
-                    <div class="speed-control" id="groups-exam-farnsworth-wrap" style="display:none;">
-                        <input type="range" id="groups-exam-farnsworth" min="5" max="25" step="1" value="10">
-                        <span class="speed-value" id="groups-exam-farnsworth-val">10</span> wpm
-                        <span class="muted cpm-hint" id="groups-exam-farnsworth-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 50]) ?></span>
-                    </div>
+            <div class="setting-row" style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
+                <label class="chip" style="gap:8px; margin:0; cursor:pointer;">
+                    <input type="checkbox" id="groups-exam-farnsworth-enabled"> <?= t('groups.farnsworth') ?>
+                </label>
+                <div class="speed-control" id="groups-exam-farnsworth-wrap" style="display:none;">
+                    <input type="range" id="groups-exam-farnsworth" min="5" max="25" step="1" value="10"
+                           aria-label="<?= htmlspecialchars(t('groups.farnsworth')) ?>">
+                    <span class="speed-value" id="groups-exam-farnsworth-val">10</span> wpm
+                    <span class="muted cpm-hint" id="groups-exam-farnsworth-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 50]) ?></span>
                 </div>
-                <div class="muted mt-1" id="groups-exam-farnsworth-desc" style="display:none; font-size:11px;">
-                    <?= t('groups.farnsworth_speed_desc') ?>
-                </div>
+            </div>
+            <div class="muted mt-1" id="groups-exam-farnsworth-desc" style="display:none; font-size:12px;">
+                <?= t('groups.farnsworth_speed_desc') ?>
             </div>
         </div>
 
         <!-- Тон сигнала экзамена (синхронизируется с настройкой тона сайта) -->
-        <div class="flex-between flex-wrap gap-2 mt-2" style="align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
+        <div class="setting-row" style="border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
             <div>
-                <div style="font-weight:700; font-size:13px;"><?= t('groups.exam_tone_title') ?></div>
-                <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.exam_tone_desc') ?></div>
+                <div class="setting-title"><?= t('groups.exam_tone_title') ?></div>
+                <div class="setting-desc"><?= t('groups.exam_tone_desc') ?></div>
             </div>
             <div class="speed-control">
-                <input type="range" id="groups-exam-tone-freq" min="300" max="1000" step="10" value="600">
+                <input type="range" id="groups-exam-tone-freq" min="300" max="1000" step="10" value="600"
+                       aria-label="<?= htmlspecialchars(t('groups.exam_tone_title')) ?>">
                 <span class="speed-value mono" id="groups-exam-tone-freq-value">600</span> Hz
             </div>
         </div>
 
-        <div class="muted mt-2" id="groups-exam-hint-text" style="font-size:12px; line-height:1.45; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
+        <div class="panel-note" id="groups-exam-hint-text">
             <?= t('groups.exam_hint') ?>
         </div>
     </div>
@@ -569,7 +577,7 @@ include __DIR__ . '/includes/header.php';
     <div class="flex-between flex-wrap gap-1">
         <div class="muted mono flex gap-2" style="align-items:center;">
             <span><?= t('groups.group_label') ?> <span id="group-index">1</span> / <span id="group-total">10</span></span>
-            <span id="groups-live-wpm-badge" class="badge" style="display:none; font-size:11px; background:rgba(255,255,255,0.08); padding:2px 7px; border-radius:4px; font-family:var(--font-mono); font-weight:700; color:var(--accent);">⚡ <span id="groups-live-wpm">12</span> wpm</span>
+            <span id="groups-live-wpm-badge" class="badge" style="display:none; font-size:12px; background:rgba(255,255,255,0.08); padding:2px 7px; border-radius:4px; font-family:var(--font-mono); font-weight:700; color:var(--accent);">⚡ <span id="groups-live-wpm">12</span> wpm</span>
         </div>
         <button class="btn btn-sm groups-mobile-stop" id="groups-stop-btn-mobile" type="button"><?= t('groups.words_stop') ?></button>
         <div class="lamp-row">
@@ -692,7 +700,7 @@ include __DIR__ . '/includes/header.php';
 
     <div class="card mt-2" id="groups-daily-time-block" style="display:none; background:var(--surface-2); padding:10px 14px; text-align:center; font-size:13px; color:var(--text-muted);">
         <span id="groups-daily-time-text"></span>
-        <div class="muted mt-1" style="font-size:11px;"><?= t('groups.daily_time_change_hint') ?></div>
+        <div class="muted mt-1" style="font-size:12px;"><?= t('groups.daily_time_change_hint') ?></div>
     </div>
 
     <button class="btn btn-primary mt-2" id="restart-btn" title="<?= t('common.shortcut_enter') ?>"><?= t('groups.new_session') ?> <kbd class="btn-kbd">Enter</kbd></button>
@@ -709,10 +717,10 @@ include __DIR__ . '/includes/header.php';
     <div class="mt-2">
         <div class="muted" style="font-size:13px;margin-bottom:6px;"><?= t('groups.words_what') ?></div>
         <div class="chip-row" id="words-set-chips">
-            <div class="chip active" data-wset="words"><?= t('groups.wset_words') ?></div>
-            <div class="chip" data-wset="phrases"><?= t('groups.wset_phrases') ?></div>
-            <div class="chip" data-wset="mixed"><?= t('groups.wset_mixed') ?></div>
-            <div class="chip" data-wset="custom"><?= t('groups.wset_custom') ?></div>
+            <button type="button" class="chip active" data-wset="words"><?= t('groups.wset_words') ?></button>
+            <button type="button" class="chip" data-wset="phrases"><?= t('groups.wset_phrases') ?></button>
+            <button type="button" class="chip" data-wset="mixed"><?= t('groups.wset_mixed') ?></button>
+            <button type="button" class="chip" data-wset="custom"><?= t('groups.wset_custom') ?></button>
         </div>
         <div class="muted mt-1" style="font-size:12px;" id="words-set-hint">
             <?= t('groups.wset_hint_words') ?>
@@ -740,7 +748,8 @@ include __DIR__ . '/includes/header.php';
     <div class="flex-wrap gap-2 mt-3" style="align-items:center;">
         <div class="speed-control">
             <?= t('groups.speed') ?>
-            <input type="range" id="words-wpm" min="5" max="60" step="1" value="12">
+            <input type="range" id="words-wpm" min="5" max="60" step="1" value="12"
+                   aria-label="<?= htmlspecialchars(t('groups.speed')) ?>">
             <span class="speed-value" id="words-wpm-value">12</span> wpm
             <span class="muted cpm-hint" id="words-wpm-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 60]) ?></span>
         </div>
@@ -749,7 +758,8 @@ include __DIR__ . '/includes/header.php';
             <input type="checkbox" id="words-farnsworth-enabled" checked> <?= t('groups.farnsworth') ?>
         </label>
         <div class="speed-control" id="words-farnsworth-wrap">
-            <input type="range" id="words-farnsworth" min="5" max="30" step="1" value="9">
+            <input type="range" id="words-farnsworth" min="5" max="30" step="1" value="9"
+                   aria-label="<?= htmlspecialchars(t('groups.farnsworth')) ?>">
             <span class="speed-value" id="words-farnsworth-value">9</span> wpm
             <span class="muted cpm-hint" id="words-farnsworth-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 45]) ?></span>
         </div>
@@ -801,10 +811,10 @@ include __DIR__ . '/includes/header.php';
     <div class="mt-3">
         <div class="muted" style="font-size:13px;margin-bottom:6px;"><?= t('groups.words_what') ?></div>
         <div class="chip-row" id="words-result-set-chips">
-            <div class="chip active" data-wset="words"><?= t('groups.wset_words') ?></div>
-            <div class="chip" data-wset="phrases"><?= t('groups.wset_phrases') ?></div>
-            <div class="chip" data-wset="mixed"><?= t('groups.wset_mixed') ?></div>
-            <div class="chip" data-wset="custom"><?= t('groups.wset_custom') ?></div>
+            <button type="button" class="chip active" data-wset="words"><?= t('groups.wset_words') ?></button>
+            <button type="button" class="chip" data-wset="phrases"><?= t('groups.wset_phrases') ?></button>
+            <button type="button" class="chip" data-wset="mixed"><?= t('groups.wset_mixed') ?></button>
+            <button type="button" class="chip" data-wset="custom"><?= t('groups.wset_custom') ?></button>
         </div>
         <div class="muted mt-1" style="font-size:12px;" id="words-result-set-hint">
             <?= t('groups.wset_hint_words') ?>
@@ -813,7 +823,7 @@ include __DIR__ . '/includes/header.php';
 
     <div class="card mt-2" id="words-daily-time-block" style="display:none; background:var(--surface-2); padding:10px 14px; text-align:center; font-size:13px; color:var(--text-muted);">
         <span id="words-daily-time-text"></span>
-        <div class="muted mt-1" style="font-size:11px;"><?= t('groups.daily_time_change_hint') ?></div>
+        <div class="muted mt-1" style="font-size:12px;"><?= t('groups.daily_time_change_hint') ?></div>
     </div>
 
     <div class="btn-row mt-3">
@@ -832,7 +842,8 @@ include __DIR__ . '/includes/header.php';
         <div class="flex-between flex-wrap gap-2">
             <div class="speed-control">
                 <?= t('groups.speed') ?>
-                <input type="range" id="abbrev-wpm" min="10" max="35" step="1" value="12">
+                <input type="range" id="abbrev-wpm" min="10" max="35" step="1" value="12"
+                       aria-label="<?= htmlspecialchars(t('groups.speed')) ?>">
                 <span class="speed-value" id="abbrev-wpm-value">12</span> wpm
                 <span class="muted cpm-hint" id="abbrev-wpm-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 60]) ?></span>
             </div>
@@ -851,8 +862,8 @@ include __DIR__ . '/includes/header.php';
         </div>
 
         <div class="chip-row mt-2" id="abbrev-mode-chips">
-            <div class="chip active" data-abbrev-mode="codes"><?= t('groups.abbrev_mode_codes') ?></div>
-            <div class="chip" data-abbrev-mode="meanings"><?= t('groups.abbrev_mode_meanings') ?></div>
+            <button type="button" class="chip active" data-abbrev-mode="codes"><?= t('groups.abbrev_mode_codes') ?></button>
+            <button type="button" class="chip" data-abbrev-mode="meanings"><?= t('groups.abbrev_mode_meanings') ?></button>
         </div>
 
         <!-- Системные сообщения (например, "Остановлено") — короткие и

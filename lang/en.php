@@ -295,6 +295,7 @@ return [
     'koch.intro' => 'Characters are sounded at target speed from day one, but with an extended pause (Farnsworth) — combined with a specific order of letters, this method completely eliminates counting dots and dashes. Training begins with just two symbols: pass a session with ≥ 90% accuracy to unlock the next one.',
     'koch.opened' => 'Symbols unlocked',
     'koch.current_charset_hint' => 'Current symbol set — tap to hear it',
+    'koch.jump_toggle' => 'Jump to level',
     'koch.jump_hint' => 'Not a beginner anymore — or want to start over? Set the number of unlocked symbols (you can lower it too):',
     'koch.jump_apply' => 'Set',
     'koch.session_settings' => 'Session settings',

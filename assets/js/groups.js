@@ -697,6 +697,7 @@
         const willOpen = (typeof forceState === 'boolean') ? forceState : (charsetBody.style.display === 'none');
         charsetBody.style.display = willOpen ? 'block' : 'none';
         if (charsetCard) charsetCard.classList.toggle('is-open', willOpen);
+        if (charsetHeader) charsetHeader.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         if (charsetChevron) charsetChevron.textContent = willOpen ? '▴' : '▾';
         if (charsetToggleText) charsetToggleText.textContent = willOpen ? t('groups.collapse_charset') : t('groups.change_charset');
     }
@@ -704,6 +705,12 @@
     if (charsetHeader) {
         charsetHeader.addEventListener('click', (e) => {
             if (e.target.closest('#custom-charset-input') || e.target.closest('#learned-alphabet-chips')) return;
+            toggleCharsetDropdown();
+        });
+        charsetHeader.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            if (e.target.closest('#custom-charset-input') || e.target.closest('#learned-alphabet-chips')) return;
+            e.preventDefault();
             toggleCharsetDropdown();
         });
     }
@@ -733,6 +740,7 @@
             extraContent.style.display = isOpen ? 'none' : 'block';
             if (extraChevron) extraChevron.textContent = isOpen ? '▾' : '▴';
             extraToggleBtn.classList.toggle('is-open', !isOpen);
+            extraToggleBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
         });
     }
 

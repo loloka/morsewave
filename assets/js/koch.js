@@ -278,7 +278,8 @@
 
         kochCharsetEl.innerHTML = '';
         charset.forEach((ch) => {
-            const chip = document.createElement('div');
+            const chip = document.createElement('button');
+            chip.type = 'button';
             chip.className = 'chip mono';
             chip.textContent = ch;
             chip.title = t('js.koch.tap_to_hear');
@@ -396,12 +397,14 @@
             extraContent.style.display = 'block';
             if (extraChevron) extraChevron.textContent = '▴';
             extraToggleBtn.classList.add('is-open');
+            extraToggleBtn.setAttribute('aria-expanded', 'true');
         }
         extraToggleBtn.addEventListener('click', () => {
             const isOpen = extraContent.style.display !== 'none';
             extraContent.style.display = isOpen ? 'none' : 'block';
             if (extraChevron) extraChevron.textContent = isOpen ? '▾' : '▴';
             extraToggleBtn.classList.toggle('is-open', !isOpen);
+            extraToggleBtn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
             localStorage.setItem('morse_koch_extra_open', !isOpen);
         });
     }

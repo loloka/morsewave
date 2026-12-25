@@ -25,12 +25,18 @@ include __DIR__ . '/includes/header.php';
     <div class="progress-bar mt-2"><span id="koch-progress-bar" style="width:5%"></span></div>
     <div class="feedback mt-1" id="koch-charset-feedback"></div>
 
-    <div class="flex-wrap gap-2 mt-2" style="align-items:center;">
-        <span class="muted" style="font-size:13px;"><?= t('koch.jump_hint') ?></span>
-        <input type="range" id="koch-jump" min="2" max="38" step="1" value="2">
-        <span class="speed-value mono" id="koch-jump-value">2</span>
-        <button class="btn btn-sm" id="koch-jump-apply"><?= t('koch.jump_apply') ?></button>
-    </div>
+    <details class="koch-jump-details">
+        <summary><?= t('koch.jump_toggle') ?></summary>
+        <div class="koch-jump-body">
+            <div class="muted" style="font-size:12px; line-height:1.4;"><?= t('koch.jump_hint') ?></div>
+            <div class="flex-wrap gap-2 mt-1" style="align-items:center;">
+                <input type="range" id="koch-jump" min="2" max="38" step="1" value="2"
+                       aria-label="<?= htmlspecialchars(t('koch.jump_toggle')) ?>">
+                <span class="speed-value mono" id="koch-jump-value">2</span>
+                <button class="btn btn-sm" id="koch-jump-apply"><?= t('koch.jump_apply') ?></button>
+            </div>
+        </div>
+    </details>
 </div>
 
 <div class="card mt-3" id="setup-panel">
@@ -40,10 +46,10 @@ include __DIR__ . '/includes/header.php';
         <div class="groups-quick-col">
             <div class="groups-param-label"><?= t('groups.length_label') ?></div>
             <div class="chip-row" id="koch-length-chips">
-                <div class="chip" data-len="2">2</div>
-                <div class="chip" data-len="3">3</div>
-                <div class="chip" data-len="4">4</div>
-                <div class="chip active" data-len="5">5</div>
+                <button type="button" class="chip" data-len="2">2</button>
+                <button type="button" class="chip" data-len="3">3</button>
+                <button type="button" class="chip" data-len="4">4</button>
+                <button type="button" class="chip active" data-len="5">5</button>
             </div>
         </div>
 
@@ -64,7 +70,8 @@ include __DIR__ . '/includes/header.php';
     <div class="groups-speed-bar mt-2">
         <div class="speed-control" id="koch-wpm-control">
             <span class="speed-label"><?= t('koch.symbol_speed') ?></span>
-            <input type="range" id="koch-wpm" min="10" max="40" step="1" value="12">
+            <input type="range" id="koch-wpm" min="10" max="40" step="1" value="12"
+                   aria-label="<?= htmlspecialchars(t('koch.symbol_speed')) ?>">
             <span class="speed-value" id="koch-wpm-value">12</span> <span class="speed-unit">wpm</span>
             <span class="muted cpm-hint" id="koch-wpm-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 60]) ?></span>
         </div>
@@ -72,7 +79,7 @@ include __DIR__ . '/includes/header.php';
 
     <!-- Дополнительные параметры в Кохе (сворачиваемый спойлер) -->
     <div class="groups-extra-wrapper mt-2">
-        <button type="button" class="groups-extra-btn" id="koch-extra-toggle-btn">
+        <button type="button" class="groups-extra-btn" id="koch-extra-toggle-btn" aria-expanded="false" aria-controls="koch-extra-content">
             <span class="groups-extra-btn-left">
                 <span class="groups-extra-icon"><?= mw_icon('sliders', 14) ?></span>
                 <span><?= t('groups.extra_settings') ?></span>
@@ -98,91 +105,95 @@ include __DIR__ . '/includes/header.php';
             </div>
 
             <!-- Панель настройки Фарнсворта в Кохе -->
-            <div id="koch-farnsworth-panel" class="subcard mt-2" style="display:none; border-left:3px solid var(--accent); width:100%;">
-                <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+            <div id="koch-farnsworth-panel" class="extra-panel mt-2" style="display:none;">
+                <div class="setting-row">
                     <div>
-                        <div style="font-weight:700; font-size:13px;"><?= t('koch.farnsworth') ?></div>
-                        <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.farnsworth_speed_desc') ?></div>
+                        <div class="setting-title"><?= t('koch.farnsworth') ?></div>
+                        <div class="setting-desc"><?= t('groups.farnsworth_speed_desc') ?></div>
                     </div>
                     <div class="speed-control" id="koch-farnsworth-wrap">
-                        <input type="range" id="koch-farnsworth" min="5" max="30" step="1" value="10">
+                        <input type="range" id="koch-farnsworth" min="5" max="30" step="1" value="10"
+                               aria-label="<?= htmlspecialchars(t('groups.farnsworth')) ?>">
                         <span class="speed-value" id="koch-farnsworth-value">10</span> wpm
                         <span class="muted cpm-hint" id="koch-farnsworth-cpm"><?= t('js.common.cpm_hint', ['{cpm}' => 50]) ?></span>
                     </div>
                 </div>
-                <div class="muted mt-2" style="font-size:12px; line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+                <div class="panel-note">
                     <?= mw_icon('info', 14) ?> <?= t('koch.farnsworth_tooltip') ?>
                 </div>
             </div>
 
             <!-- Панель настройки буфера памяти в Кохе -->
-            <div id="koch-buffer-panel" class="subcard mt-2" style="display:none; border-left:3px solid var(--accent); width:100%;">
-                <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+            <div id="koch-buffer-panel" class="extra-panel mt-2" style="display:none;">
+                <div class="setting-row">
                     <div>
-                        <div style="font-weight:700; font-size:13px;"><?= t('groups.buffer_depth_label') ?></div>
-                        <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.buffer_depth_desc') ?></div>
+                        <div class="setting-title"><?= t('groups.buffer_depth_label') ?></div>
+                        <div class="setting-desc"><?= t('groups.buffer_depth_desc') ?></div>
                     </div>
                     <div class="chip-row" id="koch-buffer-depth-chips">
-                        <div class="chip" data-depth="1">1 <?= t('groups.chars_short') ?></div>
-                        <div class="chip" data-depth="2">2 <?= t('groups.chars_short') ?></div>
-                        <div class="chip" data-depth="3">3 <?= t('groups.chars_short') ?></div>
-                        <div class="chip" data-depth="4">4 <?= t('groups.chars_short') ?></div>
-                        <div class="chip active" data-depth="all"><?= t('groups.buffer_depth_all') ?></div>
+                        <button type="button" class="chip" data-depth="1">1 <?= t('groups.chars_short') ?></button>
+                        <button type="button" class="chip" data-depth="2">2 <?= t('groups.chars_short') ?></button>
+                        <button type="button" class="chip" data-depth="3">3 <?= t('groups.chars_short') ?></button>
+                        <button type="button" class="chip" data-depth="4">4 <?= t('groups.chars_short') ?></button>
+                        <button type="button" class="chip active" data-depth="all"><?= t('groups.buffer_depth_all') ?></button>
                     </div>
                 </div>
-                <div class="muted mt-2" id="koch-buffer-tip-text" style="font-size:12px; line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+                <div class="panel-note" id="koch-buffer-tip-text">
                     <?= mw_icon('info', 14) ?> <?= t('groups.buffer_tooltip') ?>
                 </div>
-                <div class="muted mt-1" style="font-size:11px; opacity:0.85;">
+                <div class="muted mt-1" style="font-size:12px; opacity:0.85;">
                     <?= t('groups.buffer_hint') ?>
                 </div>
             </div>
 
             <!-- Панель настройки приёма на бумагу в Кохе -->
-            <div id="koch-paper-panel" class="subcard mt-2" style="display:none; border-left:3px solid var(--accent); width:100%;">
-                <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+            <div id="koch-paper-panel" class="extra-panel mt-2" style="display:none;">
+                <div class="setting-row">
                     <div>
-                        <div style="font-weight:700; font-size:13px;"><?= t('groups.paper_gap_label') ?></div>
-                        <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.paper_gap_desc') ?></div>
+                        <div class="setting-title"><?= t('groups.paper_gap_label') ?></div>
+                        <div class="setting-desc"><?= t('groups.paper_gap_desc') ?></div>
                     </div>
                     <div class="speed-control" id="koch-paper-gap-wrap">
-                        <input type="range" id="koch-paper-gap" min="1" max="10" step="0.5" value="3">
+                        <input type="range" id="koch-paper-gap" min="1" max="10" step="0.5" value="3"
+                               aria-label="<?= htmlspecialchars(t('groups.paper_gap_label')) ?>">
                         <span class="speed-value" id="koch-paper-gap-value">3.0</span> <?= t('groups.seconds_short') ?>
                     </div>
                 </div>
-                <div class="muted mt-2" style="font-size:12px; line-height:1.4; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+                <div class="panel-note">
                     <?= mw_icon('info', 14) ?> <?= t('groups.paper_tooltip') ?>
                 </div>
             </div>
 
             <!-- Тон и шум эфира в Кохе -->
-            <div class="subcard mt-2" style="border-left:3px solid var(--accent); width:100%; padding:12px 14px;">
-                <div class="flex-between flex-wrap gap-2" style="align-items:center;">
+            <div class="extra-panel mt-2">
+                <div class="setting-row">
                     <div>
-                        <div style="font-weight:700; font-size:13px;"><?= t('groups.extra_audio_title') ?></div>
-                        <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.extra_audio_desc') ?></div>
+                        <div class="setting-title"><?= t('groups.extra_audio_title') ?></div>
+                        <div class="setting-desc"><?= t('groups.extra_audio_desc') ?></div>
                     </div>
                     <div class="speed-control">
-                        <input type="range" id="koch-tone-freq" min="300" max="1000" step="10" value="600">
+                        <input type="range" id="koch-tone-freq" min="300" max="1000" step="10" value="600"
+                               aria-label="<?= htmlspecialchars(t('groups.exam_tone_title')) ?>">
                         <span class="speed-value mono" id="koch-tone-freq-value">600</span> Hz
                     </div>
                 </div>
-                <div class="flex-between flex-wrap gap-2 mt-2" style="align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
+                <div class="setting-row">
                     <div>
-                        <div style="font-weight:700; font-size:13px;"><?= t('groups.volume_title') ?></div>
-                        <div class="muted" style="font-size:11px; margin-top:2px;"><?= t('groups.volume_desc') ?></div>
+                        <div class="setting-title"><?= t('groups.volume_title') ?></div>
+                        <div class="setting-desc"><?= t('groups.volume_desc') ?></div>
                     </div>
                     <div class="speed-control">
-                        <input type="range" id="koch-volume" min="0" max="100" step="5" value="80">
+                        <input type="range" id="koch-volume" min="0" max="100" step="5" value="80"
+                               aria-label="<?= htmlspecialchars(t('groups.volume_title')) ?>">
                         <span class="speed-value mono" id="koch-volume-value">80</span> %
                     </div>
                 </div>
-                <div class="flex-between flex-wrap gap-2 mt-2" style="align-items:center; border-top:1px solid rgba(255,255,255,0.06); padding-top:10px;">
-                    <div class="muted" style="font-size:12px;"><?= t('groups.cw_noise_title') ?>:</div>
+                <div class="setting-row">
+                    <div class="setting-title" style="font-size:12px;"><?= t('groups.cw_noise_title') ?></div>
                     <div class="chip-row" id="koch-cw-noise-chips" style="gap:6px;">
-                        <div class="chip chip-sm active" data-noise="0"><?= t('acc.cw_noise_off') ?></div>
-                        <div class="chip chip-sm" data-noise="0.035"><?= t('acc.cw_noise_low') ?></div>
-                        <div class="chip chip-sm" data-noise="0.07"><?= t('acc.cw_noise_med') ?></div>
+                        <button type="button" class="chip chip-sm active" data-noise="0"><?= t('acc.cw_noise_off') ?></button>
+                        <button type="button" class="chip chip-sm" data-noise="0.035"><?= t('acc.cw_noise_low') ?></button>
+                        <button type="button" class="chip chip-sm" data-noise="0.07"><?= t('acc.cw_noise_med') ?></button>
                     </div>
                 </div>
             </div>
@@ -282,7 +293,7 @@ include __DIR__ . '/includes/header.php';
 
     <div class="card mt-2" id="koch-daily-time-block" style="display:none; background:var(--surface-2); padding:10px 14px; text-align:center; font-size:13px; color:var(--text-muted);">
         <span id="koch-daily-time-text"></span>
-        <div class="muted mt-1" style="font-size:11px;"><?= t('groups.daily_time_change_hint') ?></div>
+        <div class="muted mt-1" style="font-size:12px;"><?= t('groups.daily_time_change_hint') ?></div>
     </div>
 
     <button class="btn btn-primary mt-2" id="restart-btn" title="<?= t('common.shortcut_enter') ?>"><?= t('koch.new_session') ?> <kbd class="btn-kbd">Enter</kbd></button>
