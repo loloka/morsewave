@@ -1018,8 +1018,11 @@
     }
 
     function appendUserMessage(text, validation) {
+        const spacing = Array.isArray(validation.spacing) ? validation.spacing : [];
+        const spacingOnly = !!(validation.ok && validation.spacingOnly);
         const wrap = document.createElement('div');
-        wrap.className = 'qso-msg qso-msg-user' + (validation.ok ? '' : ' qso-msg-rejected');
+        wrap.className = 'qso-msg qso-msg-user'
+            + (!validation.ok ? ' qso-msg-rejected' : (spacingOnly ? ' qso-msg-spacing' : ''));
 
         const head = document.createElement('div');
         head.className = 'qso-msg-head';
@@ -1027,10 +1030,10 @@
         who.className = 'qso-msg-who';
         who.textContent = t('js.qso.who_you');
         head.appendChild(who);
-        if (!validation.ok) {
+        if (!validation.ok || spacingOnly) {
             const tag = document.createElement('span');
-            tag.className = 'qso-msg-tag';
-            tag.textContent = t('js.qso.rejected_tag');
+            tag.className = 'qso-msg-tag' + (spacingOnly ? ' is-warning' : '');
+            tag.textContent = t(spacingOnly ? 'js.qso.spacing_tag' : 'js.qso.rejected_tag');
             head.appendChild(tag);
         }
 
@@ -1043,7 +1046,6 @@
         wrap.appendChild(body);
 
         if (!validation.ok) {
-            const spacing = Array.isArray(validation.spacing) ? validation.spacing : [];
             const missing = document.createElement('div');
             missing.className = 'qso-msg-missing';
             missing.textContent = validation.empty
@@ -1056,6 +1058,13 @@
                         '{missing}': validation.failed.map((code) => t('js.qso.check_' + code)).join(', ')
                     }));
             wrap.appendChild(missing);
+        } else if (spacingOnly && spacing.length) {
+            const note = document.createElement('div');
+            note.className = 'qso-msg-missing';
+            note.textContent = t('js.qso.turn_spacing_warn', {
+                '{missing}': spacing.map((code) => t('js.qso.check_' + code)).join(', ')
+            });
+            wrap.appendChild(note);
         }
 
         logEl.appendChild(wrap);
@@ -1298,6 +1307,9 @@
         awaitingUser = false;
         const myRun = runToken;
         const validation = Engine.validateUserTurn(step.kind, text, ctx());
+        if (validation.ok && validation.spacingOnly) {
+            session.spacingErrors = (Number(session.spacingErrors) || 0) + 1;
+        }
         appendUserMessage(text, validation);
 
         if (validation.ok) {
@@ -1439,17 +1451,20 @@
         const score = Engine.scoreJournal(answers, journalQuestions);
         const confirmed = Engine.isConfirmed(score.pct);
 
+        const spacingErrors = Number(session.spacingErrors) || 0;
         const xpInfo = Engine.computeXp({
             mode: session.mode,
             wpm: session.wpm,
             journalPct: score.pct,
             hintsUsed: session.hintsUsed,
-            retries: session.retries
+            retries: session.retries,
+            spacingErrors: spacingErrors
         });
         const clean = Engine.isClean({
             mode: session.mode,
             hintsUsed: session.hintsUsed,
             retries: session.retries,
+            spacingErrors: spacingErrors,
             journalPct: score.pct
         });
         const elapsedSec = Math.max(1, Math.round((Date.now() - session.startedAt) / 1000));
@@ -1468,6 +1483,7 @@
             journalPct: score.pct,
             hintsUsed: session.hintsUsed,
             retries: session.retries,
+            spacingErrors: spacingErrors,
             clean: clean,
             xp: confirmed ? xpInfo.xp : 0
         };
@@ -1483,6 +1499,7 @@
                     acc: score.pct,
                     hints: session.hintsUsed,
                     retries: session.retries,
+                    spacing: spacingErrors,
                     call: session.persona.call
                 });
             }
@@ -1495,7 +1512,8 @@
             role: session.role,
             wpm: session.wpm,
             hintsUsed: session.hintsUsed,
-            retries: session.retries
+            retries: session.retries,
+            spacingErrors: spacingErrors
         };
 
         journalOpen = false;
@@ -1571,6 +1589,7 @@
                 '{accuracy}': Number(xpInfo.accuracy).toFixed(2),
                 '{send}': Number(xpInfo.send).toFixed(2),
                 '{hint}': Number(xpInfo.hint).toFixed(2),
+                '{spacing}': Number(xpInfo.spacing).toFixed(2),
                 '{raw}': Number(xpInfo.raw).toFixed(1),
                 '{xp}': String(xpInfo.xp)
             })) + '</div>';

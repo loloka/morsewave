@@ -415,6 +415,20 @@
     border-color: rgba(226, 88, 79, .55);
     background: rgba(226, 88, 79, .07);
 }
+
+.qso-msg-spacing {
+    border-color: rgba(232, 163, 61, .5);
+    background: rgba(232, 163, 61, .07);
+}
+
+.qso-msg-spacing .qso-msg-missing {
+    color: var(--accent);
+}
+
+.qso-msg-tag.is-warning {
+    color: var(--accent);
+    border-color: rgba(232, 163, 61, .5);
+}
 .qso-msg-head {
     display: flex;
     align-items: center;

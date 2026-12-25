@@ -548,6 +548,10 @@
     // реальных ошибок — без уравнивания с чистым приёмом на слух.
     const ECHO_XP_PER_CHAR = 5;
     const ECHO_XP_MAX_PER_TARGET = 60;
+    // Все знаки цели верны, но сбиты пробелы (R9 OGL / CQCQ): не гоняем
+    // новичка на бесконечный повтор — засчитываем цель с половиной XP
+    // и явным замечанием, чтобы он видел прогресс и учился паузам.
+    const ECHO_XP_SPACING_FACTOR = 0.5;
     let echoSessionXp = 0;
     let echoDbXpEarned = 0;
     let echoSessionStartTime = 0;
@@ -963,6 +967,12 @@
         }
         userEchoBuffer += (char === ' ') ? ' ' : char.trim();
 
+        const userChars = userEchoBuffer.replace(/\s/g, '').length;
+        const targetChars = target.replace(/\s/g, '').length;
+        const spacingOnly = userChars === targetChars
+            && userEchoBuffer !== target
+            && userEchoBuffer.replace(/\s/g, '') === target.replace(/\s/g, '');
+
         let html = '';
         let hasError = false;
 
@@ -972,18 +982,25 @@
             // Пробел показываем точкой, иначе ошибка пробела не видна глазу.
             const shown = uChar === ' ' ? '·' : uChar;
 
+            if (spacingOnly) {
+                // Буквы/цифры все на месте — не красим хвост красным из-за
+                // сдвига; просто помечаем пробелы янтарным.
+                html += uChar === ' '
+                    ? `<span class="echo-char-spacing">${shown}</span>`
+                    : `<span class="echo-char-ok">${shown}</span>`;
+                continue;
+            }
+
             if (uChar === tChar) {
                 html += `<span class="echo-char-ok">${shown}</span>`;
             } else {
-                html += `<span class="echo-char-bad">${shown}</span>`;
+                const cls = (uChar === ' ' || tChar === ' ') ? 'echo-char-spacing' : 'echo-char-bad';
+                html += `<span class="${cls}">${shown}</span>`;
                 hasError = true;
             }
         }
 
         echoResultEl.innerHTML = html;
-
-        const userChars = userEchoBuffer.replace(/\s/g, '').length;
-        const targetChars = target.replace(/\s/g, '').length;
 
         if (userEchoBuffer === target) {
             echoInputLocked = true;
@@ -1023,6 +1040,39 @@
                     setEchoPhrase(currentEchoIndex + 1, true);
                 }
             }, 1400);
+        } else if (spacingOnly) {
+            // Буквы/цифры все верные, ошибка только в пробелах: принимаем цель
+            // с замечанием и половинным XP, идём дальше (серия рвётся,
+            // адаптивная скорость не растёт).
+            echoInputLocked = true;
+            echoStreak = 0;
+            echoSessionErrors++;
+            echoSessionPrompts++;
+            const scorableChars = target.replace(/\s/g, '').length;
+            const fullXp = Math.min(
+                ECHO_XP_MAX_PER_TARGET,
+                Math.max(1, Math.round(scorableChars * ECHO_XP_PER_CHAR))
+            );
+            const xpGain = Math.max(1, Math.round(fullXp * ECHO_XP_SPACING_FACTOR));
+            echoSessionXp += xpGain;
+            echoDbXpEarned += xpGain;
+            if (typeof Progress !== 'undefined' && typeof Progress.addXp === 'function') {
+                Progress.addXp(xpGain);
+            }
+            updateEchoStatsUI();
+            echoResultEl.innerHTML += ' <b class="echo-spacing-warn">'
+                + (t('keyhardware.echo_spacing_partial') || 'Пробелы: знаки в слове — слитно, слова — паузой. XP ×0.5')
+                + '</b> <span class="echo-xp-gain">' + t('keyer.echo_xp_gain', { '{xp}': xpGain }) + '</span>';
+            playErrorTone();
+            echoAdvanceTimer = setTimeout(() => {
+                if (!isEchoRunning) return;
+                const maxWords = getEchoMaxWords();
+                if (maxWords > 0 && echoSessionPrompts >= maxWords) {
+                    finishEchoSession();
+                } else {
+                    setEchoPhrase(currentEchoIndex + 1, true);
+                }
+            }, 1400);
         } else if (hasError && userChars >= targetChars) {
             echoInputLocked = true;
             echoStreak = 0;
@@ -1031,10 +1081,7 @@
                 echoWpm = Math.max(8, (echoWpm || currentWpm || 20) - 1);
             }
             updateEchoStatsUI();
-            const spacingOnly = userEchoBuffer.replace(/\s/g, '') === target.replace(/\s/g, '');
-            echoResultEl.innerHTML += ' <span class="echo-error-reset">' + (spacingOnly
-                ? (t('keyhardware.echo_spacing_reset') || '[Пробелы: в словах знаки идут слитно, слова разделяются паузой]')
-                : (t('keyhardware.echo_error_reset') || '[Ошибка передачи, нажмите ⌫ Сброс]')) + '</span>';
+            echoResultEl.innerHTML += ' <span class="echo-error-reset">' + (t('keyhardware.echo_error_reset') || '[Ошибка передачи, нажмите ⌫ Сброс]') + '</span>';
             playErrorTone();
 
             const repeatsLeft = echoRepeatsLeft;

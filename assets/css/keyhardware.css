@@ -1157,6 +1157,20 @@
     text-decoration: line-through;
 }
 
+.echo-user-result .echo-char-spacing {
+    color: var(--accent);
+    font-weight: 700;
+    text-decoration: underline dotted;
+}
+
+.echo-user-result .echo-spacing-warn {
+    margin-left: 8px;
+    color: var(--accent);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+}
+
 .echo-user-result .echo-perfect {
     margin-left: 8px;
     color: var(--accent);

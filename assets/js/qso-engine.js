@@ -42,6 +42,10 @@
     const CLEAN_HINT_FACTOR = 0.6;
     const SEND_RETRY_STEP = 0.15;
     const SEND_RETRY_FLOOR = 0.5;
+    // Слипшиеся/разорванные пробелами слова, но все знаки на месте:
+    // не отказ, а замечание с понижающим множителем (пол 0.6).
+    const SPACING_STEP = 0.2;
+    const SPACING_FLOOR = 0.6;
 
     function up(value) {
         return String(value == null ? '' : value).toUpperCase().trim();
@@ -236,12 +240,43 @@
         }));
     }
 
+    // Есть ли в реплике «чужой» позывной-образный токен (например R9OGR
+    // вместо R9OGL). Именно такие случаи нельзя прощать за счёт пробелов:
+    // «CQ D E R9 OGL R9OGR K» по-прежнему должно отклоняться.
+    function hasUnknownCallToken(kind, text, ctx) {
+        const c = cleanCtx(ctx);
+        const allowed = new Set();
+        const add = (v) => {
+            const tok = cleanToken(v);
+            if (tok) allowed.add(tok);
+        };
+        checkDefs(kind, ctx).forEach(def => add(def.value));
+        ['CQ', 'DE', 'K', 'R', 'RST', 'RIG', 'ANT', 'WX', 'TU', '73', 'SK'].forEach(add);
+        [c.persona.call, c.persona.name, c.persona.qth, c.persona.rig, c.persona.ant, c.persona.wx,
+            c.profile.callsign, c.profile.name, c.profile.qth, c.profile.rig, c.profile.ant, c.profile.wx
+        ].forEach(add);
+        const allowedList = [...allowed];
+        return wordTokens(text).some(tok => {
+            if (allowed.has(tok)) return false;
+            if (/^(RST)?(5NN|599|5N9)$/.test(tok)) return false;
+            if (!isValidCallsign(tok)) return false;
+            // Кусок позывного при лишнем пробеле (RA3 ABC, R9 OGL) — не чужой
+            // позывной; «чужой» — только токен, не входящий в ожидаемые.
+            if (allowedList.some(a => a.length > tok.length && a.includes(tok))) return false;
+            return true;
+        });
+    }
+
     /**
      * Проверяет реплику пользователя. Возвращает:
-     * { ok, failed: [коды обязательных провалов], spacing: [коды, найденные
-     *   только без учёта пробелов], checks: [{code,value,required,ok}] }
-     * spacing нужен UI: если позывной/слово есть в тексте, но разорвано
-     * пробелами («R9 OGL», «D E»), подсказываем именно про пробелы.
+     * { ok, spacingOnly, failed: [коды обязательных провалов],
+     *   spacing: [коды, найденные только без учёта пробелов],
+     *   checks: [{code,value,required,ok}] }
+     * spacingOnly=true: все обязательные данные на месте, но пробелы внутри
+     * слов/между словами сбиты (R9 OGL, D E, 5N NALEX). Такой ход не
+     * отклоняется целиком (иначе новичок на весле не может провести ни одной
+     * связи), а принимается с замечанием и пониженным XP; при этом чужой
+     * позывной-образный токен по-прежнему валит проверку.
      */
     function validateUserTurn(kind, text, ctx) {
         const checks = checkDefs(kind, ctx).map(def => ({
@@ -256,7 +291,15 @@
             .filter(ch => ch.required && !ch.ok && ch.value && compactText.includes(compact(ch.value)))
             .map(ch => ch.code);
         const empty = !normalize(text);
-        return { ok: !empty && failed.length === 0, empty, failed, spacing, checks };
+        const spacingOnly = !empty
+            && !/[?=]/.test(up(text))
+            && failed.length > 0
+            && failed.every(code => spacing.includes(code))
+            && !hasUnknownCallToken(kind, text, ctx);
+        if (spacingOnly) {
+            return { ok: true, spacingOnly: true, empty: false, failed: [], spacing, checks };
+        }
+        return { ok: !empty && failed.length === 0, spacingOnly: false, empty, failed, spacing, checks };
     }
 
     /** Конкретная CW-реплика для учебного шаблона (guided). */
@@ -443,6 +486,7 @@
         return i.mode !== 'guided'
             && (Number(i.hintsUsed) || 0) === 0
             && (Number(i.retries) || 0) === 0
+            && (Number(i.spacingErrors) || 0) === 0
             && (Number(i.journalPct) || 0) >= CLEAN_MIN_PCT;
     }
 
@@ -470,21 +514,25 @@
         const send = Math.max(SEND_RETRY_FLOOR, 1 - SEND_RETRY_STEP * retries);
         const hints = Math.max(0, Number(i.hintsUsed) || 0);
         const hint = hints > 0 ? CLEAN_HINT_FACTOR : 1;
+        const spacingErrors = Math.max(0, Number(i.spacingErrors) || 0);
+        const spacing = Math.max(SPACING_FLOOR, 1 - SPACING_STEP * spacingErrors);
         const breakdown = {
             base: base,
             speed: speed,
             accuracy: accuracy,
             send: send,
-            hint: hint
+            hint: hint,
+            spacing: spacing
         };
         if (jp < CONFIRM_MIN_PCT) {
             return Object.assign({ xp: 0, reason: 'journal_low', raw: 0 }, breakdown);
         }
-        const raw = base * speed * accuracy * send * hint;
+        const raw = base * speed * accuracy * send * hint * spacing;
         const xp = Math.max(1, Math.round(raw));
         let reason = 'ok';
         if (hints > 0) reason = 'hinted';
         else if (retries > 0) reason = 'retried';
+        else if (spacingErrors > 0) reason = 'spacing';
         return Object.assign({ xp: xp, reason: reason, raw: raw }, breakdown);
     }
 
